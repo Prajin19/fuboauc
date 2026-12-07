@@ -4,6 +4,7 @@ import React from 'react';
 import { PitchSlot, PlayerInSlot } from '@/modules/lineup/types';
 import { SquadPlayerItem } from '@/modules/squad/types';
 import { Shield, Plus, X, AlertTriangle } from 'lucide-react';
+import PlayerPhoto from '@/components/player-card/PlayerPhoto';
 
 interface PitchPlayerMarkerProps {
   slot: PitchSlot;
@@ -75,13 +76,11 @@ export const PitchPlayerMarker: React.FC<PitchPlayerMarkerProps> = ({
             }`}
           >
             {/* Player Avatar or Monogram */}
-            {player.photoUrl ? (
-              <img
-                src={player.photoUrl}
-                alt={player.name}
-                className="w-full h-full object-cover rounded-full"
-              />
-            ) : (
+            <PlayerPhoto
+              photoUrl={player.photoUrl}
+              name={player.name}
+              className="w-full h-full object-cover object-top rounded-full"
+            >
               <span className="font-display font-black text-xs sm:text-sm text-white">
                 {player.name
                   .split(' ')
@@ -89,7 +88,7 @@ export const PitchPlayerMarker: React.FC<PitchPlayerMarkerProps> = ({
                   .slice(0, 2)
                   .join('')}
               </span>
-            )}
+            </PlayerPhoto>
 
             {/* Position Badge (Top Right) */}
             <span className="absolute -top-1.5 -right-1.5 px-1 py-0.2 rounded bg-arena-dark text-[9px] font-mono font-bold text-arena-cyan border border-arena-cardBorder">

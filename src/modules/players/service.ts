@@ -1,5 +1,6 @@
 import { prisma } from '@/lib/prisma';
 import { INITIAL_PLAYER_CATALOG } from './data/players-catalog';
+import { PLAYER_PHOTOS } from './data/player-photos';
 import { PlayerFilter, PlayerInput, POSITION_TO_GROUP, GROUP_TO_POSITIONS } from './types';
 import { calculateBasePrice } from './rating-pricing';
 import { PlayerPosition, PlayerCategory, CareerStatus } from '@prisma/client';
@@ -15,12 +16,14 @@ export async function seedPlayersDatabase(customCatalog?: PlayerInput[]): Promis
 
   for (const p of catalog) {
     const basePrice = p.basePrice ?? calculateBasePrice(p.overallRating, p.performanceCategory);
+    const id = p.id || `player_${p.name.toLowerCase().replace(/[^a-z0-9]/g, '_')}`;
+    const photoUrl = p.photoUrl || PLAYER_PHOTOS[id] || null;
 
     await prisma.player.upsert({
-      where: { id: p.id || `player_${p.name.toLowerCase().replace(/[^a-z0-9]/g, '_')}` },
+      where: { id },
       update: {
         name: p.name,
-        photoUrl: p.photoUrl || null,
+        photoUrl,
         primaryPosition: p.primaryPosition,
         secondaryPosition: p.secondaryPosition || null,
         nationality: p.nationality,
@@ -41,9 +44,9 @@ export async function seedPlayersDatabase(customCatalog?: PlayerInput[]): Promis
         goalkeeperRating: p.goalkeeperRating ?? (p.primaryPosition === 'GK' ? p.overallRating : 10),
       },
       create: {
-        id: p.id || `player_${p.name.toLowerCase().replace(/[^a-z0-9]/g, '_')}`,
+        id,
         name: p.name,
-        photoUrl: p.photoUrl || null,
+        photoUrl,
         primaryPosition: p.primaryPosition,
         secondaryPosition: p.secondaryPosition || null,
         nationality: p.nationality,

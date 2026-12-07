@@ -3,6 +3,7 @@
 import React from 'react';
 import { PlayerCategory, PlayerPosition } from '@prisma/client';
 import { Trophy, Shield, Zap, Sparkles, Coins } from 'lucide-react';
+import PlayerPhoto from './PlayerPhoto';
 
 interface PlayerCardProps {
   player: {
@@ -137,19 +138,13 @@ export default function PlayerCard({
             isSmall ? 'w-16 h-16 text-xl' : isLarge ? 'w-28 h-28 text-4xl' : 'w-20 h-20 text-2xl'
           }`}
         >
-          {player.photoUrl ? (
-            <img
-              src={player.photoUrl}
-              alt={player.name}
-              className="w-full h-full object-cover rounded-2xl"
-              onError={(e) => {
-                // Fallback on broken image
-                (e.target as HTMLElement).style.display = 'none';
-              }}
-            />
-          ) : (
+          <PlayerPhoto
+            photoUrl={player.photoUrl}
+            name={player.name}
+            className="w-full h-full object-cover object-top rounded-2xl"
+          >
             <span className={style.textColor}>{initials}</span>
-          )}
+          </PlayerPhoto>
         </div>
       </div>
 

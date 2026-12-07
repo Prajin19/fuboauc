@@ -34,6 +34,7 @@ import {
   MessageSquare,
 } from 'lucide-react';
 import RoomChatDrawer from '@/components/chat/RoomChatDrawer';
+import PlayerPhoto from '@/components/player-card/PlayerPhoto';
 import ConnectionStatusBanner, { ConnectionStatus } from '@/components/common/ConnectionStatusBanner';
 import { PhaseBannerView, useRoomPhase } from '@/components/common/PhaseBanner';
 import type { AuctionVoteStatus, VoteKind } from '@/server/socket/auction-votes';
@@ -1025,13 +1026,11 @@ export default function LiveAuctionArenaPage() {
                 {/* Player Visual Avatar */}
                 <div className="sm:col-span-5 flex flex-col items-center">
                   <div className="w-44 h-44 sm:w-52 sm:h-52 rounded-2xl bg-gradient-to-tr from-arena-dark via-arena-surface to-arena-card border-2 border-arena-cardBorder shadow-2xl flex items-center justify-center relative overflow-hidden group">
-                    {currentLotPlayer.photoUrl ? (
-                      <img
-                        src={currentLotPlayer.photoUrl}
-                        alt={currentLotPlayer.name}
-                        className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
-                      />
-                    ) : (
+                    <PlayerPhoto
+                      photoUrl={currentLotPlayer.photoUrl}
+                      name={currentLotPlayer.name}
+                      className="w-full h-full object-cover object-top group-hover:scale-105 transition-transform duration-300"
+                    >
                       <div className="text-6xl font-black font-display text-arena-cyan/80">
                         {currentLotPlayer.name
                           .split(' ')
@@ -1039,7 +1038,7 @@ export default function LiveAuctionArenaPage() {
                           .slice(0, 2)
                           .join('')}
                       </div>
-                    )}
+                    </PlayerPhoto>
                     <div className="absolute bottom-2 left-2 px-2 py-0.5 rounded bg-arena-dark/90 text-[10px] font-mono text-arena-muted border border-arena-cardBorder">
                       {currentLotPlayer.nationality} • {currentLotPlayer.age} yrs
                     </div>

@@ -21,6 +21,7 @@ import {
 } from 'lucide-react';
 import { TeamSquadDetails, SquadPlayerItem } from '@/modules/squad/types';
 import { useRoomPhase } from '@/components/common/PhaseBanner';
+import PlayerPhoto from '@/components/player-card/PlayerPhoto';
 
 export default function SquadDashboardPage() {
   const params = useParams();
@@ -373,15 +374,13 @@ function SquadPlayerCard({ player }: { player: SquadPlayerItem }) {
       <div className="flex items-start justify-between">
         <div className="flex items-center gap-2.5">
           <div className="w-10 h-10 rounded-xl bg-arena-dark flex items-center justify-center font-display font-black text-sm text-arena-cyan border border-arena-cardBorder overflow-hidden">
-            {player.photoUrl ? (
-              <img src={player.photoUrl} alt={player.name} className="w-full h-full object-cover" />
-            ) : (
-              player.name
+            <PlayerPhoto photoUrl={player.photoUrl} name={player.name} className="w-full h-full object-cover object-top">
+              {player.name
                 .split(' ')
                 .map((n) => n[0])
                 .slice(0, 2)
-                .join('')
-            )}
+                .join('')}
+            </PlayerPhoto>
           </div>
           <div>
             <h3 className="text-xs font-bold text-white group-hover:text-arena-cyan transition-colors">
