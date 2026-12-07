@@ -1,0 +1,28 @@
+import { NextRequest, NextResponse } from 'next/server';
+import { getCurrentUser } from '@/modules/auth/service';
+import { joinRoomByCode } from '@/modules/rooms/service';
+
+export async function POST(
+  req: NextRequest,
+  { params }: { params: { code: string } }
+) {
+  const token = req.cookies.get('arena_token')?.value;
+  if (!token) {
+    return NextResponse.json({ success: false, error: 'Unauthorized' }, { status: 401 });
+  }
+
+  const user = await getCurrentUser(token);
+  if (!user) {
+    return NextResponse.json({ success: false, error: 'Unauthorized' }, { status: 401 });
+  }
+
+  try {
+    const result = await joinRoomByCode(user.id, params.code);
+    return NextResponse.json(result);
+  } catch (error: any) {
+    return NextResponse.json(
+      { success: false, error: error.message || 'Failed to join room' },
+      { status: 400 }
+    );
+  }
+}

@@ -1,0 +1,15 @@
+# Real settings and secrets (.env.example holds the placeholders and is committed)
+.env
+.env*.local
+
+# Local database dumps: they hold user data (emails, password hashes)
+backups/
+
+# Reports from scripts/detailed-player-cleanup-assessment.ts: they hold user data (emails)
+dev-db-cleanup-assessment.json
+test-db-cleanup-assessment.json
+
+# Dependencies and build output
+node_modules/
+.next/
+*.tsbuildinfo

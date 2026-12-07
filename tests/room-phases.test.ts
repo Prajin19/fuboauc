@@ -1,0 +1,1333 @@
+import { describe, it, expect, beforeAll, afterAll } from 'vitest';
+import { createServer, Server as HttpServer } from 'http';
+import { NextRequest } from 'next/server';
+import { io as ClientSocket, Socket as ClientSocketType } from 'socket.io-client';
+import { Server as SocketIOServer } from 'socket.io';
+import { prisma } from '../src/lib/prisma';
+import { initSocketServer, waitForDatabase } from '../src/server/socket';
+import { stopLotTimer } from '../src/server/socket/auction-timer';
+import { driveRoomPhase, phaseTimings, startAuctionNow, stopRoomPhaseTimer } from '../src/server/socket/phase-driver';
+import {
+  advanceRoomPhase,
+  AUCTION_START_SECONDS,
+  getRoomPhase,
+  SQUAD_SUBMISSION_MINUTES,
+} from '../src/modules/rooms/room-phase.service';
+import { ELEVENS_ARE_LOCKED_BY_TEAMS, lockEleven, saveLineupDraft } from '../src/modules/lineup/lineup.service';
+import {
+  createTradeProposal,
+  getTradeOfferById,
+  rejectTradeOffer,
+  withdrawTradeOffer,
+} from '../src/modules/trading/trade-offer.service';
+import { acceptTradeOffer } from '../src/modules/trading/trade-execution.service';
+import { createCounterOffer } from '../src/modules/trading/trade-negotiation.service';
+import { TRADING_IS_AUTOMATIC } from '../src/modules/trading/trading-window.service';
+import { AUCTION_ENDS_ON_ITS_OWN, AUCTION_STARTS_ON_ITS_OWN, endAuction } from '../src/modules/auction/auction-state.service';
+import { FORMATIONS_MAP, isSlotCompatible } from '../src/modules/lineup/formation.service';
+import { TOURNAMENT_IS_AUTOMATIC } from '../src/modules/tournament/tournament-lifecycle.service';
+import { updateRoomStatus } from '../src/modules/rooms/service';
+import { GET as phaseRoute } from '../src/app/api/rooms/[code]/phase/route';
+import { GET as tournamentRoute } from '../src/app/api/rooms/[code]/tournament/route';
+import { GET as squadRoute } from '../src/app/api/rooms/[code]/teams/[teamId]/squad/route';
+import { POST as offersRoute } from '../src/app/api/rooms/[code]/trading/offers/route';
+import { POST as lineupRoute, PUT as lineupDraftRoute } from '../src/app/api/rooms/[code]/teams/[teamId]/lineup/route';
+import { POST as windowRoute } from '../src/app/api/rooms/[code]/trading/window/route';
+import { POST as resumeUnsoldRoute } from '../src/app/api/rooms/[code]/auction/resume-unsold/route';
+import { POST as nextLotRoute } from '../src/app/api/rooms/[code]/auction/next/route';
+import { POST as initializeRoute } from '../src/app/api/rooms/[code]/tournament/initialize/route';
+import { POST as simulateRoute } from '../src/app/api/rooms/[code]/tournament/simulate/route';
+import { POST as autoLockRoute } from '../src/app/api/rooms/[code]/tournament/auto-lock/route';
+import { POST as adminLockRoute } from '../src/app/api/rooms/[code]/teams/[teamId]/lineup/lock/route';
+import { POST as endAuctionRoute } from '../src/app/api/rooms/[code]/auction/end/route';
+import { POST as startAuctionRoute } from '../src/app/api/rooms/[code]/auction/start/route';
+import { issueSessionToken } from './setup/session-token';
+import { createAuctionFixture } from './setup/auction-fixture';
+import {
+  AcquisitionType,
+  AuctionEventType,
+  AuctionStatus,
+  Formation,
+  LineupStatus,
+  LotStatus,
+  MatchStatus,
+  Player,
+  RoomStatus,
+  TournamentFormat,
+  TournamentStatus,
+  TradeStatus,
+  TradingWindowStatus,
+  User,
+} from '@prisma/client';
+
+/**
+ * Automatic room phases: LOBBY -> AUCTION -> TRADING -> SQUAD_SUBMISSION -> SIMULATION -> DONE,
+ * driven by the server (no admin action, phases only move forward), plus the team votes that
+ * end the auction or skip a player, trading that nobody controls by hand, Lock Eleven, the
+ * match-by-match reveal with the winner last, and the trade selection data the trading page
+ * uses. Test DB only.
+ */
+
+const fx = createAuctionFixture('ph');
+const roomIds: string[] = [];
+const userIds: string[] = [];
+const stamp = `${Date.now()}${Math.floor(Math.random() * 1000)}`;
+let seq = 0;
+
+let httpServer: HttpServer;
+let io: SocketIOServer;
+let port: number;
+const sockets: ClientSocketType[] = [];
+
+let catalog: Player[] = [];
+
+beforeAll(async () => {
+  const db = await prisma.$queryRawUnsafe<Array<{ current_database: string }>>('SELECT current_database()');
+  expect(db[0].current_database).toBe('fuboauc_test');
+  // No automatic match loop unless a test asks for one.
+  phaseTimings.simulationIntervalMs = 60_000;
+
+  catalog = await prisma.player.findMany({ orderBy: [{ overallRating: 'desc' }, { id: 'asc' }] });
+
+  httpServer = createServer();
+  io = initSocketServer(httpServer);
+  await new Promise<void>((resolve) =>
+    httpServer.listen(0, () => {
+      const addr = httpServer.address();
+      port = typeof addr === 'object' && addr ? addr.port : 4398;
+      resolve();
+    })
+  );
+}, 60_000);
+
+afterAll(async () => {
+  for (const s of sockets) s.disconnect();
+  for (const r of [...roomIds, ...fx.roomIds]) {
+    stopRoomPhaseTimer(r);
+    stopLotTimer(r);
+  }
+  await new Promise((r) => setTimeout(r, 300)); // let in-flight steps finish
+  await new Promise<void>((resolve) => io.close(() => resolve()));
+  httpServer.close();
+
+  for (const roomId of [...roomIds, ...fx.roomIds]) {
+    const tIds = (await prisma.tournament.findMany({ where: { roomId }, select: { id: true } })).map((t) => t.id);
+    await prisma.matchEvent.deleteMany({ where: { match: { tournamentId: { in: tIds } } } });
+    await prisma.matchStatistics.deleteMany({ where: { match: { tournamentId: { in: tIds } } } });
+    await prisma.match.deleteMany({ where: { tournamentId: { in: tIds } } });
+    await prisma.tournament.deleteMany({ where: { id: { in: tIds } } });
+    await prisma.tradePlayerTransfer.deleteMany({ where: { transaction: { roomId } } });
+    await prisma.tradeTransaction.deleteMany({ where: { roomId } });
+    await prisma.tradeOfferPlayer.deleteMany({ where: { tradeOffer: { roomId } } });
+    await prisma.tradeOfferVersion.deleteMany({ where: { tradeOffer: { roomId } } });
+    await prisma.tradeOffer.deleteMany({ where: { roomId } });
+    await prisma.tradingWindow.deleteMany({ where: { roomId } });
+    await prisma.finalLineupPlayer.deleteMany({ where: { lineup: { team: { roomId } } } });
+    await prisma.finalLineup.deleteMany({ where: { team: { roomId } } });
+  }
+  for (const roomId of roomIds) {
+    await prisma.auctionEvent.deleteMany({ where: { roomId } });
+    await prisma.squad.deleteMany({ where: { team: { roomId } } });
+    await prisma.teamMember.deleteMany({ where: { team: { roomId } } });
+    await prisma.team.deleteMany({ where: { roomId } });
+    await prisma.roomMembership.deleteMany({ where: { roomId } });
+    await prisma.roomSettings.deleteMany({ where: { roomId } });
+    await prisma.room.deleteMany({ where: { id: roomId } });
+  }
+  await prisma.session.deleteMany({ where: { userId: { in: userIds } } });
+  await prisma.user.deleteMany({ where: { id: { in: userIds } } });
+  await fx.cleanup();
+}, 120_000);
+
+// ------------------------------------------------------------------------------- helpers
+
+async function rawUser(tag: string): Promise<User> {
+  seq++;
+  const u = await prisma.user.create({
+    data: {
+      email: `phs_${tag}_${seq}_${stamp}@fixture.test`,
+      username: `phs${tag}${seq}${stamp}`.slice(0, 20),
+      passwordHash: 'x',
+    },
+  });
+  userIds.push(u.id);
+  return u;
+}
+
+function tokenFor(u: User) {
+  return issueSessionToken({ userId: u.id, email: u.email, username: u.username, role: u.role });
+}
+
+const isKeeper = (p: Player) => p.primaryPosition === 'GK' || p.secondaryPosition === 'GK';
+
+/** A legal 4-3-3 from players not in `used` (players are unique within a room). */
+function pickEleven(used: Set<string>) {
+  return FORMATIONS_MAP[Formation.F_433].slots.map((s) => {
+    const pool = catalog.filter((p) => !used.has(p.id) && isSlotCompatible(s, p));
+    const pick = pool.find((p) => p.primaryPosition === s.assignedPosition) ?? pool[0];
+    used.add(pick.id);
+    return { slotId: s.slotId, playerId: pick.id };
+  });
+}
+
+function pickOutfield(n: number, used: Set<string>) {
+  const picks = catalog.filter((p) => !used.has(p.id) && !isKeeper(p)).slice(0, n);
+  for (const p of picks) used.add(p.id);
+  return picks.map((p) => p.id);
+}
+
+type SquadKind = 'eleven' | 'fifteen' | 'noKeeper';
+
+interface PhaseTeam {
+  id: string;
+  captain: User;
+  /** A legal 4-3-3 for this squad (empty for noKeeper). */
+  assignments: Array<{ slotId: string; playerId: string }>;
+  /** Players outside that eleven. */
+  extras: string[];
+}
+
+/** A room whose auction has just ended (room TRADING, AUCTION_COMPLETED event), one team per entry. */
+async function postAuctionRoom(
+  kinds: SquadKind[],
+  opts: { tradingDurationMinutes?: number; format?: TournamentFormat } = {}
+) {
+  const admin = await rawUser('ad');
+  const room = await prisma.room.create({
+    data: {
+      code: `P${stamp.slice(-5)}${seq}`.slice(0, 10),
+      name: `Phases ${seq}`,
+      adminId: admin.id,
+      status: RoomStatus.TRADING,
+      maxTeams: 20,
+      settings: {
+        create: {
+          tournamentFormat: opts.format ?? TournamentFormat.KNOCKOUT,
+          tradingDurationMinutes: opts.tradingDurationMinutes ?? 15,
+          squadSize: 15,
+        },
+      },
+      members: { create: [{ userId: admin.id, role: 'ADMIN' }] },
+    },
+  });
+  roomIds.push(room.id);
+  await prisma.auctionEvent.create({
+    data: {
+      roomId: room.id,
+      type: AuctionEventType.AUCTION_COMPLETED,
+      details: { completedAt: new Date().toISOString() },
+    },
+  });
+
+  const teams: PhaseTeam[] = [];
+  const used = new Set<string>();
+  for (let i = 0; i < kinds.length; i++) {
+    const captain = await rawUser(`c${i}`);
+    await prisma.roomMembership.create({ data: { roomId: room.id, userId: captain.id, role: 'MEMBER' } });
+    const team = await prisma.team.create({
+      data: {
+        roomId: room.id,
+        name: `Phase ${i + 1} ${stamp}`,
+        captainId: captain.id,
+        purse: 10,
+        members: { create: [{ userId: captain.id, role: 'CAPTAIN' }] },
+      },
+    });
+    const assignments = kinds[i] === 'noKeeper' ? [] : pickEleven(used);
+    const extras = kinds[i] === 'fifteen' ? pickOutfield(4, used) : kinds[i] === 'noKeeper' ? pickOutfield(11, used) : [];
+    const owned = [...assignments.map((a) => a.playerId), ...extras];
+    await prisma.squad.createMany({
+      data: owned.map((playerId) => ({ teamId: team.id, playerId, purchasePrice: 1, acquiredVia: AcquisitionType.AUCTION })),
+    });
+    teams.push({ id: team.id, captain, assignments, extras });
+  }
+  return { roomId: room.id, code: room.code, admin, teams };
+}
+
+/** The captain locks the team's legal 4-3-3. */
+function lock(t: PhaseTeam) {
+  return lockEleven({ userId: t.captain.id, teamId: t.id, formation: Formation.F_433, assignments: t.assignments });
+}
+
+/** Trading opened by the phase machine, then its timer run out (squad submission begins). */
+async function toSquadSubmission(roomId: string) {
+  await advanceRoomPhase(roomId);
+  await prisma.tradingWindow.update({ where: { roomId }, data: { closesAt: new Date(Date.now() - 1000) } });
+  const res = await advanceRoomPhase(roomId);
+  expect(res.state.phase).toBe('SQUAD_SUBMISSION');
+}
+
+function request(path: string, token: string, method = 'GET', body?: unknown) {
+  return new NextRequest(`http://localhost${path}`, {
+    method,
+    headers: { cookie: `arena_token=${token}`, ...(body ? { 'content-type': 'application/json' } : {}) },
+    ...(body ? { body: JSON.stringify(body) } : {}),
+  });
+}
+
+async function connect(token: string) {
+  const client = ClientSocket(`http://localhost:${port}`, {
+    path: '/api/socket',
+    transports: ['websocket'],
+    reconnection: false,
+    forceNew: true,
+    auth: { token },
+  });
+  sockets.push(client);
+  await new Promise<void>((resolve, reject) => {
+    client.on('connect', () => resolve());
+    client.on('connect_error', reject);
+  });
+  return client;
+}
+
+/** Resolves with the first `event` matching `match` (register before triggering it). */
+function waitFor<T = any>(socket: ClientSocketType, event: string, match: (data: T) => boolean = () => true, ms = 15_000) {
+  return new Promise<T>((resolve, reject) => {
+    const handler = (data: T) => {
+      if (!match(data)) return;
+      clearTimeout(timer);
+      socket.off(event, handler);
+      resolve(data);
+    };
+    const timer = setTimeout(() => {
+      socket.off(event, handler);
+      reject(new Error(`Timed out waiting for ${event}`));
+    }, ms);
+    socket.on(event, handler);
+  });
+}
+
+// ------------------------------------------------------------------------------- phases
+
+describe('phase state', () => {
+  it('follows the stored state', async () => {
+    const r = await postAuctionRoom(['eleven', 'eleven']);
+    // The auction has just ended and trading is about to open.
+    expect(await getRoomPhase(r.roomId)).toMatchObject({ phase: 'TRADING', phaseEndsAt: null });
+    const phaseOf = async (status: RoomStatus) => {
+      await prisma.room.update({ where: { id: r.roomId }, data: { status } });
+      return (await getRoomPhase(r.roomId)).phase;
+    };
+    expect(await phaseOf(RoomStatus.WAITING)).toBe('LOBBY');
+    expect(await phaseOf(RoomStatus.AUCTION_ACTIVE)).toBe('AUCTION');
+    expect(await phaseOf(RoomStatus.TOURNAMENT)).toBe('SIMULATION');
+    expect(await phaseOf(RoomStatus.COMPLETED)).toBe('DONE');
+  });
+
+  it('GET /phase answers members only', async () => {
+    const r = await postAuctionRoom(['eleven', 'eleven']);
+    const member = await (await phaseRoute(request(`/api/rooms/${r.code}/phase`, await tokenFor(r.teams[0].captain)), { params: { code: r.code } })).json();
+    expect(member).toMatchObject({ success: true, phase: { roomId: r.roomId, phase: 'TRADING' } });
+    const outsider = await rawUser('out');
+    const res = await phaseRoute(request(`/api/rooms/${r.code}/phase`, await tokenFor(outsider)), { params: { code: r.code } });
+    expect(res.status).toBeGreaterThanOrEqual(400);
+  });
+});
+
+describe('AUCTION -> TRADING -> SQUAD_SUBMISSION -> SIMULATION without the admin', () => {
+  it('trading opens by itself exactly once, timed by the room trading duration', async () => {
+    const r = await postAuctionRoom(['eleven', 'eleven'], { tradingDurationMinutes: 7 });
+    const results = await Promise.all([advanceRoomPhase(r.roomId), advanceRoomPhase(r.roomId), advanceRoomPhase(r.roomId)]);
+    // (The server's start-up pass may have opened it first; either way it opens once.)
+    expect(results.filter((x) => x.entered.includes('TRADING')).length).toBeLessThanOrEqual(1);
+
+    const w = await prisma.tradingWindow.findUniqueOrThrow({ where: { roomId: r.roomId } });
+    expect(w.status).toBe(TradingWindowStatus.OPEN);
+    expect(w.version).toBe(2); // created once, opened once
+    expect(w.closesAt!.getTime() - w.openedAt!.getTime()).toBe(7 * 60_000);
+    expect(await getRoomPhase(r.roomId)).toMatchObject({ phase: 'TRADING', phaseEndsAt: w.closesAt!.toISOString() });
+
+    const again = await advanceRoomPhase(r.roomId);
+    expect(again.entered).toEqual([]);
+    expect((await prisma.tradingWindow.findUniqueOrThrow({ where: { roomId: r.roomId } })).closesAt).toEqual(w.closesAt);
+  });
+
+  it('trading closes on its timer, open offers expire, and squad submission gets its own deadline', async () => {
+    const r = await postAuctionRoom(['fifteen', 'fifteen']);
+    const [a, b] = r.teams;
+    await advanceRoomPhase(r.roomId);
+    const offer = await createTradeProposal(a.captain.id, r.roomId, a.id, {
+      receiverTeamId: b.id,
+      offeredPlayerIds: [a.extras[0]],
+      requestedPlayerIds: [b.extras[0]],
+    });
+
+    // Not yet: nothing happens.
+    expect((await advanceRoomPhase(r.roomId)).entered).toEqual([]);
+
+    await prisma.tradingWindow.update({ where: { roomId: r.roomId }, data: { closesAt: new Date(Date.now() - 1000) } });
+    const res = await advanceRoomPhase(r.roomId);
+    expect(res.entered).toEqual(['SQUAD_SUBMISSION']);
+    const w = await prisma.tradingWindow.findUniqueOrThrow({ where: { roomId: r.roomId } });
+    expect(w.status).toBe(TradingWindowStatus.CLOSED);
+    expect((await prisma.tradeOffer.findUniqueOrThrow({ where: { id: offer.id } })).status).toBe('EXPIRED');
+
+    const state = await getRoomPhase(r.roomId);
+    expect(state.phase).toBe('SQUAD_SUBMISSION');
+    expect(Date.parse(state.phaseEndsAt!) - w.closesAt!.getTime()).toBe(SQUAD_SUBMISSION_MINUTES * 60_000);
+    // Not every team has locked and there is time left: it waits.
+    expect((await advanceRoomPhase(r.roomId)).entered).toEqual([]);
+  });
+
+  it('the last team to lock its eleven starts the tournament (lineup route), once', async () => {
+    const r = await postAuctionRoom(['eleven', 'eleven', 'eleven']);
+    await toSquadSubmission(r.roomId);
+    await lock(r.teams[0]);
+    await lock(r.teams[1]);
+    expect((await advanceRoomPhase(r.roomId)).entered).toEqual([]);
+
+    const last = r.teams[2];
+    const res = await lineupRoute(
+      request(`/api/rooms/${r.code}/teams/${last.id}/lineup`, await tokenFor(last.captain), 'POST', {
+        formation: Formation.F_433,
+        assignments: last.assignments,
+      }),
+      { params: { code: r.code, teamId: last.id } }
+    );
+    expect((await res.json()).success).toBe(true);
+    stopRoomPhaseTimer(r.roomId);
+
+    expect((await getRoomPhase(r.roomId)).phase).toBe('SIMULATION');
+    expect((await prisma.room.findUniqueOrThrow({ where: { id: r.roomId } })).status).toBe(RoomStatus.TOURNAMENT);
+    const lineups = await prisma.finalLineup.findMany({ where: { team: { roomId: r.roomId } } });
+    expect(lineups.map((l) => l.status)).toEqual([LineupStatus.LOCKED, LineupStatus.LOCKED, LineupStatus.LOCKED]);
+    // Repeated drives do not start a second tournament.
+    await Promise.all([advanceRoomPhase(r.roomId), advanceRoomPhase(r.roomId)]);
+    expect(await prisma.tournament.count({ where: { roomId: r.roomId } })).toBe(1);
+  }, 60_000);
+
+  it('at the deadline, teams that have not locked get their best eleven locked; a team that cannot field one sits out', async () => {
+    const r = await postAuctionRoom(['eleven', 'fifteen', 'noKeeper']);
+    const [ready, late, broken] = r.teams;
+    await toSquadSubmission(r.roomId);
+    await lock(ready);
+    // The late team only saved a draft (ten players): it is not used.
+    await saveLineupDraft({
+      userId: late.captain.id,
+      teamId: late.id,
+      formation: Formation.F_433,
+      assignments: late.assignments.slice(0, 10),
+    });
+    // The submission deadline has passed.
+    await prisma.tradingWindow.update({
+      where: { roomId: r.roomId },
+      data: { closesAt: new Date(Date.now() - SQUAD_SUBMISSION_MINUTES * 60_000 - 1000) },
+    });
+
+    const res = await advanceRoomPhase(r.roomId);
+    expect(res.entered).toContain('SIMULATION');
+
+    const lateLineup = await prisma.finalLineup.findUniqueOrThrow({ where: { teamId: late.id }, include: { players: true } });
+    expect(lateLineup).toMatchObject({ status: LineupStatus.LOCKED, isValid: true });
+    expect(lateLineup.lockedAt).not.toBeNull();
+    expect(lateLineup.players).toHaveLength(11);
+    const lateSquad = new Set(
+      (await prisma.squad.findMany({ where: { teamId: late.id } })).map((s) => s.playerId)
+    );
+    expect(lateLineup.players.every((p) => lateSquad.has(p.playerId))).toBe(true);
+    expect(await prisma.finalLineup.findUnique({ where: { teamId: broken.id } })).toBeNull();
+
+    const matches = await prisma.match.findMany({ where: { tournament: { roomId: r.roomId } } });
+    expect(matches.length).toBeGreaterThan(0);
+    for (const m of matches) {
+      expect([ready.id, late.id]).toContain(m.homeTeamId);
+      expect([ready.id, late.id]).toContain(m.awayTeamId);
+    }
+  }, 60_000);
+
+  it('the admin cannot start the tournament by hand (socket or route); it still starts by itself', async () => {
+    const r = await postAuctionRoom(['eleven', 'eleven']);
+    await toSquadSubmission(r.roomId);
+    await lock(r.teams[0]);
+    const token = await tokenFor(r.admin);
+
+    const admin = await connect(token);
+    const refused = waitFor<{ message: string }>(admin, 'tournament:error');
+    admin.emit('tournament:initialize', { roomCode: r.code });
+    expect((await refused).message).toMatch(/starts automatically when squad submission ends/);
+
+    const res = await initializeRoute(request(`/api/rooms/${r.code}/tournament/initialize`, token, 'POST'), {
+      params: { code: r.code },
+    });
+    expect(res.status).toBe(403);
+    expect((await res.json()).error).toMatch(/starts automatically when squad submission ends/);
+
+    // Nothing started: still squad submission and no tournament.
+    expect((await getRoomPhase(r.roomId)).phase).toBe('SQUAD_SUBMISSION');
+    expect(await prisma.tournament.count({ where: { roomId: r.roomId } })).toBe(0);
+    // Once the other team locks, the server starts it.
+    await lock(r.teams[1]);
+    expect((await advanceRoomPhase(r.roomId)).entered).toContain('SIMULATION');
+    expect(await prisma.tournament.count({ where: { roomId: r.roomId } })).toBe(1);
+  }, 60_000);
+
+  it('at the deadline, with fewer than two teams able to field a legal eleven, the room finishes without a tournament, once', async () => {
+    const r = await postAuctionRoom(['eleven', 'noKeeper', 'noKeeper']);
+    await toSquadSubmission(r.roomId);
+    await prisma.tradingWindow.update({
+      where: { roomId: r.roomId },
+      data: { closesAt: new Date(Date.now() - SQUAD_SUBMISSION_MINUTES * 60_000 - 1000) },
+    });
+
+    const results = await Promise.all([advanceRoomPhase(r.roomId), advanceRoomPhase(r.roomId)]);
+    expect(results.flatMap((x) => x.entered)).toEqual(['DONE']);
+    expect((await prisma.room.findUniqueOrThrow({ where: { id: r.roomId } })).status).toBe(RoomStatus.COMPLETED);
+    expect(await prisma.tournament.count({ where: { roomId: r.roomId } })).toBe(0);
+    expect((await getRoomPhase(r.roomId)).phase).toBe('DONE');
+    // The one team that could play still had its best eleven locked at the deadline.
+    expect((await prisma.finalLineup.findUniqueOrThrow({ where: { teamId: r.teams[0].id } })).status).toBe(LineupStatus.LOCKED);
+    expect((await advanceRoomPhase(r.roomId)).entered).toEqual([]);
+  }, 60_000);
+});
+
+describe('SIMULATION: results one by one, the winner last (d)', () => {
+  it('plays match by match in order; every team sees each result, the winner is announced after the last one', async () => {
+    const r = await postAuctionRoom(['eleven', 'eleven', 'eleven', 'eleven']);
+    await toSquadSubmission(r.roomId);
+    for (const t of r.teams) await lock(t);
+    expect((await advanceRoomPhase(r.roomId)).state.phase).toBe('SIMULATION');
+
+    const [c1, c2] = await Promise.all([connect(await tokenFor(r.teams[0].captain)), connect(await tokenFor(r.teams[1].captain))]);
+    for (const c of [c1, c2]) {
+      const snap = waitFor(c, 'tournament:snapshot');
+      c.emit('tournament:join-room', { roomCode: r.code });
+      await snap;
+    }
+    const seen: Record<string, string[]> = { c1: [], c2: [] };
+    const log: Array<{ event: string; at: number; data: any }> = [];
+    c1.on('tournament:match-simulated', (d: any) => {
+      seen.c1.push(d.match.id);
+      log.push({ event: 'match', at: Date.now(), data: d });
+    });
+    c1.on('tournament:completed', (d: any) => log.push({ event: 'winner', at: Date.now(), data: d }));
+    c2.on('tournament:match-simulated', (d: any) => seen.c2.push(d.match.id));
+    const done1 = waitFor(c1, 'tournament:completed', () => true, 60_000);
+    const done2 = waitFor(c2, 'tournament:completed', () => true, 60_000);
+    const phaseDone = waitFor<any>(c1, 'room:phase', (s) => s.phase === 'DONE', 60_000);
+    const firstMatch = waitFor(c1, 'tournament:match-simulated');
+
+    // The joins above resumed the match loop at the long test interval: start it over, faster.
+    stopRoomPhaseTimer(r.roomId);
+    phaseTimings.simulationIntervalMs = 150;
+    try {
+      await driveRoomPhase(io, r.roomId);
+
+      // A team that connects in the middle gets the matches played so far.
+      await firstMatch;
+      const c3 = await connect(await tokenFor(r.teams[2].captain));
+      const lateSnap = waitFor<any>(c3, 'tournament:snapshot');
+      c3.emit('tournament:join-room', { roomCode: r.code });
+      const snap = await lateSnap;
+      expect(snap.matches.filter((m: any) => m.status === MatchStatus.SIMULATED).length).toBeGreaterThanOrEqual(1);
+      // No spoilers: a match not played yet has no result, and there is no champion yet.
+      for (const m of snap.matches.filter((x: any) => x.status === MatchStatus.SCHEDULED)) {
+        expect(m.events).toHaveLength(0);
+        expect([m.homeScore, m.awayScore]).toEqual([0, 0]);
+      }
+      expect(snap.championTeamId ?? null).toBeNull();
+
+      await Promise.all([done1, done2, phaseDone]);
+    } finally {
+      phaseTimings.simulationIntervalMs = 60_000;
+    }
+
+    const t = await prisma.tournament.findFirstOrThrow({ where: { roomId: r.roomId }, include: { matches: true } });
+    expect(t.status).toBe(TournamentStatus.COMPLETED);
+    expect(t.matches).toHaveLength(3); // 4-team knockout: two semi-finals and the final
+    expect(seen.c1).toHaveLength(3);
+    expect(seen.c2).toEqual(seen.c1);
+
+    // In play order (round, then match), each result shown before the next is played...
+    const played = log.filter((e) => e.event === 'match').map((e) => e.data.match);
+    const order = [...played].sort((a, b) => a.roundNumber - b.roundNumber || a.matchOrder - b.matchOrder);
+    expect(played.map((m) => m.id)).toEqual(order.map((m) => m.id));
+    // ...and no result carries the winner: every snapshot sent with a match is still in progress.
+    for (const e of log.filter((x) => x.event === 'match')) {
+      expect(e.data.snapshot.status).not.toBe(TournamentStatus.COMPLETED);
+      expect(e.data.snapshot.championTeamId ?? null).toBeNull();
+    }
+    // The winner comes last, one interval after the final result.
+    expect(log[log.length - 1].event).toBe('winner');
+    expect(log.filter((e) => e.event === 'winner')).toHaveLength(1);
+    const winner = log[log.length - 1];
+    const lastMatch = log[log.length - 2];
+    expect(lastMatch.event).toBe('match');
+    expect(winner.at - lastMatch.at).toBeGreaterThanOrEqual(100);
+    expect(winner.data.championTeamId).toBe(t.championTeamId);
+    expect((await prisma.room.findUniqueOrThrow({ where: { id: r.roomId } })).status).toBe(RoomStatus.COMPLETED);
+    expect((await getRoomPhase(r.roomId)).phase).toBe('DONE');
+  }, 90_000);
+
+  it('starts by itself when the last team locks before the squad deadline (deadline timer armed)', async () => {
+    const r = await postAuctionRoom(['eleven', 'eleven']);
+    await toSquadSubmission(r.roomId);
+    // As on a running server: the driver has armed the squad-submission deadline.
+    await driveRoomPhase(io, r.roomId);
+    await lock(r.teams[0]);
+
+    const c = await connect(await tokenFor(r.teams[1].captain));
+    const joined = waitFor(c, 'tournament:snapshot');
+    c.emit('tournament:join-room', { roomCode: r.code });
+    await joined;
+    const played = waitFor(c, 'tournament:match-simulated', () => true, 30_000);
+    const done = waitFor<any>(c, 'room:phase', (s) => s.phase === 'DONE', 30_000);
+
+    phaseTimings.simulationIntervalMs = 150;
+    try {
+      // The last Lock Eleven goes through the lineup route, which drives the phase.
+      const res = await lineupRoute(
+        request(`/api/rooms/${r.code}/teams/${r.teams[1].id}/lineup`, await tokenFor(r.teams[1].captain), 'POST', {
+          formation: Formation.F_433,
+          assignments: r.teams[1].assignments,
+        }),
+        { params: { code: r.code, teamId: r.teams[1].id } }
+      );
+      expect(res.status).toBe(200);
+      await played;
+      await done;
+    } finally {
+      phaseTimings.simulationIntervalMs = 60_000;
+    }
+    const t = await prisma.tournament.findFirstOrThrow({ where: { roomId: r.roomId }, include: { matches: true } });
+    expect(t.status).toBe(TournamentStatus.COMPLETED);
+    expect(t.matches.length).toBeGreaterThan(0);
+    expect(t.matches.every((m) => m.status === MatchStatus.SIMULATED)).toBe(true);
+  }, 60_000);
+});
+
+describe('restart', () => {
+  it('a phase that ran out while the server was down moves on at start-up', async () => {
+    const r = await postAuctionRoom(['eleven', 'eleven']);
+    await advanceRoomPhase(r.roomId);
+    await prisma.tradingWindow.update({ where: { roomId: r.roomId }, data: { closesAt: new Date(Date.now() - 60_000) } });
+
+    // What the start-up pass does for each room in trading or the tournament (run for this
+    // room only: other test files share the database).
+    await driveRoomPhase(null, r.roomId);
+    stopRoomPhaseTimer(r.roomId);
+
+    expect((await prisma.tradingWindow.findUniqueOrThrow({ where: { roomId: r.roomId } })).status).toBe(TradingWindowStatus.CLOSED);
+    expect((await getRoomPhase(r.roomId)).phase).toBe('SQUAD_SUBMISSION');
+  }, 60_000);
+
+  it('a tournament without a running match loop resumes from the next unplayed match on a state request, a page join or start-up; one run, nothing replayed', async () => {
+    const r = await postAuctionRoom(['eleven', 'eleven', 'eleven', 'eleven']);
+    await toSquadSubmission(r.roomId);
+    for (const t of r.teams) await lock(t);
+    const [t1, t2] = await Promise.all([tokenFor(r.teams[0].captain), tokenFor(r.teams[1].captain)]);
+    const [c1, c2] = await Promise.all([connect(t1), connect(t2)]);
+    for (const c of [c1, c2]) {
+      const snap = waitFor(c, 'tournament:snapshot');
+      c.emit('tournament:join-room', { roomCode: r.code });
+      await snap;
+    }
+    const played: Array<{ id: string; at: number }> = [];
+    const winners: number[] = [];
+    c1.on('tournament:match-simulated', (d: any) => played.push({ id: d.match.id, at: Date.now() }));
+    c1.on('tournament:completed', () => winners.push(Date.now()));
+    // The joins during squad submission started nothing. Now the stuck room: SIMULATION, every
+    // match scheduled, no match loop.
+    expect((await advanceRoomPhase(r.roomId)).entered).toEqual(['SIMULATION']);
+
+    const intervalMs = 400;
+    const stateRequest = async (token: string) =>
+      (await tournamentRoute(request(`/api/rooms/${r.code}/tournament`, token), { params: { code: r.code } })).status;
+    /** The server restarts: its match loop is gone. A second loop would play another match meanwhile. */
+    const restart = async () => {
+      stopRoomPhaseTimer(r.roomId);
+      await new Promise((resolve) => setTimeout(resolve, intervalMs + 300));
+    };
+
+    phaseTimings.simulationIntervalMs = intervalMs;
+    try {
+      // Two state requests at once: one run, from the first match.
+      let next = waitFor(c1, 'tournament:match-simulated');
+      expect(await Promise.all([stateRequest(t1), stateRequest(t2)])).toEqual([200, 200]);
+      await next;
+      await restart();
+      expect(played).toHaveLength(1);
+      const first = await prisma.match.findUniqueOrThrow({ where: { id: played[0].id }, include: { _count: { select: { events: true } } } });
+
+      // The page joining, for two teams at once: the next unplayed match.
+      next = waitFor(c1, 'tournament:match-simulated');
+      for (const c of [c1, c2]) c.emit('tournament:join-room', { roomCode: r.code });
+      await next;
+      await restart();
+      expect(played).toHaveLength(2);
+
+      // The start-up pass (restoreRoomPhases runs it for every room in the tournament; here for
+      // this room only), with a state request at the same moment: the last match, then the winner.
+      const done = waitFor<any>(c1, 'room:phase', (s) => s.phase === 'DONE', 30_000);
+      await Promise.all([driveRoomPhase(io, r.roomId), stateRequest(t1)]);
+      await done;
+
+      const matches = await prisma.match.findMany({
+        where: { tournament: { roomId: r.roomId } },
+        include: { statistics: true, _count: { select: { events: true } } },
+        orderBy: [{ roundNumber: 'asc' }, { matchOrder: 'asc' }],
+      });
+      expect(matches).toHaveLength(3); // two semi-finals and the final
+      expect(matches.every((m) => m.status === MatchStatus.SIMULATED && m.statistics)).toBe(true);
+      // Each match played once, in play order; the first one untouched by the later runs.
+      expect(played.map((p) => p.id)).toEqual(matches.map((m) => m.id));
+      const again = matches.find((m) => m.id === first.id)!;
+      expect([again.homeScore, again.awayScore, again.simulatedAt, again._count.events]).toEqual([
+        first.homeScore,
+        first.awayScore,
+        first.simulatedAt,
+        first._count.events,
+      ]);
+      // One run to the end: a single winner, one interval after the last result.
+      expect(winners).toHaveLength(1);
+      expect(winners[0] - played[2].at).toBeGreaterThanOrEqual(intervalMs - 100);
+    } finally {
+      phaseTimings.simulationIntervalMs = 60_000;
+    }
+    expect((await getRoomPhase(r.roomId)).phase).toBe('DONE');
+  }, 60_000);
+
+  it('start-up waits for the database: it checks again until the database answers, then restores', async () => {
+    let attempts = 0;
+    await waitForDatabase(async () => {
+      attempts++;
+      if (attempts < 3) throw new Error("Can't reach database server at `localhost:5432`");
+    }, 20);
+    expect(attempts).toBe(3);
+    // With the database up, the real check passes at once.
+    await expect(waitForDatabase()).resolves.toBeUndefined();
+  });
+});
+
+// ------------------------------------------------------------------------------- votes
+
+describe('auction votes (unanimous among connected teams)', () => {
+  async function joinAuction(client: ClientSocketType, roomId: string, connectedTeams: number) {
+    const votes = waitFor<any>(client, 'auction:votes', (v) => v.roomId === roomId && v.connectedTeams === connectedTeams);
+    client.emit('auction:join', { roomId });
+    return votes;
+  }
+
+  it('skip: needs every connected team; then the next player starts with no skip votes', async () => {
+    const arena = await fx.setupArena();
+    const a = await connect(arena.bidderA.token);
+    const b = await connect(arena.bidderB.token);
+    await joinAuction(a, arena.roomId, 1);
+    const both = await joinAuction(b, arena.roomId, 2);
+    expect(both.skip).toMatchObject({ yes: 0, needed: 2 });
+    const lot1 = await fx.currentLot(arena.roomId);
+
+    const oneOfTwo = waitFor<any>(a, 'auction:votes', (v) => v.skip.yes === 1);
+    a.emit('auction:vote', { roomId: arena.roomId, kind: 'skip' });
+    expect((await oneOfTwo).skip).toMatchObject({ yes: 1, needed: 2, teamIds: [arena.bidderA.teamId] });
+    expect((await prisma.auction.findUniqueOrThrow({ where: { roomId: arena.roomId } })).currentLotId).toBe(lot1.id);
+
+    const nextLot = waitFor<any>(a, 'auction:votes', (v) => v.lotId && v.lotId !== lot1.id);
+    b.emit('auction:vote', { roomId: arena.roomId, kind: 'skip' });
+    const fresh = await nextLot;
+    expect(fresh.skip).toMatchObject({ yes: 0, needed: 2 });
+    expect((await prisma.auctionLot.findUniqueOrThrow({ where: { id: lot1.id } })).status).toBe(LotStatus.UNSOLD);
+    const lot2 = await prisma.auctionLot.findUniqueOrThrow({ where: { id: fresh.lotId } });
+    expect(lot2.status).toBe(LotStatus.IN_AUCTION);
+    stopLotTimer(arena.roomId);
+  }, 60_000);
+
+  it('stop: a team disconnecting lowers the bar; the auction ends and trading opens by itself', async () => {
+    const arena = await fx.setupArena();
+    const a = await connect(arena.bidderA.token);
+    const b = await connect(arena.bidderB.token);
+    await joinAuction(a, arena.roomId, 1);
+    await joinAuction(b, arena.roomId, 2);
+
+    const oneOfTwo = waitFor<any>(a, 'auction:votes', (v) => v.stop.yes === 1);
+    a.emit('auction:vote', { roomId: arena.roomId, kind: 'stop' });
+    expect((await oneOfTwo).stop).toMatchObject({ yes: 1, needed: 2 });
+
+    const completed = waitFor<any>(a, 'auction:completed');
+    const trading = waitFor<any>(a, 'room:phase', (s) => s.phase === 'TRADING' && s.phaseEndsAt);
+    b.disconnect();
+    expect((await completed).endedBy).toBe('VOTE');
+    const phase = await trading;
+
+    const auction = await prisma.auction.findUniqueOrThrow({ where: { roomId: arena.roomId } });
+    expect(auction.status).toBe(AuctionStatus.AUCTION_COMPLETED);
+    const event = await prisma.auctionEvent.findFirstOrThrow({
+      where: { roomId: arena.roomId, type: AuctionEventType.AUCTION_COMPLETED },
+    });
+    expect(event.details).toMatchObject({ endedBy: 'VOTE', endedByAdmin: false });
+    const w = await prisma.tradingWindow.findUniqueOrThrow({ where: { roomId: arena.roomId } });
+    expect(w.status).toBe(TradingWindowStatus.OPEN);
+    expect(phase.phaseEndsAt).toBe(w.closesAt!.toISOString());
+    stopRoomPhaseTimer(arena.roomId);
+  }, 60_000);
+
+  async function fillSquad(teamId: string, used = new Set<string>()) {
+    await prisma.squad.createMany({
+      data: pickOutfield(15, used).map((playerId) => ({ teamId, playerId, purchasePrice: 1, acquiredVia: AcquisitionType.AUCTION })),
+    });
+  }
+
+  it('a team with a full squad counts as yes', async () => {
+    const arena = await fx.setupArena();
+    await fillSquad(arena.bidderA.teamId);
+    const a = await connect(arena.bidderA.token);
+    const b = await connect(arena.bidderB.token);
+    // B first: with only full team A connected, the auction would end at once.
+    await joinAuction(b, arena.roomId, 1);
+    const status = await joinAuction(a, arena.roomId, 2);
+    expect(status.fullTeamIds).toEqual([arena.bidderA.teamId]);
+    expect(status.stop).toMatchObject({ yes: 1, needed: 2 });
+    expect(status.skip).toMatchObject({ yes: 1, needed: 2 });
+
+    const completed = waitFor<any>(b, 'auction:completed');
+    b.emit('auction:vote', { roomId: arena.roomId, kind: 'stop' });
+    expect((await completed).endedBy).toBe('VOTE');
+    stopRoomPhaseTimer(arena.roomId);
+  }, 60_000);
+
+  it('the auction ends on its own when every connected team has a full squad', async () => {
+    const arena = await fx.setupArena();
+    const used = new Set<string>();
+    await fillSquad(arena.bidderA.teamId, used);
+    await fillSquad(arena.bidderB.teamId, used);
+    const a = await connect(arena.bidderA.token);
+    const completed = waitFor<any>(a, 'auction:completed');
+    a.emit('auction:join', { roomId: arena.roomId });
+    expect((await completed).endedBy).toBe('FULL_SQUADS');
+    const event = await prisma.auctionEvent.findFirstOrThrow({
+      where: { roomId: arena.roomId, type: AuctionEventType.AUCTION_COMPLETED },
+    });
+    expect(event.details).toMatchObject({ endedBy: 'FULL_SQUADS', endedByAdmin: false });
+    stopRoomPhaseTimer(arena.roomId);
+  }, 60_000);
+
+  it('only team members can vote, and only while the auction runs', async () => {
+    const notStarted = await fx.setupArena({ start: false });
+    const a = await connect(notStarted.bidderA.token);
+    await joinAuction(a, notStarted.roomId, 1);
+    const early = waitFor<any>(a, 'auction:error');
+    a.emit('auction:vote', { roomId: notStarted.roomId, kind: 'stop' });
+    expect((await early).message).toMatch(/not started/);
+
+    const arena = await fx.setupArena();
+    const admin = await connect(arena.adminToken);
+    admin.emit('auction:join', { roomId: arena.roomId });
+    await waitFor(admin, 'auction:state');
+    const refused = waitFor<any>(admin, 'auction:error');
+    admin.emit('auction:vote', { roomId: arena.roomId, kind: 'stop' });
+    expect((await refused).message).toMatch(/Only members of a team/);
+    expect((await prisma.auction.findUniqueOrThrow({ where: { roomId: arena.roomId } })).status).not.toBe(
+      AuctionStatus.AUCTION_COMPLETED
+    );
+    stopLotTimer(arena.roomId);
+  }, 60_000);
+});
+
+// ------------------------------------------------------------------------------- auction start
+
+describe('auction start: every connected team ready, or the countdown', () => {
+  async function joinAuction(client: ClientSocketType, roomId: string, connectedTeams: number) {
+    const votes = waitFor<any>(client, 'auction:votes', (v) => v.roomId === roomId && v.connectedTeams === connectedTeams);
+    client.emit('auction:join', { roomId });
+    return votes;
+  }
+
+  it('marking the auction ready starts the countdown (phaseEndsAt, the same on every read); going back cancels it', async () => {
+    const arena = await fx.setupArena({ start: false });
+    const readyAt = await prisma.auctionEvent.findFirstOrThrow({
+      where: { roomId: arena.roomId, type: AuctionEventType.AUCTION_INITIALIZED },
+      orderBy: { timestamp: 'desc' },
+    });
+    const phase = await getRoomPhase(arena.roomId);
+    expect(phase.phase).toBe('LOBBY');
+    expect(Date.parse(phase.phaseEndsAt!)).toBe(readyAt.timestamp.getTime() + AUCTION_START_SECONDS * 1000);
+    expect((await getRoomPhase(arena.roomId)).phaseEndsAt).toBe(phase.phaseEndsAt); // a refresh sees the same deadline
+
+    await updateRoomStatus(arena.adminId, arena.roomId, RoomStatus.REGISTRATION_CLOSED);
+    expect(await getRoomPhase(arena.roomId)).toMatchObject({ phase: 'LOBBY', phaseEndsAt: null });
+  });
+
+  it('every connected team ready: the auction starts, once', async () => {
+    const arena = await fx.setupArena({ start: false });
+    const a = await connect(arena.bidderA.token);
+    const b = await connect(arena.bidderB.token);
+    await joinAuction(a, arena.roomId, 1);
+    const both = await joinAuction(b, arena.roomId, 2);
+    expect(both.ready).toMatchObject({ yes: 0, needed: 2 });
+
+    const oneOfTwo = waitFor<any>(a, 'auction:votes', (v) => v.ready.yes === 1);
+    a.emit('auction:vote', { roomId: arena.roomId, kind: 'ready' });
+    expect((await oneOfTwo).ready).toMatchObject({ yes: 1, needed: 2, teamIds: [arena.bidderA.teamId] });
+    expect((await prisma.room.findUniqueOrThrow({ where: { id: arena.roomId } })).status).toBe(RoomStatus.AUCTION_READY);
+
+    const started: unknown[] = [];
+    a.on('auction:started', (d) => started.push(d));
+    const live = waitFor<any>(a, 'room:phase', (s) => s.phase === 'AUCTION');
+    b.emit('auction:vote', { roomId: arena.roomId, kind: 'ready' });
+    await live;
+
+    // Neither a late vote nor the countdown starts it again.
+    const late = waitFor<any>(b, 'auction:error');
+    b.emit('auction:vote', { roomId: arena.roomId, kind: 'ready' });
+    expect((await late).message).toMatch(/not waiting to start/);
+    await startAuctionNow(io, arena.roomId);
+    await new Promise((r) => setTimeout(r, 200));
+    expect(started).toHaveLength(1);
+    expect((await prisma.room.findUniqueOrThrow({ where: { id: arena.roomId } })).status).toBe(RoomStatus.AUCTION_ACTIVE);
+    expect((await prisma.auction.findUniqueOrThrow({ where: { roomId: arena.roomId } })).status).toBe(AuctionStatus.LOT_ACTIVE);
+    expect(await prisma.auctionEvent.count({ where: { roomId: arena.roomId, type: AuctionEventType.AUCTION_STARTED } })).toBe(1);
+    stopLotTimer(arena.roomId);
+    stopRoomPhaseTimer(arena.roomId);
+  }, 60_000);
+
+  it('the countdown starts the auction when it runs out, with nobody ready', async () => {
+    const arena = await fx.setupArena({ start: false });
+    // Marked ready almost AUCTION_START_SECONDS ago: the countdown has 300 ms left.
+    await prisma.auctionEvent.updateMany({
+      where: { roomId: arena.roomId, type: AuctionEventType.AUCTION_INITIALIZED },
+      data: { timestamp: new Date(Date.now() - AUCTION_START_SECONDS * 1000 + 300) },
+    });
+    const a = await connect(arena.bidderA.token);
+    expect((await joinAuction(a, arena.roomId, 1)).ready).toMatchObject({ yes: 0, needed: 1 });
+
+    const started = waitFor<any>(a, 'auction:started');
+    await driveRoomPhase(io, arena.roomId); // arms the countdown, as marking ready and a restart do
+    expect((await started).roomId).toBe(arena.roomId);
+    expect((await prisma.room.findUniqueOrThrow({ where: { id: arena.roomId } })).status).toBe(RoomStatus.AUCTION_ACTIVE);
+    expect((await prisma.auction.findUniqueOrThrow({ where: { roomId: arena.roomId } })).status).toBe(AuctionStatus.LOT_ACTIVE);
+    stopLotTimer(arena.roomId);
+    stopRoomPhaseTimer(arena.roomId);
+  }, 60_000);
+
+  it('nobody starts it by hand (REST or socket); the room keeps waiting', async () => {
+    const arena = await fx.setupArena({ start: false });
+    const code = (await prisma.room.findUniqueOrThrow({ where: { id: arena.roomId } })).code;
+    const res = await startAuctionRoute(request(`/api/rooms/${code}/auction/start`, arena.adminToken, 'POST'));
+    expect(res.status).toBe(403);
+    expect((await res.json()).error).toBe(AUCTION_STARTS_ON_ITS_OWN);
+
+    const admin = await connect(arena.adminToken);
+    const refused = waitFor<any>(admin, 'auction:error');
+    admin.emit('auction:admin-start', { roomId: arena.roomId });
+    expect((await refused).message).toBe(AUCTION_STARTS_ON_ITS_OWN);
+    expect((await prisma.room.findUniqueOrThrow({ where: { id: arena.roomId } })).status).toBe(RoomStatus.AUCTION_READY);
+    expect((await prisma.auction.findUniqueOrThrow({ where: { roomId: arena.roomId } })).status).toBe(AuctionStatus.READY);
+  });
+});
+
+// ------------------------------------------------------------------------------- trading
+
+describe('trade selection and server checks', () => {
+  it('players picked from the squad API can be offered; ownership, squad size and duplicates are checked', async () => {
+    const r = await postAuctionRoom(['fifteen', 'fifteen']);
+    const [a, b] = r.teams;
+    await advanceRoomPhase(r.roomId); // trading opens
+    const tokenA = await tokenFor(a.captain);
+
+    const squadOf = async (teamId: string) => {
+      const res = await squadRoute(request(`/api/rooms/${r.code}/teams/${teamId}/squad`, tokenA), {
+        params: { code: r.code, teamId },
+      });
+      return (await res.json()).squad.allPlayers as Array<{ playerId: string; name: string; primaryPosition: string }>;
+    };
+    const mine = await squadOf(a.id);
+    const theirs = await squadOf(b.id);
+    expect(mine).toHaveLength(15);
+    expect(theirs).toHaveLength(15);
+    expect(mine.every((p) => p.playerId && p.name && p.primaryPosition)).toBe(true);
+
+    const give = mine.find((p) => p.playerId === a.extras[0])!;
+    const take = theirs.find((p) => p.playerId === b.extras[0])!;
+    const propose = async (body: Record<string, unknown>, token = tokenA) =>
+      (await offersRoute(request(`/api/rooms/${r.code}/trading/offers`, token, 'POST', body), { params: { code: r.code } })).json();
+
+    const created = await propose({
+      senderTeamId: a.id,
+      receiverTeamId: b.id,
+      offeredPlayerIds: [give.playerId],
+      requestedPlayerIds: [take.playerId],
+    });
+    expect(created.success).toBe(true);
+
+    // The same offer again, or its mirror image from the other team: duplicates.
+    const again = await propose({ senderTeamId: a.id, receiverTeamId: b.id, offeredPlayerIds: [give.playerId], requestedPlayerIds: [take.playerId] });
+    expect(again).toMatchObject({ success: false, error: expect.stringMatching(/identical trade offer/) });
+    const mirror = await propose(
+      { senderTeamId: b.id, receiverTeamId: a.id, offeredPlayerIds: [take.playerId], requestedPlayerIds: [give.playerId] },
+      await tokenFor(b.captain)
+    );
+    expect(mirror).toMatchObject({ success: false, error: expect.stringMatching(/identical trade offer/) });
+
+    // Ownership: a player of the other team cannot be offered.
+    const notMine = await propose({ senderTeamId: a.id, receiverTeamId: b.id, offeredPlayerIds: [take.playerId], requestedPlayerIds: [b.extras[1]] });
+    expect(notMine).toMatchObject({ success: false, error: expect.stringMatching(/does not currently own/) });
+
+    // Squad limit (the room's maxPlayers): one for two would take team A to 16.
+    await prisma.roomSettings.update({ where: { roomId: r.roomId }, data: { maxPlayers: 15 } });
+    const tooMany = await propose({
+      senderTeamId: a.id,
+      receiverTeamId: b.id,
+      offeredPlayerIds: [a.extras[1]],
+      requestedPlayerIds: [b.extras[1], b.extras[2]],
+    });
+    expect(tooMany).toMatchObject({ success: false, error: expect.stringMatching(/squad limit of 15/) });
+
+    // The receiver accepts: the players change teams.
+    const accepted = await acceptTradeOffer(b.captain.id, created.offer.id, created.offer.currentVersionNumber ?? 1);
+    expect(accepted.executed).toBe(true);
+    expect(await prisma.squad.findFirst({ where: { teamId: a.id, playerId: take.playerId } })).not.toBeNull();
+    expect(await prisma.squad.findFirst({ where: { teamId: b.id, playerId: give.playerId } })).not.toBeNull();
+    stopRoomPhaseTimer(r.roomId);
+  }, 60_000);
+});
+
+// ------------------------------------------------------------------------------- counteroffers
+
+describe('counteroffers: each one a new version that only the other team can accept', () => {
+  it('a counter must change the terms, its author cannot accept it, and the latest version executes', async () => {
+    const r = await postAuctionRoom(['fifteen', 'fifteen']);
+    const [a, b] = r.teams;
+    await advanceRoomPhase(r.roomId); // trading opens
+    const created = await (
+      await offersRoute(
+        request(`/api/rooms/${r.code}/trading/offers`, await tokenFor(a.captain), 'POST', {
+          senderTeamId: a.id,
+          receiverTeamId: b.id,
+          offeredPlayerIds: [a.extras[0]],
+          requestedPlayerIds: [b.extras[0]],
+        }),
+        { params: { code: r.code } }
+      )
+    ).json();
+    expect(created.success).toBe(true);
+    const offerId: string = created.offer.id;
+
+    // The proposer agreed by proposing: only the other team can accept version 1.
+    await expect(acceptTradeOffer(a.captain.id, offerId, 1)).rejects.toThrow(/only the other team can accept/);
+
+    // A counter that repeats the terms is refused (accepting is how to agree to them).
+    await expect(
+      createCounterOffer(b.captain.id, offerId, { offeredPlayerIds: [b.extras[0]], requestedPlayerIds: [a.extras[0]] })
+    ).rejects.toThrow(/must change the terms/);
+
+    // An edited counter (both sides changed) is version 2, written and agreed by team B.
+    const v2 = await createCounterOffer(b.captain.id, offerId, {
+      offeredPlayerIds: [b.extras[1]],
+      requestedPlayerIds: [a.extras[1]],
+      message: 'A different pair',
+    });
+    expect(v2).toMatchObject({ currentVersionNumber: 2, proposingTeamId: b.id, receiverAccepted: true, senderAccepted: false });
+    expect(v2.comparison.senderSide.players.map((p) => p.id)).toEqual([a.extras[1]]);
+    expect(v2.comparison.receiverSide.players.map((p) => p.id)).toEqual([b.extras[1]]);
+
+    // Team B cannot accept or counter its own version; version 1 is stale.
+    await expect(acceptTradeOffer(b.captain.id, offerId, 2)).rejects.toThrow(/only the other team can accept/);
+    await expect(
+      createCounterOffer(b.captain.id, offerId, { offeredPlayerIds: [b.extras[2]], requestedPlayerIds: [a.extras[2]] })
+    ).rejects.toThrow(/cannot counteroffer your own proposal/);
+    await expect(acceptTradeOffer(a.captain.id, offerId, 1)).rejects.toThrow(/outdated version 1/);
+
+    // Team A accepts version 2: its terms are the ones that execute.
+    const done = await acceptTradeOffer(a.captain.id, offerId, 2);
+    expect(done.executed).toBe(true);
+    expect(await prisma.squad.findFirst({ where: { teamId: a.id, playerId: b.extras[1] } })).not.toBeNull();
+    expect(await prisma.squad.findFirst({ where: { teamId: b.id, playerId: a.extras[1] } })).not.toBeNull();
+    expect(await prisma.squad.findFirst({ where: { teamId: b.id, playerId: a.extras[0] } })).toBeNull();
+    stopRoomPhaseTimer(r.roomId);
+  }, 60_000);
+});
+
+// ------------------------------------------------------------------------------- (a) trading control
+
+describe('trading is never opened, reopened or closed by hand (a)', () => {
+  async function windowState(roomId: string) {
+    const w = await prisma.tradingWindow.findUniqueOrThrow({ where: { roomId } });
+    return { status: w.status, closesAt: w.closesAt?.toISOString() ?? null, version: w.version };
+  }
+
+  it('every route is refused during trading and after it, and the phase never moves back', async () => {
+    const arena = await fx.setupArena();
+    const code = (await prisma.room.findUniqueOrThrow({ where: { id: arena.roomId } })).code;
+    await endAuction(arena.roomId, arena.adminId);
+    expect((await advanceRoomPhase(arena.roomId)).entered).toContain('TRADING');
+    const admin = await connect(arena.adminToken);
+
+    const tryEverything = async () => {
+      // REST trading window controls, for the admin and for a member.
+      for (const token of [arena.adminToken, arena.bidderA.token]) {
+        for (const action of ['open', 'pause', 'resume', 'close']) {
+          const res = await windowRoute(request(`/api/rooms/${code}/trading/window`, token, 'POST', { action }));
+          expect(res.status).toBe(403);
+          expect((await res.json()).error).toBe(TRADING_IS_AUTOMATIC);
+        }
+      }
+      // The same controls over the socket.
+      for (const action of ['open', 'pause', 'resume', 'close']) {
+        const refused = waitFor<any>(admin, 'trade:error');
+        admin.emit('trade:window-control', { roomId: arena.roomId, action });
+        expect((await refused).message).toBe(TRADING_IS_AUTOMATIC);
+      }
+      // Back to the auction (unsold round, clearance round, next lot), REST and socket.
+      for (const body of [{}, { clearance: true }]) {
+        const res = await resumeUnsoldRoute(
+          request(`/api/rooms/${code}/auction/resume-unsold`, arena.adminToken, 'POST', body),
+          { params: { code } }
+        );
+        expect(res.status).toBe(400);
+        expect((await res.json()).error).toMatch(/cannot be reopened/);
+      }
+      const next = await nextLotRoute(request(`/api/rooms/${code}/auction/next`, arena.adminToken, 'POST'), { params: { code } });
+      expect(next.status).toBe(400);
+      for (const event of ['auction:admin-resume-unsold', 'auction:admin-next-lot']) {
+        const refused = waitFor<any>(admin, 'auction:error');
+        admin.emit(event, { roomId: arena.roomId, clearance: true });
+        expect((await refused).message).toMatch(/cannot be reopened/);
+      }
+    };
+
+    const during = await windowState(arena.roomId);
+    await tryEverything();
+    expect(await windowState(arena.roomId)).toEqual(during);
+    expect(during.status).toBe(TradingWindowStatus.OPEN);
+    expect((await prisma.room.findUniqueOrThrow({ where: { id: arena.roomId } })).status).toBe(RoomStatus.TRADING);
+    expect((await prisma.auction.findUniqueOrThrow({ where: { roomId: arena.roomId } })).status).toBe(AuctionStatus.AUCTION_COMPLETED);
+    expect((await getRoomPhase(arena.roomId)).phase).toBe('TRADING');
+
+    // Trading closes on its timer; it stays closed whatever is tried.
+    await prisma.tradingWindow.update({ where: { roomId: arena.roomId }, data: { closesAt: new Date(Date.now() - 1000) } });
+    expect((await advanceRoomPhase(arena.roomId)).entered).toEqual(['SQUAD_SUBMISSION']);
+    const after = await windowState(arena.roomId);
+    await tryEverything();
+    expect(await windowState(arena.roomId)).toEqual(after);
+    expect(after.status).toBe(TradingWindowStatus.CLOSED);
+    expect((await getRoomPhase(arena.roomId)).phase).toBe('SQUAD_SUBMISSION');
+    stopRoomPhaseTimer(arena.roomId);
+  }, 90_000);
+});
+
+// ------------------------------------------------------------------------------- (b) no trading after close
+
+describe('no trading once trading has closed, even by crafted requests (b)', () => {
+  it('after the deadline every trade action is refused, before and after the timer closes trading', async () => {
+    const r = await postAuctionRoom(['fifteen', 'fifteen']);
+    const [a, b] = r.teams;
+    await advanceRoomPhase(r.roomId);
+    const o1 = await createTradeProposal(a.captain.id, r.roomId, a.id, {
+      receiverTeamId: b.id,
+      offeredPlayerIds: [a.extras[0]],
+      requestedPlayerIds: [b.extras[0]],
+    });
+    const o2 = await createTradeProposal(b.captain.id, r.roomId, b.id, {
+      receiverTeamId: a.id,
+      offeredPlayerIds: [b.extras[1]],
+      requestedPlayerIds: [a.extras[1]],
+    });
+    const squads = () => prisma.squad.findMany({ where: { teamId: { in: [a.id, b.id] } }, orderBy: [{ teamId: 'asc' }, { playerId: 'asc' }] });
+    const squadsBefore = await squads();
+
+    const attempts = [
+      () =>
+        createTradeProposal(a.captain.id, r.roomId, a.id, {
+          receiverTeamId: b.id,
+          offeredPlayerIds: [a.extras[2]],
+          requestedPlayerIds: [b.extras[2]],
+        }),
+      () => acceptTradeOffer(b.captain.id, o1.id, 1),
+      () => createCounterOffer(b.captain.id, o1.id, { offeredPlayerIds: [b.extras[3]], requestedPlayerIds: [a.extras[3]] }),
+      () => rejectTradeOffer(a.captain.id, o2.id),
+      () => withdrawTradeOffer(a.captain.id, o1.id),
+    ];
+
+    // 1. The deadline has passed but the server's timer has not closed trading yet.
+    await prisma.tradingWindow.update({ where: { roomId: r.roomId }, data: { closesAt: new Date(Date.now() - 1000) } });
+    await expect(attempts[0]()).rejects.toThrow(/not currently open/);
+    for (const attempt of attempts.slice(1)) await expect(attempt()).rejects.toThrow();
+    // That first request closed trading and cancelled the open offers.
+    expect((await prisma.tradingWindow.findUniqueOrThrow({ where: { roomId: r.roomId } })).status).toBe(TradingWindowStatus.CLOSED);
+    expect((await prisma.tradeOffer.findMany({ where: { roomId: r.roomId } })).map((o) => o.status)).toEqual([
+      TradeStatus.EXPIRED,
+      TradeStatus.EXPIRED,
+    ]);
+
+    // 2. Crafted: offers forced back to pending in the closed window are still refused.
+    await prisma.tradeOffer.updateMany({ where: { roomId: r.roomId }, data: { status: TradeStatus.PENDING } });
+    for (const attempt of attempts) await expect(attempt()).rejects.toThrow(/not currently open/);
+    const viaRoute = await (
+      await offersRoute(
+        request(`/api/rooms/${r.code}/trading/offers`, await tokenFor(a.captain), 'POST', {
+          senderTeamId: a.id,
+          receiverTeamId: b.id,
+          offeredPlayerIds: [a.extras[2]],
+          requestedPlayerIds: [b.extras[2]],
+        }),
+        { params: { code: r.code } }
+      )
+    ).json();
+    expect(viaRoute.success).toBe(false);
+
+    // Nothing changed hands, nothing new exists, and nobody is shown trade buttons.
+    expect(await prisma.tradeOffer.count({ where: { roomId: r.roomId } })).toBe(2);
+    expect(await prisma.tradeOfferVersion.count({ where: { tradeOffer: { roomId: r.roomId } } })).toBe(2);
+    expect(await prisma.tradeTransaction.count({ where: { roomId: r.roomId } })).toBe(0);
+    expect(await squads()).toEqual(squadsBefore);
+    for (const viewer of [a.captain.id, b.captain.id]) {
+      const dto = await getTradeOfferById(viewer, o1.id);
+      expect([dto.canAccept, dto.canCounter, dto.canReject, dto.canWithdraw]).toEqual([false, false, false, false]);
+    }
+  }, 60_000);
+});
+
+// ------------------------------------------------------------------------------- (c) Lock Eleven
+
+describe('Lock Eleven: once, then final (c)', () => {
+  it('locking waits for squad submission, needs a legal eleven of the team, and happens once', async () => {
+    const r = await postAuctionRoom(['fifteen', 'eleven', 'eleven']);
+    const [a, b, c] = r.teams;
+    const lockVia = async (t: PhaseTeam, assignments = t.assignments, user = t.captain) => {
+      const res = await lineupRoute(
+        request(`/api/rooms/${r.code}/teams/${t.id}/lineup`, await tokenFor(user), 'POST', {
+          formation: Formation.F_433,
+          assignments,
+        }),
+        { params: { code: r.code, teamId: t.id } }
+      );
+      return { status: res.status, body: await res.json() };
+    };
+    const lockedPlayers = async (teamId: string) =>
+      (await prisma.finalLineupPlayer.findMany({ where: { lineup: { teamId } } })).map((p) => p.playerId).sort();
+
+    // While trading is open: not yet.
+    await advanceRoomPhase(r.roomId);
+    expect(await lockVia(a)).toMatchObject({ status: 400, body: { error: expect.stringMatching(/once trading has closed/) } });
+
+    await toSquadSubmission(r.roomId);
+
+    // The server checks the eleven: exactly 11, all from this team's squad, by the captain.
+    expect((await lockVia(a, a.assignments.slice(0, 10))).body.error).toMatch(/exactly 11/);
+    const foreign = a.assignments.map((x, i) => (i === 10 ? { ...x, playerId: b.assignments[10].playerId } : x));
+    expect((await lockVia(a, foreign)).body.error).toMatch(/does not belong/);
+    const member = await rawUser('mem');
+    await prisma.roomMembership.create({ data: { roomId: r.roomId, userId: member.id, role: 'MEMBER' } });
+    await prisma.teamMember.create({ data: { teamId: a.id, userId: member.id, role: 'MEMBER' } });
+    expect((await lockVia(a, a.assignments, member)).body.error).toMatch(/Only the team captain/);
+    expect(await prisma.finalLineup.findUnique({ where: { teamId: a.id } })).toBeNull();
+
+    // The captain locks: final.
+    const locked = await lockVia(a);
+    expect(locked.status).toBe(200);
+    expect(locked.body.lineup).toMatchObject({ status: LineupStatus.LOCKED, canEdit: false });
+    const players = await lockedPlayers(a.id);
+    expect(players).toEqual(a.assignments.map((x) => x.playerId).sort());
+
+    // Nothing changes it afterwards: another lock (same or different eleven) or a draft save.
+    const swapped = a.assignments.map((x, i) => (i === 10 ? { ...x, playerId: a.extras[0] } : x));
+    expect((await lockVia(a)).body.error).toMatch(/already locked/);
+    expect((await lockVia(a, swapped)).body.error).toMatch(/already locked/);
+    const draft = await lineupDraftRoute(
+      request(`/api/rooms/${r.code}/teams/${a.id}/lineup`, await tokenFor(a.captain), 'PUT', {
+        formation: Formation.F_433,
+        assignments: swapped,
+      }),
+      { params: { code: r.code, teamId: a.id } }
+    );
+    expect(draft.status).toBe(400);
+    expect(await lockedPlayers(a.id)).toEqual(players);
+    expect((await prisma.finalLineup.findUniqueOrThrow({ where: { teamId: a.id } })).status).toBe(LineupStatus.LOCKED);
+
+    // Two locks at the same moment: exactly one wins.
+    const both = await Promise.allSettled([lock(b), lock(b)]);
+    expect(both.filter((x) => x.status === 'fulfilled')).toHaveLength(1);
+    expect(String((both.find((x) => x.status === 'rejected') as PromiseRejectedResult).reason?.message)).toMatch(/already locked/);
+
+    // The last team locks: the tournament starts, and no eleven can be locked any more.
+    expect((await lockVia(c)).status).toBe(200);
+    stopRoomPhaseTimer(r.roomId);
+    expect((await getRoomPhase(r.roomId)).phase).toBe('SIMULATION');
+    expect((await lockVia(c)).body.error).toMatch(/Squad submission is over/);
+  }, 60_000);
+});
+
+describe('no hand controls: matches, elevens, room status, End Auction', () => {
+  it('matches cannot be played by hand, over the route or the socket', async () => {
+    const r = await postAuctionRoom(['eleven', 'eleven']);
+    await toSquadSubmission(r.roomId);
+    await lock(r.teams[0]);
+    await lock(r.teams[1]);
+    expect((await advanceRoomPhase(r.roomId)).entered).toContain('SIMULATION');
+    const match = await prisma.match.findFirstOrThrow({ where: { tournament: { roomId: r.roomId } } });
+
+    const attempts = [
+      { type: 'match', matchId: match.id },
+      { type: 'round', tournamentId: match.tournamentId, roundNumber: match.roundNumber },
+      { type: 'all', tournamentId: match.tournamentId },
+    ];
+    for (const user of [r.admin, r.teams[0].captain]) {
+      const token = await tokenFor(user);
+      for (const body of attempts) {
+        const res = await simulateRoute(request(`/api/rooms/${r.code}/tournament/simulate`, token, 'POST', body));
+        expect(res.status).toBe(403);
+        expect((await res.json()).error).toBe(TOURNAMENT_IS_AUTOMATIC);
+      }
+    }
+    const admin = await connect(await tokenFor(r.admin));
+    for (const [event, body] of [
+      ['tournament:simulate-match', attempts[0]],
+      ['tournament:simulate-round', attempts[1]],
+      ['tournament:simulate-all', attempts[2]],
+    ] as const) {
+      const refused = waitFor<{ message: string }>(admin, 'tournament:error');
+      admin.emit(event, { roomCode: r.code, ...body });
+      expect((await refused).message).toBe(TOURNAMENT_IS_AUTOMATIC);
+    }
+    expect(await prisma.match.count({ where: { tournamentId: match.tournamentId, status: MatchStatus.SIMULATED } })).toBe(0);
+  }, 60_000);
+
+  it('the admin cannot lock elevens for the teams (auto-lock and lineup lock routes)', async () => {
+    const r = await postAuctionRoom(['eleven', 'eleven']);
+    await toSquadSubmission(r.roomId);
+    const token = await tokenFor(r.admin);
+
+    const auto = await autoLockRoute(request(`/api/rooms/${r.code}/tournament/auto-lock`, token, 'POST'));
+    expect(auto.status).toBe(403);
+    expect((await auto.json()).error).toBe(ELEVENS_ARE_LOCKED_BY_TEAMS);
+    for (const t of r.teams) {
+      const res = await adminLockRoute(request(`/api/rooms/${r.code}/teams/${t.id}/lineup/lock`, token, 'POST'));
+      expect(res.status).toBe(403);
+      expect((await res.json()).error).toBe(ELEVENS_ARE_LOCKED_BY_TEAMS);
+    }
+    expect(await prisma.finalLineup.count({ where: { team: { roomId: r.roomId } } })).toBe(0);
+    expect((await getRoomPhase(r.roomId)).phase).toBe('SQUAD_SUBMISSION');
+  });
+
+  it('the admin cannot finish the room by hand during trading or the tournament', async () => {
+    const r = await postAuctionRoom(['eleven', 'eleven']);
+    await advanceRoomPhase(r.roomId); // trading opens
+    await expect(updateRoomStatus(r.admin.id, r.roomId, RoomStatus.COMPLETED)).rejects.toThrow(/finishes on its own/);
+    expect((await prisma.room.findUniqueOrThrow({ where: { id: r.roomId } })).status).toBe(RoomStatus.TRADING);
+
+    await toSquadSubmission(r.roomId);
+    await lock(r.teams[0]);
+    await lock(r.teams[1]);
+    expect((await advanceRoomPhase(r.roomId)).entered).toContain('SIMULATION');
+    await expect(updateRoomStatus(r.admin.id, r.roomId, RoomStatus.COMPLETED)).rejects.toThrow(/finishes on its own/);
+    expect((await prisma.room.findUniqueOrThrow({ where: { id: r.roomId } })).status).toBe(RoomStatus.TOURNAMENT);
+  }, 60_000);
+
+  it('End Auction is refused over the route and the socket; the auction goes on', async () => {
+    const arena = await fx.setupArena();
+    const code = (await prisma.room.findUniqueOrThrow({ where: { id: arena.roomId } })).code;
+
+    const res = await endAuctionRoute(request(`/api/rooms/${code}/auction/end`, arena.adminToken, 'POST'));
+    expect(res.status).toBe(403);
+    expect((await res.json()).error).toBe(AUCTION_ENDS_ON_ITS_OWN);
+
+    const admin = await connect(arena.adminToken);
+    const refused = waitFor<{ message: string }>(admin, 'auction:error');
+    admin.emit('auction:admin-end', { roomId: arena.roomId });
+    expect((await refused).message).toBe(AUCTION_ENDS_ON_ITS_OWN);
+
+    const auction = await prisma.auction.findUniqueOrThrow({ where: { roomId: arena.roomId } });
+    expect(auction.status).not.toBe(AuctionStatus.AUCTION_COMPLETED);
+    expect((await prisma.room.findUniqueOrThrow({ where: { id: arena.roomId } })).status).toBe(RoomStatus.AUCTION_ACTIVE);
+  });
+});

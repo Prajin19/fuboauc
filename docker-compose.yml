@@ -1,0 +1,32 @@
+version: '3.8'
+
+services:
+  postgres:
+    image: postgres:15-alpine
+    container_name: fuboauc-postgres
+    restart: always
+    environment:
+      POSTGRES_USER: vms_user
+      POSTGRES_PASSWORD: "${POSTGRES_PASSWORD:?POSTGRES_PASSWORD must be set to the database password}"
+      POSTGRES_DB: fuboauc
+    ports:
+      - '5432:5432'
+    volumes:
+      - fuboauc_pg_data:/var/lib/postgresql/data
+
+  app:
+    build: .
+    container_name: fuboauc-app
+    restart: always
+    ports:
+      - '3000:3000'
+    environment:
+      DATABASE_URL: "postgresql://vms_user:${POSTGRES_PASSWORD}@postgres:5432/fuboauc?schema=public"
+      # Required: supply a random secret (>= 32 chars) via the host environment or an untracked .env file.
+      JWT_SECRET: "${JWT_SECRET:?JWT_SECRET must be set to a random secret of at least 32 characters}"
+      PORT: 3000
+    depends_on:
+      - postgres
+
+volumes:
+  fuboauc_pg_data:

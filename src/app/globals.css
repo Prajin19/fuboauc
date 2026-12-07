@@ -1,0 +1,63 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    --background: #080C14;
+    --foreground: #F0F4FC;
+  }
+
+  body {
+    background-color: #080C14;
+    color: #F0F4FC;
+    font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+  }
+}
+
+/* Football pitch grass texture overlay */
+.pitch-bg {
+  background-color: #080C14;
+  background-image: radial-gradient(rgba(0, 240, 255, 0.04) 1px, transparent 1px),
+    radial-gradient(rgba(0, 255, 136, 0.04) 1px, #080C14 1px);
+  background-size: 40px 40px;
+  background-position: 0 0, 20px 20px;
+}
+
+/* Neon Glows */
+.glow-cyan {
+  text-shadow: 0 0 12px rgba(0, 240, 255, 0.7);
+}
+
+.glow-green {
+  text-shadow: 0 0 12px rgba(0, 255, 136, 0.7);
+}
+
+.glow-gold {
+  text-shadow: 0 0 12px rgba(255, 184, 0, 0.7);
+}
+
+/* Custom Sports Card Scrollbar */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+::-webkit-scrollbar-track {
+  background: #0E1626;
+}
+::-webkit-scrollbar-thumb {
+  background: #1E293B;
+  border-radius: 4px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #00F0FF;
+}
+
+@keyframes shrinkWidth {
+  from {
+    width: 100%;
+  }
+  to {
+    width: 0%;
+  }
+}
