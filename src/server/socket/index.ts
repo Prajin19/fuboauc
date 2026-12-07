@@ -6,7 +6,7 @@ import { registerChatHandlers } from './chat.handler';
 import { registerTradeHandlers } from './trade.handler';
 import { registerTournamentHandlers } from './tournament.handler';
 import { restoreActiveAuctions, setAuctionLifecycleHooks } from './auction-timer';
-import { clearAuctionVotes, evaluateAuctionVotes } from './auction-votes';
+import { clearAuctionVotes, evaluateAuctionVotes, refreshLobby } from './auction-votes';
 import { driveRoomPhase, restoreRoomPhases } from './phase-driver';
 import {
   socketAuthMiddleware,
@@ -77,6 +77,9 @@ export function initSocketServer(httpServer: NetServer): SocketIOServer {
 
         socket.join(`room:${roomId}`);
         socket.emit('joined_room', { roomId, timestamp: new Date().toISOString() });
+        // Before the auction: the Ready count for this page, and the start countdown for a
+        // room that filled up before it had one.
+        void refreshLobby(io!, roomId);
       } catch (err: any) {
         socket.emit('room:error', { message: err.message || 'Failed to join room channel.' });
       }

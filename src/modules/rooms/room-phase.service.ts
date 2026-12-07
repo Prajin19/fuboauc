@@ -11,8 +11,9 @@ import { isTeamReadyForTournament } from '../tournament/readiness.service';
  * from data the room already keeps (room status, trading window, auction completion), so it
  * survives restarts and every client sees the same thing. Phases only move forward.
  *
- *   LOBBY            -> registration; once the admin marks the auction ready, it starts when
- *                       every connected team is ready or AUCTION_START_SECONDS have passed
+ *   LOBBY            -> registration; the auction starts as soon as every franchise (two or
+ *                       more) is ready, or AUCTION_START_SECONDS after the room was marked
+ *                       ready (by the admin, or on its own when every franchise slot filled)
  *   AUCTION          -> ends on full squads or a unanimous "Stop Auction" vote
  *   TRADING          -> opens automatically after the auction; ends when its timer runs out
  *   SQUAD_SUBMISSION -> teams lock their final eleven; ends when all have, or on its timer

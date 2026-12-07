@@ -7,6 +7,10 @@ import { prisma } from '../src/lib/prisma';
 import { initSocketServer, waitForDatabase } from '../src/server/socket';
 import { stopLotTimer } from '../src/server/socket/auction-timer';
 import { driveRoomPhase, phaseTimings, startAuctionNow, stopRoomPhaseTimer } from '../src/server/socket/phase-driver';
+import { refreshLobby } from '../src/server/socket/auction-votes';
+import { leaveTeam } from '../src/modules/teams/service';
+import { PATCH as roomRoute } from '../src/app/api/rooms/[code]/route';
+import { POST as createTeamRoute } from '../src/app/api/rooms/[code]/teams/route';
 import {
   advanceRoomPhase,
   AUCTION_START_SECONDS,
@@ -825,11 +829,18 @@ describe('auction votes (unanimous among connected teams)', () => {
 
 // ------------------------------------------------------------------------------- auction start
 
-describe('auction start: every connected team ready, or the countdown', () => {
+describe('auction start: every franchise ready, or the countdown', () => {
   async function joinAuction(client: ClientSocketType, roomId: string, connectedTeams: number) {
     const votes = waitFor<any>(client, 'auction:votes', (v) => v.roomId === roomId && v.connectedTeams === connectedTeams);
     client.emit('auction:join', { roomId });
     return votes;
+  }
+
+  /** Joins the room's lobby channel, as the lobby page does. */
+  async function joinLobby(client: ClientSocketType, roomId: string) {
+    const joined = waitFor<any>(client, 'joined_room', (d) => d.roomId === roomId);
+    client.emit('join_room', roomId);
+    await joined;
   }
 
   it('marking the auction ready starts the countdown (phaseEndsAt, the same on every read); going back cancels it', async () => {
@@ -847,7 +858,7 @@ describe('auction start: every connected team ready, or the countdown', () => {
     expect(await getRoomPhase(arena.roomId)).toMatchObject({ phase: 'LOBBY', phaseEndsAt: null });
   });
 
-  it('every connected team ready: the auction starts, once', async () => {
+  it('every franchise ready (on the auction page): the auction starts, once', async () => {
     const arena = await fx.setupArena({ start: false });
     const a = await connect(arena.bidderA.token);
     const b = await connect(arena.bidderB.token);
@@ -888,7 +899,8 @@ describe('auction start: every connected team ready, or the countdown', () => {
       data: { timestamp: new Date(Date.now() - AUCTION_START_SECONDS * 1000 + 300) },
     });
     const a = await connect(arena.bidderA.token);
-    expect((await joinAuction(a, arena.roomId, 1)).ready).toMatchObject({ yes: 0, needed: 1 });
+    // Ready counts every franchise, connected or not.
+    expect((await joinAuction(a, arena.roomId, 1)).ready).toMatchObject({ yes: 0, needed: 2 });
 
     const started = waitFor<any>(a, 'auction:started');
     await driveRoomPhase(io, arena.roomId); // arms the countdown, as marking ready and a restart do
@@ -913,6 +925,103 @@ describe('auction start: every connected team ready, or the countdown', () => {
     expect((await prisma.room.findUniqueOrThrow({ where: { id: arena.roomId } })).status).toBe(RoomStatus.AUCTION_READY);
     expect((await prisma.auction.findUniqueOrThrow({ where: { roomId: arena.roomId } })).status).toBe(AuctionStatus.READY);
   });
+
+  it('lobby: the auction starts as soon as every franchise is ready, during registration (no admin step)', async () => {
+    const arena = await fx.setupArena({ lobby: true }); // registration open, 2 of 8 slots filled
+    const a = await connect(arena.bidderA.token);
+    const counts = waitFor<any>(a, 'auction:votes', (v) => v.roomId === arena.roomId);
+    await joinLobby(a, arena.roomId);
+    // Every franchise counts, connected or not.
+    expect((await counts).ready).toMatchObject({ yes: 0, needed: 2 });
+
+    // Only franchise members vote.
+    const admin = await connect(arena.adminToken);
+    await joinLobby(admin, arena.roomId);
+    const refused = waitFor<any>(admin, 'auction:error');
+    admin.emit('auction:vote', { roomId: arena.roomId, kind: 'ready' });
+    expect((await refused).message).toMatch(/Only members of a team/);
+
+    // One of two ready: nothing happens yet.
+    const oneOfTwo = waitFor<any>(a, 'auction:votes', (v) => v.ready.yes === 1);
+    a.emit('auction:vote', { roomId: arena.roomId, kind: 'ready' });
+    expect((await oneOfTwo).ready).toMatchObject({ yes: 1, needed: 2, teamIds: [arena.bidderA.teamId] });
+    expect((await prisma.room.findUniqueOrThrow({ where: { id: arena.roomId } })).status).toBe(RoomStatus.WAITING);
+
+    const b = await connect(arena.bidderB.token);
+    await joinLobby(b, arena.roomId);
+    const started = waitFor<any>(a, 'auction:started');
+    b.emit('auction:vote', { roomId: arena.roomId, kind: 'ready' });
+    expect((await started).roomId).toBe(arena.roomId);
+    expect((await prisma.room.findUniqueOrThrow({ where: { id: arena.roomId } })).status).toBe(RoomStatus.AUCTION_ACTIVE);
+    expect((await prisma.auction.findUniqueOrThrow({ where: { roomId: arena.roomId } })).status).toBe(AuctionStatus.LOT_ACTIVE);
+    const marks = await prisma.auctionEvent.findMany({
+      where: { roomId: arena.roomId, type: AuctionEventType.AUCTION_INITIALIZED },
+    });
+    expect(marks.map((m) => m.details)).toContainEqual(expect.objectContaining({ markedReady: true, automatic: 'ALL_TEAMS_READY' }));
+    stopLotTimer(arena.roomId);
+    stopRoomPhaseTimer(arena.roomId);
+  }, 60_000);
+
+  it('filling the last franchise slot starts the countdown by itself, the first time only', async () => {
+    const arena = await fx.setupArena({ lobby: true, maxTeams: 2 });
+    const code = (await prisma.room.findUniqueOrThrow({ where: { id: arena.roomId } })).code;
+    // B leaves (its franchise is gone): a single franchise cannot vote.
+    await leaveTeam(arena.bidderB.userId, arena.bidderB.teamId);
+    const a = await connect(arena.bidderA.token);
+    await joinLobby(a, arena.roomId);
+    const alone = waitFor<any>(a, 'auction:error');
+    a.emit('auction:vote', { roomId: arena.roomId, kind: 'ready' });
+    expect((await alone).message).toMatch(/two franchises/);
+
+    // B forms a franchise again through the API: every slot is filled, and the countdown starts.
+    const ready = waitFor<any>(a, 'room:status-updated', (s) => s.roomId === arena.roomId && s.status === RoomStatus.AUCTION_READY);
+    const countdown = waitFor<any>(a, 'room:phase', (s) => s.roomId === arena.roomId && s.phase === 'LOBBY' && s.phaseEndsAt);
+    const res = await createTeamRoute(
+      request(`/api/rooms/${code}/teams`, arena.bidderB.token, 'POST', { name: `Bravo again ${stamp}` }),
+      { params: { code } }
+    );
+    expect(res.status).toBe(201);
+    await ready;
+    const marked = await prisma.auctionEvent.findFirstOrThrow({
+      where: { roomId: arena.roomId, type: AuctionEventType.AUCTION_INITIALIZED },
+    });
+    expect(marked.details).toMatchObject({ markedReady: true, automatic: 'ROOM_FULL' });
+    expect(Date.parse((await countdown).phaseEndsAt)).toBe(marked.timestamp.getTime() + AUCTION_START_SECONDS * 1000);
+
+    // A's ready vote counts during the countdown; the admin cancelling the countdown clears it.
+    const oneOfTwo = waitFor<any>(a, 'auction:votes', (v) => v.ready.yes === 1);
+    a.emit('auction:vote', { roomId: arena.roomId, kind: 'ready' });
+    await oneOfTwo;
+    const cleared = waitFor<any>(a, 'auction:votes', (v) => v.ready.yes === 0);
+    const back = await roomRoute(request(`/api/rooms/${code}`, arena.adminToken, 'PATCH', { status: 'REGISTRATION_CLOSED' }), {
+      params: { code },
+    });
+    expect(back.status).toBe(200);
+    await cleared;
+
+    // Reopening registration in the full room does not start a new countdown by itself.
+    const reopen = await roomRoute(request(`/api/rooms/${code}`, arena.adminToken, 'PATCH', { status: 'WAITING' }), {
+      params: { code },
+    });
+    expect(reopen.status).toBe(200);
+    await refreshLobby(io, arena.roomId); // what a page opening the room runs
+    expect((await prisma.room.findUniqueOrThrow({ where: { id: arena.roomId } })).status).toBe(RoomStatus.WAITING);
+    expect(await getRoomPhase(arena.roomId)).toMatchObject({ phase: 'LOBBY', phaseEndsAt: null });
+    stopRoomPhaseTimer(arena.roomId);
+  }, 60_000);
+
+  it('a room whose slots were all filled before it had a countdown gets one when a page opens it', async () => {
+    const arena = await fx.setupArena({ lobby: true, maxTeams: 2 }); // full, registration still open
+    expect(await getRoomPhase(arena.roomId)).toMatchObject({ phase: 'LOBBY', phaseEndsAt: null });
+    const a = await connect(arena.bidderA.token);
+    const countdown = waitFor<any>(a, 'room:phase', (s) => s.roomId === arena.roomId && s.phaseEndsAt);
+    await joinLobby(a, arena.roomId);
+    const phase = await countdown;
+    expect(phase.phase).toBe('LOBBY');
+    expect(Date.parse(phase.phaseEndsAt) - Date.now()).toBeGreaterThan((AUCTION_START_SECONDS - 10) * 1000);
+    expect((await prisma.room.findUniqueOrThrow({ where: { id: arena.roomId } })).status).toBe(RoomStatus.AUCTION_READY);
+    stopRoomPhaseTimer(arena.roomId);
+  }, 60_000);
 });
 
 // ------------------------------------------------------------------------------- trading

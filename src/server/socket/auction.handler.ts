@@ -101,8 +101,9 @@ export function registerAuctionHandlers(io: SocketIOServer, socket: Socket) {
   });
 
   /**
-   * Any team member votes ready (before the auction), to skip the current player or to stop
-   * the auction (vote: false withdraws). Unanimous among connected teams -> it happens.
+   * Any team member votes ready (before the auction: from the lobby or the auction page), to
+   * skip the current player or to stop the auction (vote: false withdraws). Ready needs every
+   * franchise; skip and stop every connected team -> it happens.
    */
   socket.on('auction:vote', async (data: { roomId: string; kind: VoteKind; vote?: boolean }) => {
     try {
@@ -111,7 +112,9 @@ export function registerAuctionHandlers(io: SocketIOServer, socket: Socket) {
         socket.emit('auction:error', { message: 'Invalid vote.' });
         return;
       }
-      if (!socket.rooms.has(`auction:${data.roomId}`)) {
+      // Both channels are joined only after the room membership check.
+      const lobbyVote = data.kind === 'ready' && socket.rooms.has(`room:${data.roomId}`);
+      if (!lobbyVote && !socket.rooms.has(`auction:${data.roomId}`)) {
         socket.emit('auction:error', { message: 'Join the auction before voting.' });
         return;
       }
@@ -202,8 +205,8 @@ export function registerAuctionHandlers(io: SocketIOServer, socket: Socket) {
   );
 
   /**
-   * Admin starts the auction: refused. It starts when every connected team is ready, or when
-   * its countdown ends (startAuctionNow in the phase driver).
+   * Admin starts the auction: refused. It starts when every franchise is ready, or when its
+   * countdown ends (startAuctionNow in the phase driver).
    */
   socket.on('auction:admin-start', () => {
     socket.emit('auction:error', { message: AUCTION_STARTS_ON_ITS_OWN });

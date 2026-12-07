@@ -552,8 +552,8 @@ export default function LiveAuctionArenaPage() {
     }
   };
 
-  // Ready / Skip Player / Stop Auction are team votes: the server acts once every connected
-  // team agrees (vote=false withdraws this team's vote).
+  // Ready / Skip Player / Stop Auction are team votes: the server acts once every franchise is
+  // ready, or every connected team agrees to skip or stop (vote=false withdraws this team's vote).
   const handleVote = (kind: VoteKind, vote: boolean) => {
     const roomId = snapshot?.roomId;
     if (!roomId) return;
@@ -1157,10 +1157,10 @@ export default function LiveAuctionArenaPage() {
                   </h2>
                   <p className="text-xs text-arena-muted max-w-md mx-auto">
                     {startsInSeconds !== null
-                      ? 'Round 1 starts when every connected team is ready, or when the countdown ends.'
-                      : 'The countdown starts when the administrator marks the auction ready.'}
+                      ? 'Round 1 starts as soon as every franchise is ready, or when the countdown ends.'
+                      : 'Round 1 starts as soon as every franchise is ready.'}
                   </p>
-                  {startsInSeconds !== null && (
+                  {roomPhase?.phase === 'LOBBY' && (
                     <div className="pt-2 flex flex-col items-center gap-2">
                       <button
                         type="button"
@@ -1177,7 +1177,11 @@ export default function LiveAuctionArenaPage() {
                       </button>
                       <span className="text-xs text-arena-muted">
                         Ready <strong className="font-mono text-white">{votes ? `${votes.ready.yes}/${votes.ready.needed}` : '–'}</strong>
-                        {' · '}starts in <strong className="font-mono text-white">{startsInSeconds}s</strong>
+                        {startsInSeconds !== null && (
+                          <>
+                            {' · '}starts in <strong className="font-mono text-white">{startsInSeconds}s</strong>
+                          </>
+                        )}
                       </span>
                     </div>
                   )}

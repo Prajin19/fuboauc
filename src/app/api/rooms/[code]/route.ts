@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { RoomStatus } from '@prisma/client';
 import { getCurrentUser } from '@/modules/auth/service';
 import { deleteRoom, getRoomByCode, updateRoomSettings, updateRoomStatus } from '@/modules/rooms/service';
 import { updateRoomSettingsSchema, updateRoomStatusSchema } from '@/modules/rooms/schema';
@@ -63,12 +64,13 @@ export async function PATCH(
           status: newStatus,
         });
       }
-      // Ready votes never carry over a status change; marking the auction ready starts its
+      // Going back (reopening registration, or cancelling the start countdown) clears the Ready
+      // votes; moving towards the auction keeps them. Marking the auction ready starts its
       // countdown (sent to every page and timed by the phase driver), going back cancels it.
-      clearAuctionVotes(room.id);
+      if (newStatus === RoomStatus.WAITING || room.status === RoomStatus.AUCTION_READY) clearAuctionVotes(room.id);
       if (io) {
         await driveRoomPhase(io, room.id);
-        if (newStatus === 'AUCTION_READY') void evaluateAuctionVotes(io, room.id); // fresh Ready counts
+        void evaluateAuctionVotes(io, room.id); // every page's Ready count
       }
 
       return NextResponse.json({ success: true, status: newStatus });

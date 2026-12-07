@@ -1,6 +1,9 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getCurrentUser } from '@/modules/auth/service';
 import { leaveTeam } from '@/modules/teams/service';
+import { prisma } from '@/lib/prisma';
+import { getSocketServer } from '@/server/socket';
+import { refreshLobby } from '@/server/socket/auction-votes';
 
 export async function POST(
   req: NextRequest,
@@ -17,7 +20,11 @@ export async function POST(
   }
 
   try {
+    const team = await prisma.team.findUnique({ where: { id: params.teamId }, select: { roomId: true } });
     await leaveTeam(user.id, params.teamId);
+    // The franchise may be gone: every page gets the new Ready count (the others may all be ready).
+    const io = getSocketServer();
+    if (io && team) await refreshLobby(io, team.roomId);
     return NextResponse.json({ success: true, message: 'Left team successfully' });
   } catch (error: any) {
     return NextResponse.json(

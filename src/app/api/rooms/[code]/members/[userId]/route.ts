@@ -1,6 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getCurrentUser } from '@/modules/auth/service';
 import { getRoomByCode, removeRoomMember } from '@/modules/rooms/service';
+import { getSocketServer } from '@/server/socket';
+import { refreshLobby } from '@/server/socket/auction-votes';
 
 export async function DELETE(
   req: NextRequest,
@@ -19,6 +21,9 @@ export async function DELETE(
   try {
     const room = await getRoomByCode(params.code, user.id);
     await removeRoomMember(user.id, room.id, params.userId);
+    // Their franchise may be gone: every page gets the new Ready count (the others may all be ready).
+    const io = getSocketServer();
+    if (io) await refreshLobby(io, room.id);
     return NextResponse.json({ success: true, message: 'Member removed successfully' });
   } catch (error: any) {
     return NextResponse.json(

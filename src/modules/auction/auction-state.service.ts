@@ -618,7 +618,7 @@ export const AUCTION_ENDS_ON_ITS_OWN =
 
 /** Refusal for starting the auction by hand (the admin's Start Auction route and socket event). */
 export const AUCTION_STARTS_ON_ITS_OWN =
-  'The auction starts on its own when every connected team is ready, or when its countdown ends. It cannot be started by hand.';
+  'The auction starts on its own when every franchise is ready, or when its countdown ends. It cannot be started by hand.';
 
 /**
  * Ends the auction early: the teams' unanimous Stop vote, or every connected team having a full

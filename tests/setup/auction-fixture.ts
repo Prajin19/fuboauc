@@ -44,8 +44,12 @@ export function createAuctionFixture(prefix: string) {
   /**
    * @param options.start        start the auction (default true); false leaves it READY
    * @param options.auctionMode  room auction mode; null = legacy room (default: service default, RUSH)
+   * @param options.lobby        stay in the lobby: registration open (WAITING), pool drawn, not marked ready
+   * @param options.maxTeams     franchise slots (default: service default, 8)
    */
-  async function setupArena(options: { start?: boolean; auctionMode?: AuctionMode | null } = {}): Promise<Arena> {
+  async function setupArena(
+    options: { start?: boolean; auctionMode?: AuctionMode | null; lobby?: boolean; maxTeams?: number } = {}
+  ): Promise<Arena> {
     const adminId = await newUser('ad');
     const aId = await newUser('a');
     const bId = await newUser('b');
@@ -65,14 +69,20 @@ export function createAuctionFixture(prefix: string) {
     await joinRoomByCode(bId, room.code);
     const teamA = await createTeam(aId, room.id, { name: `Alpha ${seq}` });
     const teamB = await createTeam(bId, room.id, { name: `Bravo ${seq}` });
+    // Set after joining: the admin counts toward the room's member capacity too.
+    if (options.maxTeams !== undefined) {
+      await prisma.room.update({ where: { id: room.id }, data: { maxTeams: options.maxTeams } });
+    }
 
     await generateRoomAuctionPool(room.id, { totalRounds: 2 } as any);
     await prisma.roomSettings.update({ where: { roomId: room.id }, data: { isPoolLocked: true } });
-    await updateRoomStatus(adminId, room.id, RoomStatus.REGISTRATION_CLOSED);
-    await updateRoomStatus(adminId, room.id, RoomStatus.AUCTION_READY);
-    await initializeAuctionForRoom(room.id, adminId);
-    if (options.start !== false) {
-      await startAuction(room.id, adminId);
+    if (!options.lobby) {
+      await updateRoomStatus(adminId, room.id, RoomStatus.REGISTRATION_CLOSED);
+      await updateRoomStatus(adminId, room.id, RoomStatus.AUCTION_READY);
+      await initializeAuctionForRoom(room.id, adminId);
+      if (options.start !== false) {
+        await startAuction(room.id, adminId);
+      }
     }
 
     return {

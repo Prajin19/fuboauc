@@ -3,6 +3,8 @@ import { getCurrentUser } from '@/modules/auth/service';
 import { getRoomByCode } from '@/modules/rooms/service';
 import { createTeam } from '@/modules/teams/service';
 import { createTeamSchema } from '@/modules/teams/schema';
+import { getSocketServer } from '@/server/socket';
+import { refreshLobby } from '@/server/socket/auction-votes';
 
 export async function POST(
   req: NextRequest,
@@ -24,6 +26,10 @@ export async function POST(
     const validated = createTeamSchema.parse(body);
 
     const team = await createTeam(user.id, room.id, validated);
+    // The last free franchise slot filled: the start countdown begins. Every page gets the new
+    // Ready count.
+    const io = getSocketServer();
+    if (io) await refreshLobby(io, room.id);
     return NextResponse.json({ success: true, team }, { status: 201 });
   } catch (error: any) {
     return NextResponse.json(

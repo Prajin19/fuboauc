@@ -88,10 +88,11 @@ function arm(io: SocketIOServer | null, roomId: string, state: RoomPhaseState) {
 }
 
 /**
- * LOBBY -> AUCTION, once: every connected team is ready, or the start countdown has run out.
+ * LOBBY -> AUCTION, once: every franchise is ready, or the start countdown has run out.
  * Does what the admin's Start Auction used to: first lot, lot timer and the broadcasts.
+ * Resolves to whether the auction is running now.
  */
-export async function startAuctionNow(io: SocketIOServer | null, roomId: string): Promise<void> {
+export async function startAuctionNow(io: SocketIOServer | null, roomId: string): Promise<boolean> {
   const started = await serialized(roomId, async () => {
     try {
       const room = await prisma.room.findUnique({ where: { id: roomId }, select: { adminId: true, code: true, status: true } });
@@ -119,6 +120,7 @@ export async function startAuctionNow(io: SocketIOServer | null, roomId: string)
   });
   // The new phase reaches every page, and the start countdown is cleared.
   if (started) await driveRoomPhase(io, roomId);
+  return started;
 }
 
 async function announce(io: SocketIOServer, roomId: string, state: RoomPhaseState, entered: RoomPhase[]) {

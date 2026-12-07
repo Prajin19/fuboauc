@@ -467,7 +467,7 @@ export async function updateRoomStatus(
   // auction or tournament state) are not available as a plain status change.
   const workflowOnly: Partial<Record<RoomStatus, Partial<Record<RoomStatus, string>>>> = {
     [RoomStatus.AUCTION_READY]: {
-      [RoomStatus.AUCTION_ACTIVE]: 'The auction starts on its own when every connected team is ready or the countdown ends.',
+      [RoomStatus.AUCTION_ACTIVE]: 'The auction starts on its own when every franchise is ready or the countdown ends.',
     },
     [RoomStatus.AUCTION_ACTIVE]: { [RoomStatus.TRADING]: 'Trading starts automatically when the auction ends.' },
     [RoomStatus.TRADING]: {
@@ -518,6 +518,41 @@ export async function updateRoomStatus(
   });
 
   return updated.status;
+}
+
+/** Why a room was marked ready for the auction without its admin. */
+export type AutomaticReadyReason = 'ROOM_FULL' | 'ALL_TEAMS_READY';
+
+/**
+ * Marks the room ready for the auction without its admin, as Mark Auction Ready does (which
+ * starts the start countdown). ROOM_FULL: every franchise slot is filled while registration is
+ * open, and only the first time (once the room has been marked ready, going back is the
+ * admin's call). ALL_TEAMS_READY: every franchise voted ready during registration. Needs at
+ * least two teams. Returns whether the room was marked.
+ */
+export async function markAuctionReadyAutomatically(roomId: string, reason: AutomaticReadyReason): Promise<boolean> {
+  return prisma.$transaction(async (tx) => {
+    // The room's row lock, as the auction start takes: two of these never both fire.
+    await tx.$queryRaw`SELECT "id" FROM "Room" WHERE "id" = ${roomId} FOR UPDATE`;
+    const room = await tx.room.findUnique({
+      where: { id: roomId },
+      select: { status: true, maxTeams: true, _count: { select: { teams: true } } },
+    });
+    if (!room || room._count.teams < 2) return false;
+    if (reason === 'ROOM_FULL') {
+      if (room.status !== RoomStatus.WAITING || room._count.teams < room.maxTeams) return false;
+      const markedBefore = await tx.auctionEvent.count({ where: { roomId, type: AuctionEventType.AUCTION_INITIALIZED } });
+      if (markedBefore > 0) return false;
+    } else if (room.status !== RoomStatus.WAITING && room.status !== RoomStatus.REGISTRATION_CLOSED) {
+      return false;
+    }
+    await tx.room.update({ where: { id: roomId }, data: { status: RoomStatus.AUCTION_READY } });
+    // The start countdown runs from this event (room-phase.service), as when the admin marks it.
+    await tx.auctionEvent.create({
+      data: { roomId, type: AuctionEventType.AUCTION_INITIALIZED, details: { markedReady: true, automatic: reason } },
+    });
+    return true;
+  });
 }
 
 export async function regenerateInvitationCode(userId: string, roomId: string): Promise<string> {

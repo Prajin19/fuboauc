@@ -68,6 +68,9 @@ export default function RoomLobbyPage() {
   // Navigation guard to prevent duplicate redirect to auction
   const hasNavigatedRef = useRef<boolean>(false);
 
+  // The lobby's Ready vote: the server's count, kept live over the socket.
+  const [readyVotes, setReadyVotes] = useState<{ yes: number; needed: number; teamIds: string[] } | null>(null);
+
   const fetchUnreadChatCount = () => {
     if (!code) return;
     fetch(`/api/rooms/${code}/chat/read`)
@@ -194,9 +197,20 @@ export default function RoomLobbyPage() {
     socket.io?.on('reconnect', handleReconnect);
     socket.io?.on('reconnect_failed', handleReconnectFailed);
 
+    const handleVotes = (data: { roomId: string; ready: { yes: number; needed: number; teamIds: string[] } }) => {
+      if (data.roomId === roomData.id) setReadyVotes(data.ready);
+    };
+
+    // A refused Ready vote, or an auction that could not start.
+    const handleAuctionError = (data: { message?: string }) => {
+      if (data?.message) notify.error('Auction', data.message);
+    };
+
     socket.on('auction:started', handleAuctionStarted);
     socket.on('room:status-updated', handleStatusUpdated);
     socket.on('auction:state', handleAuctionState);
+    socket.on('auction:votes', handleVotes);
+    socket.on('auction:error', handleAuctionError);
 
     return () => {
       socket.off('connect', handleConnect);
@@ -209,9 +223,16 @@ export default function RoomLobbyPage() {
       socket.off('auction:started', handleAuctionStarted);
       socket.off('room:status-updated', handleStatusUpdated);
       socket.off('auction:state', handleAuctionState);
+      socket.off('auction:votes', handleVotes);
+      socket.off('auction:error', handleAuctionError);
       socket.emit('leave_room', roomData.id);
     };
   }, [roomData?.id, roomData?.status, code, router]);
+
+  // A franchise was formed or left on another page (the Ready count has a new total): reload.
+  useEffect(() => {
+    if (readyVotes && roomData && readyVotes.needed !== roomData.teams?.length) fetchRoomDetails();
+  }, [readyVotes?.needed]);
 
   const handleCopyCode = () => {
     if (!roomData?.code) return;
@@ -468,6 +489,16 @@ export default function RoomLobbyPage() {
   const userTeam = teams.find((t: any) => t.id === userTeamId);
   const canFormTeam = isUserMember && !userTeamId && (status === 'WAITING' || status === 'REGISTRATION_CLOSED') && teams.length < maxTeams;
 
+  // Before the auction every franchise votes Ready; when all of them are, it starts.
+  const inLobby = status === 'WAITING' || status === 'REGISTRATION_CLOSED' || status === 'AUCTION_READY';
+  const myTeamReady = Boolean(userTeamId && readyVotes?.teamIds.includes(userTeamId));
+  const notReadyNames = readyVotes
+    ? teams.filter((t: any) => !readyVotes.teamIds.includes(t.id)).map((t: any) => t.name)
+    : [];
+  const handleReadyVote = () => {
+    getClientSocket().emit('auction:vote', { roomId: id, kind: 'ready', vote: !myTeamReady });
+  };
+
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8">
       <ConnectionStatusBanner
@@ -653,6 +684,56 @@ export default function RoomLobbyPage() {
           </div>
         </div>
       </div>
+
+      {/* Ready To Start: the auction begins as soon as every franchise is ready */}
+      {isUserMember && inLobby && (
+        <div className="bg-arena-card border border-arena-green/30 rounded-2xl p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div className="space-y-1">
+            <h2 className="text-sm font-bold text-white uppercase tracking-wider flex items-center gap-2">
+              <UserCheck className="w-4 h-4 text-arena-green" />
+              <span>Ready To Start?</span>
+            </h2>
+            <p className="text-xs text-arena-muted max-w-xl">
+              {teams.length < 2
+                ? 'At least two franchises are needed before the auction can start.'
+                : status === 'AUCTION_READY'
+                ? 'The countdown is running: the auction starts when it ends, or as soon as every franchise is ready.'
+                : 'The auction starts as soon as every franchise is ready.'}
+            </p>
+            {teams.length >= 2 && notReadyNames.length > 0 && (
+              <p className="text-[11px] text-arena-muted">
+                Waiting for: <span className="text-white">{notReadyNames.join(', ')}</span>
+              </p>
+            )}
+          </div>
+          {teams.length >= 2 && (
+            <div className="flex items-center gap-3 flex-wrap">
+              <span className="text-xs text-arena-muted">
+                Ready{' '}
+                <strong className="font-mono text-white">
+                  {readyVotes ? `${readyVotes.yes}/${readyVotes.needed}` : '–'}
+                </strong>
+              </span>
+              {userTeamId ? (
+                <button
+                  type="button"
+                  onClick={handleReadyVote}
+                  title={myTeamReady ? "Click again to withdraw your franchise's ready vote." : undefined}
+                  className={`px-5 py-2.5 rounded-xl font-black text-xs uppercase tracking-wider border transition-all ${
+                    myTeamReady
+                      ? 'bg-arena-green/20 border-arena-green text-arena-green'
+                      : 'bg-arena-green border-arena-green text-arena-dark shadow-green-glow hover:bg-white'
+                  }`}
+                >
+                  {myTeamReady ? 'Ready ✓' : "I'm Ready"}
+                </button>
+              ) : (
+                <span className="text-[11px] text-arena-muted italic">Only franchise members vote</span>
+              )}
+            </div>
+          )}
+        </div>
+      )}
 
       {/* Tabs Navigation */}
       <div className="border-b border-arena-cardBorder flex items-center gap-3 overflow-x-auto pb-1">
