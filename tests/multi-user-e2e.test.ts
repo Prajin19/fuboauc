@@ -438,9 +438,9 @@ describe('Fix 8: Multi-User End-to-End Validation & Stabilization Suite', () => 
       const invalidAmount = basePrice + 0.2;
       await expect(submitBid(user3TeamB.id, teamBeta.id, privateRoom.id, invalidAmount)).rejects.toThrow();
 
-      // User 3 bids valid increment (+ $1.0M)
-      const bid2 = await submitBid(user3TeamB.id, teamBeta.id, privateRoom.id, basePrice + 1.0);
-      expect(bid2.bid!.amount).toBe(basePrice + 1.0);
+      // User 3 bids valid increment (+ $2.0M: the largest Rush increment, for lots over $15M)
+      const bid2 = await submitBid(user3TeamB.id, teamBeta.id, privateRoom.id, basePrice + 2.0);
+      expect(bid2.bid!.amount).toBe(basePrice + 2.0);
     });
 
     it('C2: user cannot bid beyond available team purse', async () => {
@@ -450,7 +450,7 @@ describe('Fix 8: Multi-User End-to-End Validation & Stabilization Suite', () => 
 
     it('C3: concurrent bidding by multiple users serializes atomically without corrupting state', async () => {
       const snap = (await getAuctionSnapshot(privateRoom.id))!;
-      const nextPrice = snap.currentLot!.currentPrice + 1.0;
+      const nextPrice = snap.currentLot!.currentPrice + 2.0;
       const lotId = snap.currentLot!.lotId;
 
       // User 2 and User 4 bid concurrently
@@ -553,7 +553,8 @@ describe('Fix 8: Multi-User End-to-End Validation & Stabilization Suite', () => 
       const bidB = await submitBid(user3TeamB.id, teamBeta.id, privateRoom.id, snapLot3.currentLot!.basePrice);
       expect(bidB.currentWinningTeamId).toBe(teamBeta.id);
 
-      const bidC = await submitBid(user4TeamC.id, teamGamma.id, privateRoom.id, snapLot3.currentLot!.basePrice + 1.0);
+      // $2M covers the largest Rush increment (lots over $15M).
+      const bidC = await submitBid(user4TeamC.id, teamGamma.id, privateRoom.id, snapLot3.currentLot!.basePrice + 2.0);
       expect(bidC.currentWinningTeamId).toBe(teamGamma.id);
     });
 
@@ -587,8 +588,9 @@ describe('Fix 8: Multi-User End-to-End Validation & Stabilization Suite', () => 
     let teamAlphaPlayers: any[] = [];
     let teamBetaPlayers: any[] = [];
 
-    const assignBalancedSquad = async (teamId: string, teamIndex: number) => {
-      // Find any players already owned in the room (e.g. from live auction) to avoid multi-team ownership
+    const assignBalancedSquad = async (teamId: string) => {
+      // Find any players already owned in the room (from the live auction or a team set up before
+      // this one) to avoid multi-team ownership
       const existing = (
         await prisma.squad.findMany({
           where: { team: { roomId: privateRoom.id } },
@@ -599,16 +601,16 @@ describe('Fix 8: Multi-User End-to-End Validation & Stabilization Suite', () => 
       // Balanced positions for 4-3-3: 1 GK, 1 LB, 2 CB, 1 RB, 1 CDM, 2 CM, 1 LW, 1 ST, 1 RW, + 1 CAM (bench)
       const baseFilter = existing.length > 0 ? { id: { notIn: existing } } : {};
 
-      const gks = await prisma.player.findMany({ where: { primaryPosition: PlayerPosition.GK, ...baseFilter }, skip: teamIndex * 1, take: 1 });
-      const lbs = await prisma.player.findMany({ where: { primaryPosition: PlayerPosition.LB, ...baseFilter }, skip: teamIndex * 1, take: 1 });
-      const cbs = await prisma.player.findMany({ where: { primaryPosition: PlayerPosition.CB, ...baseFilter }, skip: teamIndex * 2, take: 2 });
-      const rbs = await prisma.player.findMany({ where: { primaryPosition: PlayerPosition.RB, ...baseFilter }, skip: teamIndex * 1, take: 1 });
-      const cdms = await prisma.player.findMany({ where: { primaryPosition: PlayerPosition.CDM, ...baseFilter }, skip: teamIndex * 1, take: 1 });
-      const cms = await prisma.player.findMany({ where: { primaryPosition: PlayerPosition.CM, ...baseFilter }, skip: teamIndex * 2, take: 2 });
-      const lws = await prisma.player.findMany({ where: { primaryPosition: PlayerPosition.LW, ...baseFilter }, skip: teamIndex * 1, take: 1 });
-      const sts = await prisma.player.findMany({ where: { primaryPosition: PlayerPosition.ST, ...baseFilter }, skip: teamIndex * 1, take: 1 });
-      const rws = await prisma.player.findMany({ where: { primaryPosition: PlayerPosition.RW, ...baseFilter }, skip: teamIndex * 1, take: 1 });
-      const bench = await prisma.player.findMany({ where: { primaryPosition: PlayerPosition.CAM, ...baseFilter }, skip: teamIndex * 1, take: 1 });
+      const gks = await prisma.player.findMany({ where: { primaryPosition: PlayerPosition.GK, ...baseFilter }, take: 1 });
+      const lbs = await prisma.player.findMany({ where: { primaryPosition: PlayerPosition.LB, ...baseFilter }, take: 1 });
+      const cbs = await prisma.player.findMany({ where: { primaryPosition: PlayerPosition.CB, ...baseFilter }, take: 2 });
+      const rbs = await prisma.player.findMany({ where: { primaryPosition: PlayerPosition.RB, ...baseFilter }, take: 1 });
+      const cdms = await prisma.player.findMany({ where: { primaryPosition: PlayerPosition.CDM, ...baseFilter }, take: 1 });
+      const cms = await prisma.player.findMany({ where: { primaryPosition: PlayerPosition.CM, ...baseFilter }, take: 2 });
+      const lws = await prisma.player.findMany({ where: { primaryPosition: PlayerPosition.LW, ...baseFilter }, take: 1 });
+      const sts = await prisma.player.findMany({ where: { primaryPosition: PlayerPosition.ST, ...baseFilter }, take: 1 });
+      const rws = await prisma.player.findMany({ where: { primaryPosition: PlayerPosition.RW, ...baseFilter }, take: 1 });
+      const bench = await prisma.player.findMany({ where: { primaryPosition: PlayerPosition.CAM, ...baseFilter }, take: 1 });
 
       const teamPlayers = [...gks, ...lbs, ...cbs, ...rbs, ...cdms, ...cms, ...lws, ...sts, ...rws, ...bench];
       for (const p of teamPlayers) {
@@ -622,10 +624,10 @@ describe('Fix 8: Multi-User End-to-End Validation & Stabilization Suite', () => 
     };
 
     beforeAll(async () => {
-      teamAlphaPlayers = await assignBalancedSquad(teamAlpha.id, 0);
-      teamBetaPlayers = await assignBalancedSquad(teamBeta.id, 1);
-      await assignBalancedSquad(teamGamma.id, 2);
-      await assignBalancedSquad(teamAdmin.id, 3);
+      teamAlphaPlayers = await assignBalancedSquad(teamAlpha.id);
+      teamBetaPlayers = await assignBalancedSquad(teamBeta.id);
+      await assignBalancedSquad(teamGamma.id);
+      await assignBalancedSquad(teamAdmin.id);
     });
 
     it('E1: rejects assigning players not owned by the team', async () => {

@@ -23,7 +23,7 @@ describe('Phase 3 — Player Database & Intelligent Randomization Engine Tests',
   beforeAll(async () => {
     // 1. Seed player catalog
     const seedResult = await seedPlayersDatabase();
-    expect(seedResult.count).toBeGreaterThanOrEqual(200);
+    expect(seedResult.count).toBeGreaterThanOrEqual(155);
 
     // 2. Register test admin
     const admin = await registerUser({
@@ -67,11 +67,11 @@ describe('Phase 3 — Player Database & Intelligent Randomization Engine Tests',
     }
   });
 
-  it('1. should verify database holds at least 200 unique players across all 6 categories', async () => {
+  it('1. should verify database holds at least 155 unique players across all 4 catalog categories', async () => {
     const totalCount = await prisma.player.count();
-    expect(totalCount).toBeGreaterThanOrEqual(200);
+    expect(totalCount).toBeGreaterThanOrEqual(155);
 
-    const categories = ['LEGEND', 'STAR', 'ESTABLISHED', 'EMERGING', 'AVERAGE', 'LOWER'];
+    const categories = ['LEGEND', 'STAR', 'ESTABLISHED', 'EMERGING'];
     for (const cat of categories) {
       const count = await prisma.player.count({ where: { performanceCategory: cat as any } });
       expect(count).toBeGreaterThan(0);
@@ -83,7 +83,7 @@ describe('Phase 3 — Player Database & Intelligent Randomization Engine Tests',
     const result = await seedPlayersDatabase();
     const countAfter = await prisma.player.count();
 
-    expect(result.count).toBeGreaterThanOrEqual(200);
+    expect(result.count).toBeGreaterThanOrEqual(155);
     expect(countAfter).toBe(countBefore); // No duplicates created
   });
 

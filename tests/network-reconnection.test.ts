@@ -6,6 +6,7 @@ import { registerUser } from '../src/modules/auth/service';
 import { createRoom, joinRoomByCode, updateRoomStatus } from '../src/modules/rooms/service';
 import { createTeam } from '../src/modules/teams/service';
 import { generateRoomAuctionPool } from '../src/modules/auction/player-randomization.service';
+import { SMALL_POOL_CATEGORY_WEIGHTS } from './setup/auction-fixture';
 import {
   initializeAuctionForRoom,
   startAuction,
@@ -154,7 +155,7 @@ describe('Fix 4 — Network Disconnection & Reconnection Handling Tests', () => 
     team2Id = t2.id;
 
     // 5. Generate pool and initialize auction
-    await generateRoomAuctionPool(roomId, { totalRounds: 2, playersPerRound: 5 });
+    await generateRoomAuctionPool(roomId, { totalRounds: 2, playersPerRound: 5, categoryWeights: SMALL_POOL_CATEGORY_WEIGHTS });
     await prisma.roomSettings.update({
       where: { roomId },
       data: { isPoolLocked: true },

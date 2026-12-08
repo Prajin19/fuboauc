@@ -4,6 +4,7 @@ import { registerUser } from '../src/modules/auth/service';
 import { createRoom, updateRoomStatus, joinRoomByCode } from '../src/modules/rooms/service';
 import { createTeam } from '../src/modules/teams/service';
 import { generateRoomAuctionPool } from '../src/modules/auction/player-randomization.service';
+import { SMALL_POOL_CATEGORY_WEIGHTS } from './setup/auction-fixture';
 import {
   initializeAuctionForRoom,
   startAuction,
@@ -76,7 +77,7 @@ describe('FIX 13: Interactive Franchise Scoreboard with Team-Wise Squad Details 
     const t2 = await createTeam(user2Id, roomId, { name: 'Arsenal' });
     team2Id = t2.id;
 
-    await generateRoomAuctionPool(roomId, { totalRounds: 2, playersPerRound: 5 });
+    await generateRoomAuctionPool(roomId, { totalRounds: 2, playersPerRound: 5, categoryWeights: SMALL_POOL_CATEGORY_WEIGHTS });
     await prisma.roomSettings.update({
       where: { roomId },
       data: { isPoolLocked: true },

@@ -8,6 +8,14 @@ import { placeBid } from '../../src/modules/auction/bidding.service';
 import { RoomVisibility, RoomStatus, AuctionMode } from '@prisma/client';
 
 /**
+ * Category weights for the small pools tests draw and then bid on. The draw weight the catalog's
+ * removed AVERAGE and LOWER players had goes to EMERGING (now the cheapest players), so a tiny
+ * pool stays cheap enough for a team to afford an opening bid while keeping money back for the
+ * rest of its squad.
+ */
+export const SMALL_POOL_CATEGORY_WEIGHTS = { EMERGING: 50 };
+
+/**
  * Shared fixture for auction lock/timer tests: a fresh room with two teams and an
  * active first lot. No socket server is started, so no background timer runs.
  * All rows are tracked for cleanup. Test DB only (enforced by tests/setup/test-db-guard.ts).
@@ -74,7 +82,7 @@ export function createAuctionFixture(prefix: string) {
       await prisma.room.update({ where: { id: room.id }, data: { maxTeams: options.maxTeams } });
     }
 
-    await generateRoomAuctionPool(room.id, { totalRounds: 2 } as any);
+    await generateRoomAuctionPool(room.id, { totalRounds: 2, categoryWeights: SMALL_POOL_CATEGORY_WEIGHTS } as any);
     await prisma.roomSettings.update({ where: { roomId: room.id }, data: { isPoolLocked: true } });
     if (!options.lobby) {
       await updateRoomStatus(adminId, room.id, RoomStatus.REGISTRATION_CLOSED);

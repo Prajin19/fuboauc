@@ -73,8 +73,6 @@ export default function PlayersCatalogPage() {
     { id: 'STAR', label: 'Modern Stars (Messi, CR7, Modrić)' },
     { id: 'ESTABLISHED', label: 'World-Class (Mbappé, Haaland, Rodri)' },
     { id: 'EMERGING', label: 'Emerging Talents (Yamal, Mainoo, Endrick)' },
-    { id: 'AVERAGE', label: 'Squad Pros (Adams, Longstaff, Dawson)' },
-    { id: 'LOWER', label: 'Cult & Lower-Rated (Ali Dia, Bebé, Bendtner)' },
   ];
 
   const positionGroups = [
@@ -97,7 +95,7 @@ export default function PlayersCatalogPage() {
             </h1>
           </div>
           <p className="text-xs sm:text-sm text-arena-muted">
-            Explore 220+ curated football players spanning football legends, current world-class stars, emerging gems, and lower-tier pros
+            Explore 150+ curated football players spanning football legends, current world-class stars, and emerging gems
           </p>
         </div>
 

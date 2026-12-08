@@ -165,10 +165,16 @@ async function tournamentRoom(n: number, format: TournamentFormat) {
         members: { create: [{ userId: captain, role: 'CAPTAIN' }] },
       },
     });
+    const own = new Set<string>();
     const assignments = slots.map((s) => {
-      const pool = catalog.filter((p) => !used.has(p.id) && isSlotCompatible(s, p));
+      const fits = catalog.filter((p) => !own.has(p.id) && isSlotCompatible(s, p));
+      // Players no other team holds come first. A big field can run out of them for a slot; a later
+      // team then shares one (only the bracket is under test here).
+      const unused = fits.filter((p) => !used.has(p.id));
+      const pool = unused.length ? unused : fits;
       const pick = pool.find((p) => p.primaryPosition === s.assignedPosition) ?? pool[0];
       used.add(pick.id);
+      own.add(pick.id);
       return { slotId: s.slotId, playerId: pick.id };
     });
     await prisma.squad.createMany({

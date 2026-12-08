@@ -4,6 +4,7 @@ import { registerUser } from '../src/modules/auth/service';
 import { createRoom, updateRoomStatus, joinRoomByCode } from '../src/modules/rooms/service';
 import { createTeam } from '../src/modules/teams/service';
 import { generateRoomAuctionPool } from '../src/modules/auction/player-randomization.service';
+import { SMALL_POOL_CATEGORY_WEIGHTS } from './setup/auction-fixture';
 import {
   initializeAuctionForRoom,
   startAuction,
@@ -64,7 +65,7 @@ async function setupArena(): Promise<Arena> {
   const teamA = await createTeam(aId, room.id, { name: `Alpha ${seq}` });
   const teamB = await createTeam(bId, room.id, { name: `Bravo ${seq}` });
 
-  await generateRoomAuctionPool(room.id, { totalRounds: 2 } as any);
+  await generateRoomAuctionPool(room.id, { totalRounds: 2, categoryWeights: SMALL_POOL_CATEGORY_WEIGHTS } as any);
   await prisma.roomSettings.update({ where: { roomId: room.id }, data: { isPoolLocked: true } });
   await updateRoomStatus(adminId, room.id, RoomStatus.REGISTRATION_CLOSED);
   await updateRoomStatus(adminId, room.id, RoomStatus.AUCTION_READY);

@@ -11,28 +11,18 @@ API = "https://en.wikipedia.org/w/api.php"
 
 # Explicit article titles for players that need disambiguation.
 PAGE_OVERRIDES = {
-    "Ali Dia": "Ali Dia",
-    "Ashley Westwood": "Ashley Westwood (footballer)",
     "Claudio Echeverri": "Claudio Echeverri",
     "Ederson": "Ederson (footballer, born 1993)",
     "Geovany Quenda": "Geovany Quenda",
     "Jamie Bynoe-Gittens": "Jamie Bynoe-Gittens",
-    "Jed Steer": "Jed Steer",
     "Luis Suárez": "Luis Suárez (footballer, born 1987)",
-    "Massimo Taibi": "Massimo Taibi",
     "Ronaldo Nazário": "Ronaldo (Brazilian footballer)",
     "Samu Omorodion": "Samu Aghehowa",
     "Savinho": "Savinho",
-    "Simon Cox": "Simon Cox (footballer)",
 
     # Known incorrect article matches in the existing CSV
     "António Silva": "António Silva (footballer)",
-    "Jack Stephens": "Jack Stephens (footballer)",
-    "Joel Ward": "Joel Ward (footballer)",
-    "Paul Gallagher": "Paul Gallagher (footballer)",
-    "Chris Wood": "Chris Wood (footballer)",
     "Marcelo": "Marcelo (footballer, born 1988)",
-    "Matt Smith": "Matt Smith (footballer)",
 }
 
 # These existing rows need to be checked again.
