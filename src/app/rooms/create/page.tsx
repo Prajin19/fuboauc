@@ -266,7 +266,7 @@ export default function CreateRoomPage() {
                 </div>
 
                 <p className="text-xs text-arena-muted font-normal mt-2 leading-relaxed">
-                  Fast-paced auction with lower starting prices, aggressive bidding, and relaxed financial reserves.
+                  Fast-paced auction with aggressive bidding and relaxed financial reserves.
                 </p>
               </div>
 

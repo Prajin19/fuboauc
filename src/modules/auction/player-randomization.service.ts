@@ -1,5 +1,5 @@
 import { prisma } from '@/lib/prisma';
-import { Player, PlayerCategory, PlayerPosition, RoomStatus, Prisma, AuctionMode } from '@prisma/client';
+import { Player, PlayerCategory, PlayerPosition, RoomStatus, Prisma } from '@prisma/client';
 import {
   DEFAULT_ROUND_COMPOSITION,
   DEFAULT_CATEGORY_WEIGHTS,
@@ -8,7 +8,6 @@ import {
   PositionGroup,
   GROUP_TO_POSITIONS,
 } from '../players/types';
-import { calculateBasePrice, calculateModeBasePrice } from '../players/rating-pricing';
 import {
   assignPositions,
   canPlayPosition,
@@ -76,22 +75,12 @@ export interface PoolPreviewData {
  * Selects an isolated, balanced player pool for a specific auction room without touching other rooms.
  */
 /**
- * Starting price of a pool player under the room's settings (single source of truth,
- * used by pool generation and by repricing when pre-auction settings change).
+ * Starting price of a pool player: the player's catalog price, the same figure the auction
+ * screen shows as "Catalog Price", in every auction mode and for any purse or squad target
+ * (single source of truth for pool generation).
  */
-export function poolStartingPrice(
-  player: Pick<Player, 'overallRating' | 'performanceCategory'>,
-  settings: { auctionMode: AuctionMode | null; initialPurse: number; squadSize: number } | null | undefined
-): number {
-  if (settings?.auctionMode) {
-    return calculateModeBasePrice(
-      player.overallRating,
-      settings.auctionMode,
-      settings.initialPurse ?? 100.0,
-      settings.squadSize ?? 15
-    );
-  }
-  return calculateBasePrice(player.overallRating, player.performanceCategory, settings?.initialPurse ?? 100);
+export function poolStartingPrice(player: Pick<Player, 'basePrice'>): number {
+  return player.basePrice;
 }
 
 type RoundsData = Array<{
@@ -258,7 +247,7 @@ export async function topUpPoolForTeams(tx: Tx, roomId: string, teamCount: numbe
     added,
     Math.max(1, room.settings?.playersPerRound ?? 7),
     prng,
-    (p) => poolStartingPrice(p, room.settings),
+    poolStartingPrice,
     lastRound + 1,
     lastOrder + 1
   );
@@ -391,7 +380,7 @@ async function buildAndPersistPool(
     }
     const weights: CategoryWeightsConfig = { ...DEFAULT_CATEGORY_WEIGHTS, ...(options.categoryWeights || {}) };
     const { players } = pickPlayablePool(catalog, plannedTeams, room.settings?.squadSize ?? 15, weights, prng);
-    const rounds = dealIntoRounds(players, Math.max(1, playersPerRound), prng, (p) => poolStartingPrice(p, room.settings));
+    const rounds = dealIntoRounds(players, Math.max(1, playersPerRound), prng, poolStartingPrice);
     await replacePool(tx, roomId, rounds, seed);
     return;
   }
@@ -470,8 +459,8 @@ async function buildAndPersistPool(
   for (let r = 1; r <= totalRounds; r++) {
     const roundPlayers: Array<{ player: Player; selectionOrder: number; basePrice: number }> = [];
 
-    // Helper to compute mode-aware or legacy base price
-    const computeBasePrice = (player: Player) => poolStartingPrice(player, room.settings);
+    // Starting price: the player's catalog price
+    const computeBasePrice = (player: Player) => poolStartingPrice(player);
 
     // Select Goalkeepers
     for (let i = 0; i < roundComp.goalkeepers; i++) {

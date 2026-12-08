@@ -1,7 +1,7 @@
 import { prisma } from '@/lib/prisma';
 import { AuctionStatus, LotStatus, RoomStatus, PlayerPosition, AuctionMode } from '@prisma/client';
 import { PlaceBidInput, PlaceBidResult } from './types';
-import { calculateUnsoldDiscountedPrice } from '../players/rating-pricing';
+import { calculateUnsoldDiscountedPrice, UNSOLD_RETURN_PRICE } from '../players/rating-pricing';
 import {
   cheapestCompletion,
   describePositions,
@@ -45,7 +45,8 @@ export interface AffordabilityCalculationResult {
 
 /**
  * Pool players nobody has bought yet, each with the price it will next be offered at
- * (in auction-mode rooms a player who already has lots is discounted per appearance).
+ * (in auction-mode rooms a player who went unsold comes back at the re-offer price; any other
+ * player who already has lots is discounted per appearance).
  */
 export async function availablePlayersWithPrices(
   client: any,
@@ -64,9 +65,16 @@ export async function availablePlayersWithPrices(
     },
   });
   const lotCounts = new Map<string, number>();
+  const wentUnsold = new Set<string>();
   if (mode) {
     const grouped = await client.auctionLot.groupBy({ by: ['playerId'], where: { roomId }, _count: { _all: true } });
     for (const g of grouped) lotCounts.set(g.playerId, g._count._all);
+    const unsoldLots = await client.auctionLot.findMany({
+      where: { roomId, status: LotStatus.UNSOLD },
+      select: { playerId: true },
+      distinct: ['playerId'],
+    });
+    for (const l of unsoldLots) wentUnsold.add(l.playerId);
   }
   return pool.map((ap: any) => {
     const lotCount = lotCounts.get(ap.playerId) ?? 0;
@@ -74,7 +82,12 @@ export async function availablePlayersWithPrices(
       id: ap.player.id,
       primaryPosition: ap.player.primaryPosition,
       secondaryPosition: ap.player.secondaryPosition,
-      price: mode && lotCount > 0 ? calculateUnsoldDiscountedPrice(ap.basePriceSnapshot, lotCount) : ap.basePriceSnapshot,
+      price:
+        mode && wentUnsold.has(ap.playerId)
+          ? UNSOLD_RETURN_PRICE
+          : mode && lotCount > 0
+            ? calculateUnsoldDiscountedPrice(ap.basePriceSnapshot, lotCount)
+            : ap.basePriceSnapshot,
     };
   });
 }

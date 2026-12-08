@@ -9,13 +9,14 @@ import {
   assertSquadSizeRules,
 } from '../src/modules/rooms/service';
 import { createTeam } from '../src/modules/teams/service';
-import { generateRoomAuctionPool, poolStartingPrice } from '../src/modules/auction/player-randomization.service';
+import { generateRoomAuctionPool } from '../src/modules/auction/player-randomization.service';
 import { finalizeCurrentLot, getAuctionSnapshot } from '../src/modules/auction/auction-state.service';
 import { openTradingForTest } from './setup/trading-helpers';
 import { createTradeProposal } from '../src/modules/trading/trade-offer.service';
 import { acceptTradeOffer } from '../src/modules/trading/trade-execution.service';
 import {
   AcquisitionType,
+  AuctionMode,
   AuctionStatus,
   PlayerPosition,
   RoomStatus,
@@ -125,7 +126,7 @@ describe('2. Settings changes keep teams and pool in sync', () => {
     expect(s.minPlayers).toBe(11);
   });
 
-  it('changing the purse updates existing teams and reprices the unlocked pool', async () => {
+  it('changing the purse updates existing teams and keeps pool prices at the catalog price', async () => {
     await updateRoomSettings(adminId, roomId, { initialPurse: 200 } as any);
 
     const teams = await prisma.team.findMany({ where: { roomId } });
@@ -135,28 +136,60 @@ describe('2. Settings changes keep teams and pool in sync', () => {
       expect(t.initialPurse).toBe(200);
     }
 
-    const settings = await prisma.roomSettings.findUniqueOrThrow({ where: { roomId } });
     const pool = await prisma.roomAuctionPlayer.findMany({ where: { roomId }, include: { player: true } });
     expect(pool.length).toBeGreaterThan(0);
     for (const ap of pool) {
-      expect(ap.basePriceSnapshot).toBe(
-        poolStartingPrice(ap.player, {
-          auctionMode: settings.auctionMode,
-          initialPurse: 200,
-          squadSize: settings.squadSize,
-        })
-      );
+      expect(ap.basePriceSnapshot).toBe(ap.player.basePrice);
     }
   });
 
-  it('refuses price-changing settings once the pool is locked', async () => {
+  it('refuses purse, squad target and mode changes once the pool is locked', async () => {
     await prisma.roomSettings.update({ where: { roomId }, data: { isPoolLocked: true } });
     await expect(updateRoomSettings(adminId, roomId, { initialPurse: 150 } as any)).rejects.toThrow(/locked/);
     const teams = await prisma.team.findMany({ where: { roomId } });
     for (const t of teams) expect(t.purse).toBe(200);
-    // Non-price settings can still change.
+    // Other settings can still change.
     await updateRoomSettings(adminId, roomId, { baseCountdownSeconds: 20 } as any);
   });
+});
+
+describe('2b. Every lot opens at the price the catalog shows', () => {
+  for (const auctionMode of [AuctionMode.RUSH, AuctionMode.FINANCIAL_STRATEGY, null]) {
+    it(`${auctionMode ?? 'legacy'} room: pool, lots and the auction screen use each player's catalog price`, async () => {
+      const arena = await fx.setupArena({ auctionMode });
+
+      const pool = await prisma.roomAuctionPlayer.findMany({ where: { roomId: arena.roomId }, include: { player: true } });
+      expect(pool.length).toBeGreaterThan(0);
+      for (const ap of pool) expect(ap.basePriceSnapshot).toBe(ap.player.basePrice);
+
+      const lots = await prisma.auctionLot.findMany({ where: { roomId: arena.roomId }, include: { player: true } });
+      expect(lots.length).toBeGreaterThan(0);
+      for (const lot of lots) expect(lot.basePrice).toBe(lot.player.basePrice);
+
+      // What the auction screen shows as "Base Auction Price" and "Catalog Price".
+      const snap = await getAuctionSnapshot(arena.roomId);
+      expect(snap!.currentLot!.basePrice).toBe(snap!.currentLot!.player.basePrice);
+    });
+  }
+
+  it('prices do not scale with the purse or squad target (default pool draw)', async () => {
+    const adminId = await newUser('cp');
+    const room = await createRoom(adminId, {
+      name: 'WF Catalog Price Room',
+      visibility: RoomVisibility.PRIVATE,
+      initialPurse: 150,
+      squadSize: 16,
+      minPlayers: 11,
+      maxPlayers: 18,
+      auctionMode: AuctionMode.RUSH,
+    } as any);
+    fx.roomIds.push(room.id);
+    await generateRoomAuctionPool(room.id);
+
+    const pool = await prisma.roomAuctionPlayer.findMany({ where: { roomId: room.id }, include: { player: true } });
+    expect(pool.length).toBeGreaterThan(0);
+    for (const ap of pool) expect(ap.basePriceSnapshot).toBe(ap.player.basePrice);
+  }, 60_000);
 });
 
 describe('3. Scoreboard reflects current squads after a trade', () => {

@@ -176,6 +176,8 @@ export interface AuctionSnapshot {
   remainingLotsInRound?: number;
   isCurrentUserAdmin?: boolean;
   canResumeUnsold?: boolean;
+  /** The auction ended because no team could afford any of the players left. */
+  endedBecauseNoTeamCanAfford?: boolean;
   myAffordability?: TeamAffordabilityInfo | null;
 }
 

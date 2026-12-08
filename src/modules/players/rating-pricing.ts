@@ -141,6 +141,12 @@ export function calculateModeBasePrice(
 }
 
 /**
+ * Opening price of every re-offer of an unsold player in Rush and Financial Strategy rooms,
+ * from his first return on, whatever his own price.
+ */
+export const UNSOLD_RETURN_PRICE = 0.5;
+
+/**
  * Calculates progressive discounted starting price for unsold player returns.
  * Schedule:
  * - Return 0 (first appearance): 100%

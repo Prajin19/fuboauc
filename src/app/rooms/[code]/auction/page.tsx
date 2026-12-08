@@ -1093,6 +1093,9 @@ export default function LiveAuctionArenaPage() {
                       <span className="text-lg font-bold text-arena-muted">
                         ${currentLot.basePrice.toFixed(2)}M
                       </span>
+                      {currentLot.isReintroduced && currentLot.basePrice < currentLotPlayer.basePrice && (
+                        <span className="text-[10px] text-arena-muted block">Lowered for this re-offer</span>
+                      )}
                     </div>
 
                     <div className="bg-arena-cyan/10 p-3 rounded-xl border border-arena-cyan/40">
@@ -1234,7 +1237,9 @@ export default function LiveAuctionArenaPage() {
                     Auction Completed
                   </h2>
                   <p className="text-xs text-arena-muted max-w-md mx-auto">
-                    All scheduled rounds and lots have finished. No unsold players remain. Transitioning to trading window.
+                    {snapshot?.endedBecauseNoTeamCanAfford
+                      ? 'No team can afford any of the players left, so the auction has ended. Transitioning to trading window.'
+                      : 'All scheduled rounds and lots have finished. No unsold players remain. Transitioning to trading window.'}
                   </p>
                   <div className="pt-2">
                     <Link

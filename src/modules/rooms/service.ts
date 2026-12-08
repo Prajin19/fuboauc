@@ -2,7 +2,6 @@ import crypto from 'crypto';
 import { prisma } from '@/lib/prisma';
 import { AuctionEventType, RoomStatus, RoomVisibility, RoomMemberRole } from '@prisma/client';
 import { CreateRoomInput, UpdateRoomSettingsInput, PublicRoomsFilter, RoomDetails } from './types';
-import { poolStartingPrice } from '../auction/player-randomization.service';
 
 // Generate clean 6-character uppercase alphanumeric room code
 export function generateRoomCode(): string {
@@ -362,31 +361,12 @@ export async function updateRoomSettings(
     const nextSquadSize = input.squadSize ?? current.squadSize;
     const nextMode = input.auctionMode !== undefined ? input.auctionMode : current.auctionMode;
     const purseChanged = nextPurse !== current.initialPurse;
-    const pricesChanged = purseChanged || nextSquadSize !== current.squadSize || nextMode !== current.auctionMode;
+    // Pool prices are catalog prices, so none of these settings reprices the pool; once the
+    // pool is locked they stay as they are all the same.
+    const poolSettingsChanged = purseChanged || nextSquadSize !== current.squadSize || nextMode !== current.auctionMode;
 
-    if (pricesChanged) {
-      const poolPlayers = await tx.roomAuctionPlayer.findMany({
-        where: { roomId },
-        include: { player: { select: { overallRating: true, performanceCategory: true } } },
-      });
-      if (poolPlayers.length > 0 && current.isPoolLocked) {
-        throw new Error(
-          'The player pool is locked, so settings that change prices (purse, squad target, auction mode) can no longer be edited.'
-        );
-      }
-      // Keep the drawn pool but reprice it for the new settings.
-      for (const ap of poolPlayers) {
-        await tx.roomAuctionPlayer.update({
-          where: { id: ap.id },
-          data: {
-            basePriceSnapshot: poolStartingPrice(ap.player, {
-              auctionMode: nextMode,
-              initialPurse: nextPurse,
-              squadSize: nextSquadSize,
-            }),
-          },
-        });
-      }
+    if (poolSettingsChanged && current.isPoolLocked && (await tx.roomAuctionPlayer.count({ where: { roomId } })) > 0) {
+      throw new Error('The player pool is locked, so the purse, squad target and auction mode can no longer be edited.');
     }
 
     if (purseChanged) {

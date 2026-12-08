@@ -8,7 +8,7 @@ import {
   PlayerPosition,
   Prisma,
 } from '@prisma/client';
-import { calculateUnsoldDiscountedPrice } from '../players/rating-pricing';
+import { UNSOLD_RETURN_PRICE } from '../players/rating-pricing';
 import { calculateMaximumAffordableBid } from './bidding.service';
 import {
   AuctionSnapshot,
@@ -614,7 +614,7 @@ export type AuctionEndReason = 'ADMIN' | 'VOTE' | 'FULL_SQUADS';
 
 /** Refusal for ending the auction by hand (the admin's End Auction route and socket event). */
 export const AUCTION_ENDS_ON_ITS_OWN =
-  "The auction ends on its own when the players run out or every team's squad is full, or when all teams vote to stop it. It cannot be ended by hand.";
+  "The auction ends on its own when the players run out, when no team can afford any player left or every team's squad is full, or when all teams vote to stop it. It cannot be ended by hand.";
 
 /** Refusal for starting the auction by hand (the admin's Start Auction route and socket event). */
 export const AUCTION_STARTS_ON_ITS_OWN =
@@ -1180,9 +1180,8 @@ export interface AdvanceOptions {
 /**
  * True when re-offering the unsold players can only repeat the round that just ended:
  * that round was itself a re-offer of unsold players, nothing in it sold, and no player
- * can ever be offered any cheaper (legacy prices never change; auction-mode discounts keep
- * going, with short plateaus from rounding, until the minimum price). Without this the
- * timer would cycle those players forever.
+ * can ever be offered any cheaper (legacy prices never change; auction-mode re-offers already
+ * open at the minimum price). Without this the timer would cycle those players forever.
  */
 async function leftoversStoppedSelling(
   tx: Prisma.TransactionClient,
@@ -1203,10 +1202,47 @@ async function leftoversStoppedSelling(
     const last = lastPrice.get(ap.playerId);
     if (last === undefined) return false; // not offered in that round: offer it
     // The cheapest this player can ever be offered at again.
-    const floor = auctionMode ? calculateUnsoldDiscountedPrice(ap.basePriceSnapshot, 1000) : ap.basePriceSnapshot;
+    const floor = auctionMode ? UNSOLD_RETURN_PRICE : ap.basePriceSnapshot;
     if (floor < last - 1e-9) return false; // can still get cheaper: worth another round
   }
   return true;
+}
+
+/**
+ * True when no team can buy any player still in the auction, at any price he can still be
+ * offered at: each team's squad is full, or it has less money than the cheapest such price
+ * (auction-mode re-offers open at the minimum price, legacy re-offers keep the player's
+ * price, a lot already scheduled opens at its own price). Nothing can sell any more,
+ * so presenting the players again would only run lots nobody can bid on.
+ */
+async function noTeamCanBuyAnyRemainingPlayer(
+  tx: Prisma.TransactionClient,
+  roomId: string,
+  settings: { auctionMode: string | null; maxPlayers: number; squadSize: number }
+): Promise<boolean> {
+  const teams = await tx.team.findMany({
+    where: { roomId },
+    select: { purse: true, _count: { select: { squad: true } } },
+  });
+  if (teams.length === 0) return false;
+  const purchases = await tx.playerPurchase.findMany({ where: { roomId }, select: { playerId: true } });
+  const remaining = await tx.roomAuctionPlayer.aggregate({
+    where: { roomId, playerId: { notIn: purchases.map((p) => p.playerId) } },
+    _min: { basePriceSnapshot: true },
+  });
+  const cheapestSnapshot = remaining._min.basePriceSnapshot;
+  if (cheapestSnapshot === null) return false; // nobody left: the auction ends anyway
+  const scheduled = await tx.auctionLot.aggregate({
+    where: { roomId, status: LotStatus.UPCOMING },
+    _min: { basePrice: true },
+  });
+  const cheapest = Math.min(
+    settings.auctionMode ? UNSOLD_RETURN_PRICE : cheapestSnapshot,
+    scheduled._min.basePrice ?? Infinity
+  );
+  // Bids stop at the maximum squad size in auction-mode rooms, at the squad target in legacy rooms.
+  const fullAt = settings.auctionMode ? settings.maxPlayers : settings.squadSize;
+  return teams.every((t) => t._count.squad >= fullAt || t.purse < cheapest - 1e-9);
 }
 
 export async function advanceAuction(roomId: string, options: AdvanceOptions = {}): Promise<AdvanceResult> {
@@ -1349,7 +1385,14 @@ export async function advanceAuction(roomId: string, options: AdvanceOptions = {
         }
       }
 
-      if (currentRound && currentRound.lots.length > 0) {
+      // No team can buy any player left, at any price: the auction ends now instead of
+      // presenting players nobody can bid on. (An admin's explicit re-offer still runs.)
+      const nobodyCanBuy =
+        !options.adminResume &&
+        !options.clearanceRound &&
+        (await noTeamCanBuyAnyRemainingPlayer(tx, roomId, room.settings));
+
+      if (!nobodyCanBuy && currentRound && currentRound.lots.length > 0) {
         const nextLot = currentRound.lots[0];
 
         // Activate lot
@@ -1453,7 +1496,7 @@ export async function advanceAuction(roomId: string, options: AdvanceOptions = {
         },
       });
 
-      if (nextRound && nextRound.lots.length > 0) {
+      if (!nobodyCanBuy && nextRound && nextRound.lots.length > 0) {
         const firstLot = nextRound.lots[0];
 
         await tx.auctionRound.update({
@@ -1524,7 +1567,7 @@ export async function advanceAuction(roomId: string, options: AdvanceOptions = {
 
       // 4. Recurring Unsold Player Reintroduction (or an explicit admin clearance round)
       let leftoversStopped = false;
-      if (room.settings.allowUnsoldReturn || options.clearanceRound) {
+      if (!nobodyCanBuy && (room.settings.allowUnsoldReturn || options.clearanceRound)) {
         // Collect all players who are currently UNSOLD (or non-purchased) and have NOT been purchased in this room
         const purchases = await tx.playerPurchase.findMany({
           where: { roomId },
@@ -1588,7 +1631,7 @@ export async function advanceAuction(roomId: string, options: AdvanceOptions = {
           for (let i = 0; i < unsoldPool.length; i++) {
             const ap = unsoldPool[i];
 
-            // Calculate return count and mode-aware progressive discount
+            // How many times this player has been offered before
             const previousLotCount = await tx.auctionLot.count({
               where: {
                 roomId,
@@ -1597,7 +1640,6 @@ export async function advanceAuction(roomId: string, options: AdvanceOptions = {
               },
             });
             const appearanceCount = previousLotCount + 1;
-            const returnCount = previousLotCount;
 
             let lotStartingPrice = ap.basePriceSnapshot;
             if (options.clearanceRound) {
@@ -1605,7 +1647,9 @@ export async function advanceAuction(roomId: string, options: AdvanceOptions = {
               // that ran low on money can still complete their squads.
               lotStartingPrice = CLEARANCE_ROUND_START_PRICE;
             } else if (room.settings?.auctionMode) {
-              lotStartingPrice = calculateUnsoldDiscountedPrice(ap.basePriceSnapshot, returnCount);
+              // Rush / Financial Strategy: every re-offer opens at the minimum price, from the
+              // player's first return on, whatever his own price.
+              lotStartingPrice = UNSOLD_RETURN_PRICE;
             }
 
             const existingLot = await tx.auctionLot.findFirst({
@@ -1744,7 +1788,15 @@ export async function advanceAuction(roomId: string, options: AdvanceOptions = {
         }
       }
 
-      // 5. Complete Auction - Only reached when NO eligible unsold players remain
+      // 5. Complete Auction - reached when no eligible unsold players remain, the leftovers
+      //    stopped selling, or no team can buy any player left
+      if (nobodyCanBuy) {
+        // Players never presented stay unsold, as when the teams vote to end the auction.
+        await tx.auctionLot.updateMany({
+          where: { roomId, status: LotStatus.UPCOMING },
+          data: { status: LotStatus.UNSOLD },
+        });
+      }
       await tx.auction.update({
         where: { roomId },
         data: {
@@ -1767,13 +1819,19 @@ export async function advanceAuction(roomId: string, options: AdvanceOptions = {
           roomId,
           auctionId: auction.id,
           type: AuctionEventType.AUCTION_COMPLETED,
-          details: leftoversStopped
+          details: nobodyCanBuy
             ? {
                 completedAt: now.toISOString(),
-                reason: 'Leftover players stopped selling: the last re-offer round sold nothing and their prices cannot drop further',
-                leftoversStoppedSelling: true,
+                reason: 'No team can buy any player left: every squad is full or short of the cheapest price',
+                noTeamCanAfford: true,
               }
-            : { completedAt: now.toISOString(), reason: 'All eligible players sold or no unsold players remaining' },
+            : leftoversStopped
+              ? {
+                  completedAt: now.toISOString(),
+                  reason: 'Leftover players stopped selling: the last re-offer round sold nothing and their prices cannot drop further',
+                  leftoversStoppedSelling: true,
+                }
+              : { completedAt: now.toISOString(), reason: 'All eligible players sold or no unsold players remaining' },
           timestamp: now,
         },
       });
@@ -2154,6 +2212,7 @@ export async function getAuctionSnapshot(roomId: string, currentUserId?: string)
     eligibleUnsoldCount,
     remainingLotsInRound,
     canResumeUnsold,
+    endedBecauseNoTeamCanAfford: Boolean((adminEndEvent?.details as any)?.noTeamCanAfford),
     isCurrentUserAdmin,
     myAffordability,
   };

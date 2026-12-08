@@ -189,21 +189,22 @@ describe('Fix 10 — Unsold Players Recurring Round Progression Tests', () => {
   });
 
   it('2. should support recurring unsold rounds across consecutive cycles until player is purchased', async () => {
-    // 1 scheduled round with 1 player
-    const { room, team2 } = await setupAuctionRoom('Recurring', {
+    // 1 scheduled round with 2 players
+    const { room, team1, team2 } = await setupAuctionRoom('Recurring', {
       totalRounds: 1,
-      playersPerRound: 1,
+      playersPerRound: 2,
     });
-    // Re-offers continue while the discounted price can still drop ($3.0M, then $2.5M, ...);
-    // a player already offered at the minimum price would end the auction instead.
-    await prisma.roomAuctionPlayer.updateMany({ where: { roomId: room.id }, data: { basePriceSnapshot: 4.0 } });
+    // Re-offers open at $0.5M; another re-offer round follows while the last one sold someone
+    // (a re-offer round that sells nothing at the minimum price ends the auction instead).
 
     await startAuction(room.id, adminUserId);
 
-    // Round 1, Lot 1: unsold
+    // Round 1: both players unsold
+    await finalizeCurrentLot(room.id);
+    expect((await advanceAuction(room.id)).type).toBe('NEXT_LOT');
     await finalizeCurrentLot(room.id);
 
-    // Advance to Round 2 (first unsold round)
+    // Advance to Round 2 (first unsold round): both players again, each from $0.5M
     const advR2 = await advanceAuction(room.id);
     expect(advR2.type).toBe('UNSOLD_ROUND');
     expect((advR2 as any).roundNumber).toBe(2);
@@ -211,9 +212,19 @@ describe('Fix 10 — Unsold Players Recurring Round Progression Tests', () => {
     let snapshot = await getAuctionSnapshot(room.id);
     expect(snapshot?.currentRoundNumber).toBe(2);
     expect(snapshot?.currentLot?.isReintroduced).toBe(true);
-    expect(snapshot?.eligibleUnsoldCount).toBe(1);
+    expect(snapshot?.currentLot?.basePrice).toBe(0.5);
+    expect(snapshot?.eligibleUnsoldCount).toBe(2);
 
-    // Round 2: Lot 1 again receives 0 bids -> unsold
+    // Round 2: the first player is sold, the second again receives 0 bids -> unsold
+    await placeBid({
+      roomId: room.id,
+      lotId: snapshot!.currentLot!.lotId,
+      teamId: team1.id,
+      userId: bidder1UserId,
+      amount: snapshot!.currentLot!.basePrice,
+    });
+    expect((await finalizeCurrentLot(room.id))!.isSold).toBe(true);
+    expect((await advanceAuction(room.id)).type).toBe('NEXT_LOT');
     await finalizeCurrentLot(room.id);
 
     // Advance to Round 3 (second recurring unsold round)
@@ -224,6 +235,7 @@ describe('Fix 10 — Unsold Players Recurring Round Progression Tests', () => {
     snapshot = await getAuctionSnapshot(room.id);
     expect(snapshot?.currentRoundNumber).toBe(3);
     expect(snapshot?.currentLot?.isReintroduced).toBe(true);
+    expect(snapshot?.currentLot?.basePrice).toBe(0.5);
 
     // Round 3: Team 2 places a valid bid!
     await placeBid({

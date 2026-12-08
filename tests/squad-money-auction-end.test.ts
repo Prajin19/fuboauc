@@ -20,12 +20,13 @@ import {
 import { stopLotTimer } from '../src/server/socket/auction-timer';
 import { POST as resumeUnsoldRoute } from '../src/app/api/rooms/[code]/auction/resume-unsold/route';
 import { cheapestCompletion, PositionedPlayer } from '../src/modules/squad/squad-positions';
-import { AuctionEventType, AuctionMode, PlayerPosition, RoomStatus, RoomVisibility } from '@prisma/client';
+import { AuctionEventType, AuctionMode, LotStatus, PlayerPosition, RoomStatus, RoomVisibility } from '@prisma/client';
 import { createAuctionFixture, Arena } from './setup/auction-fixture';
 
 /**
  * Money for missing positions (a bid must leave enough to complete a legal eleven) and
- * the auction ending on its own once leftover players stop selling. Test DB only.
+ * the auction ending on its own once leftover players stop selling or no team can afford any
+ * player left. Test DB only.
  */
 const P = PlayerPosition;
 let seq = 0;
@@ -171,9 +172,27 @@ describe('a bid must leave money for the positions still missing', () => {
     expect(afford.reservedForPositions.sort()).toEqual([P.LB, P.RB].sort());
     expect(afford.maxAffordableBid).toBe(Number((20 - expected!.cost).toFixed(2)));
 
+    // More than the team may spend, and not below the lot's opening (catalog) price.
+    const bid = Math.max(lot.basePrice, afford.maxAffordableBid + 0.5);
     await expect(
-      placeBid({ roomId: arena.roomId, lotId: lot.id, teamId: arena.bidderA.teamId, userId: arena.bidderA.userId, amount: afford.maxAffordableBid + 0.5 })
+      placeBid({ roomId: arena.roomId, lotId: lot.id, teamId: arena.bidderA.teamId, userId: arena.bidderA.userId, amount: bid })
     ).rejects.toThrow(/Bid rejected!.*left-back.*right-back|Bid rejected!.*right-back.*left-back/);
+  }, 60_000);
+
+  it('auction-mode room: the money kept back counts a player who went unsold at the $0.5M re-offer price', async () => {
+    const arena = await fx.setupArena({ auctionMode: AuctionMode.RUSH });
+    await prisma.roomAuctionPlayer.updateMany({ where: { roomId: arena.roomId }, data: { basePriceSnapshot: 5 } });
+    const before = new Map(
+      (await availablePlayersWithPrices(prisma, arena.roomId, AuctionMode.RUSH)).map((p) => [p.id, p.price])
+    );
+    const first = await fx.currentLot(arena.roomId);
+    expect(await passUnsold(arena.roomId)).toBe('NEXT_LOT');
+
+    const market = await availablePlayersWithPrices(prisma, arena.roomId, AuctionMode.RUSH);
+    expect(market.length).toBeGreaterThan(1);
+    for (const p of market) {
+      expect([p.id, p.price]).toEqual([p.id, p.id === first.playerId ? 0.5 : before.get(p.id)]);
+    }
   }, 60_000);
 
   it('legacy room: a bid that leaves less than the cheapest missing left-back costs is refused; buying the left-back is not', async () => {
@@ -257,6 +276,7 @@ describe('the auction ends on its own once leftover players stop selling', () =>
   it('legacy prices never drop: one re-offer, then the auction completes', async () => {
     const a = await singlePlayerAuction(null, 3);
     expect(await passUnsold(a.roomId)).toBe('UNSOLD_ROUND');
+    expect((await fx.currentLot(a.roomId)).basePrice).toBe(3); // a legacy re-offer keeps the player's price
     expect(await passUnsold(a.roomId)).toBe('AUCTION_COMPLETED');
 
     const ev = await prisma.auctionEvent.findFirstOrThrow({ where: { roomId: a.roomId, type: AuctionEventType.AUCTION_COMPLETED } });
@@ -268,20 +288,18 @@ describe('the auction ends on its own once leftover players stop selling', () =>
     expect(snap!.canResumeUnsold).toBe(false);
   }, 60_000);
 
-  it('auction-mode prices keep dropping, so re-offers continue until the minimum price', async () => {
-    const a = await singlePlayerAuction(AuctionMode.RUSH, 4);
-    expect(await passUnsold(a.roomId)).toBe('UNSOLD_ROUND'); // offered at 3.0
-    expect(await passUnsold(a.roomId)).toBe('UNSOLD_ROUND'); // 2.5 is cheaper: offer again
-    let type = 'UNSOLD_ROUND';
-    for (let i = 0; i < 10 && type === 'UNSOLD_ROUND'; i++) type = await passUnsold(a.roomId);
-    expect(type).toBe('AUCTION_COMPLETED');
-    const lastRound = await prisma.auctionRound.findFirstOrThrow({
-      where: { roomId: a.roomId },
-      orderBy: { roundNumber: 'desc' },
-      include: { lots: true },
-    });
-    expect(lastRound.lots.map((l) => l.basePrice)).toEqual([0.5]);
-  }, 60_000);
+  it.each([AuctionMode.RUSH, AuctionMode.FINANCIAL_STRATEGY])(
+    '%s: the first re-offer already opens at $0.5M, so a re-offer that sells nothing ends the auction',
+    async (mode) => {
+      const a = await singlePlayerAuction(mode, 9);
+      expect(await passUnsold(a.roomId)).toBe('UNSOLD_ROUND');
+      expect(await fx.currentLot(a.roomId)).toMatchObject({ isReintroduced: true, basePrice: 0.5 });
+      expect(await passUnsold(a.roomId)).toBe('AUCTION_COMPLETED');
+      const ev = await prisma.auctionEvent.findFirstOrThrow({ where: { roomId: a.roomId, type: AuctionEventType.AUCTION_COMPLETED } });
+      expect((ev.details as any).leftoversStoppedSelling).toBe(true);
+    },
+    60_000
+  );
 
   it('once the auction has ended on its own, the admin cannot reopen it to re-offer the leftovers', async () => {
     const a = await singlePlayerAuction(AuctionMode.RUSH, 0.5);
@@ -302,5 +320,55 @@ describe('the auction ends on its own once leftover players stop selling', () =>
     expect(body.error).toMatch(/cannot be reopened/);
     expect(await prisma.auctionRound.count({ where: { roomId: a.roomId } })).toBe(rounds);
     expect((await prisma.room.findUniqueOrThrow({ where: { id: a.roomId } })).status).toBe(RoomStatus.TRADING);
+  }, 60_000);
+});
+
+describe('the auction ends on its own once no team can afford any player left', () => {
+  it('auction-mode room: every team short of the minimum price ends it mid-round, and the players never presented stay unsold', async () => {
+    const arena = await fx.setupArena({ auctionMode: AuctionMode.RUSH });
+    expect(await prisma.auctionLot.count({ where: { roomId: arena.roomId, status: LotStatus.UPCOMING } })).toBeGreaterThan(0);
+    // Re-offers get cheaper down to $0.5M, and no team has that much.
+    await prisma.team.updateMany({ where: { roomId: arena.roomId }, data: { purse: 0.4 } });
+
+    expect(await passUnsold(arena.roomId)).toBe('AUCTION_COMPLETED');
+
+    const ev = await prisma.auctionEvent.findFirstOrThrow({ where: { roomId: arena.roomId, type: AuctionEventType.AUCTION_COMPLETED } });
+    expect((ev.details as any).noTeamCanAfford).toBe(true);
+    expect(
+      await prisma.auctionLot.count({ where: { roomId: arena.roomId, status: { in: [LotStatus.UPCOMING, LotStatus.IN_AUCTION] } } })
+    ).toBe(0);
+    const snap = await getAuctionSnapshot(arena.roomId, arena.adminId);
+    expect(snap!.auctionStatus).toBe('AUCTION_COMPLETED');
+    expect(snap!.roomStatus).toBe(RoomStatus.TRADING);
+    expect(snap!.endedBecauseNoTeamCanAfford).toBe(true);
+  }, 60_000);
+
+  it('auction-mode room: one team able to pay the minimum price keeps it going, until its squad is full', async () => {
+    const arena = await fx.setupArena({ auctionMode: AuctionMode.RUSH });
+    await prisma.team.update({ where: { id: arena.bidderA.teamId }, data: { purse: 0 } });
+    await prisma.team.update({ where: { id: arena.bidderB.teamId }, data: { purse: 0.5 } });
+    expect(await passUnsold(arena.roomId)).toBe('NEXT_LOT');
+
+    // Team B reaches the maximum squad size: nobody can buy, whatever money is left.
+    const { maxPlayers } = await prisma.roomSettings.findUniqueOrThrow({ where: { roomId: arena.roomId } });
+    const outsidePool = await prisma.player.findMany({
+      where: { id: { notIn: Array.from(await poolIds(arena.roomId)) } },
+      orderBy: { id: 'asc' },
+      take: maxPlayers,
+    });
+    await giveSquad(arena.bidderB.teamId, outsidePool);
+    expect(await passUnsold(arena.roomId)).toBe('AUCTION_COMPLETED');
+  }, 60_000);
+
+  it("legacy room: prices never drop, so it ends once no team has the cheapest player's own price", async () => {
+    const short = await singlePlayerAuction(null, 3);
+    await prisma.team.updateMany({ where: { roomId: short.roomId }, data: { purse: 2.5 } });
+    expect(await passUnsold(short.roomId)).toBe('AUCTION_COMPLETED');
+
+    const exact = await singlePlayerAuction(null, 3);
+    const [first] = await prisma.team.findMany({ where: { roomId: exact.roomId }, orderBy: { id: 'asc' } });
+    await prisma.team.updateMany({ where: { roomId: exact.roomId }, data: { purse: 2.5 } });
+    await prisma.team.update({ where: { id: first.id }, data: { purse: 3 } });
+    expect(await passUnsold(exact.roomId)).toBe('UNSOLD_ROUND');
   }, 60_000);
 });
