@@ -29,7 +29,12 @@ export interface Arena {
   bidderB: { userId: string; teamId: string; token: string };
 }
 
-export function createAuctionFixture(prefix: string) {
+/**
+ * @param defaults.initialPurse  every arena's starting purse (default $100M). A file that tests
+ *   locks and timers, not money, can give a large purse: with $100M, the money kept back for a
+ *   legal eleven sometimes leaves too little for the opening bid on a randomly drawn pool.
+ */
+export function createAuctionFixture(prefix: string, defaults: { initialPurse?: number } = {}) {
   const stamp = `${Date.now()}${Math.floor(Math.random() * 1000)}`;
   const roomIds: string[] = [];
   const userIds: string[] = [];
@@ -65,7 +70,7 @@ export function createAuctionFixture(prefix: string) {
     const room = await createRoom(adminId, {
       name: `${prefix} Arena ${seq}`,
       visibility: RoomVisibility.PRIVATE,
-      initialPurse: 100,
+      initialPurse: defaults.initialPurse ?? 100,
       squadSize: 15,
       minPlayers: 11,
       playersPerRound: 4,

@@ -65,7 +65,9 @@ describe('Phase 4 — Live Auction Engine and Real-Time Bidding Tests', () => {
     const room = await createRoom(adminUserId, {
       name: 'Champions Live Auction',
       visibility: RoomVisibility.PUBLIC,
-      initialPurse: 100.0,
+      // The largest purse a room allows: with $100M, the money kept back for a legal eleven
+      // sometimes refused the bids these tests raise on a randomly drawn first player.
+      initialPurse: 1000.0,
       squadSize: 15,
       minPlayers: 11,
       playersPerRound: 7,

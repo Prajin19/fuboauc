@@ -18,7 +18,13 @@ import { createAuctionFixture, Arena } from './setup/auction-fixture';
 /**
  * Pause/resume concurrency and state consistency. Test DB only.
  */
-const fx = createAuctionFixture('pz');
+// The largest purse a room allows: with $100M, the money kept back for a legal eleven sometimes
+// refused the opening bid or the next raise on a randomly drawn pool.
+const PURSE = 1000;
+const fx = createAuctionFixture('pz', { initialPurse: PURSE });
+// Tests that race on several fresh rooms in a row take 9-18 s on this machine: more than the
+// default 20 s limit allows under load.
+const SLOW_RACE_TIMEOUT_MS = 60_000;
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 function fakeIo() {
@@ -148,7 +154,7 @@ describe('Auction pause/resume concurrency and consistency', () => {
           expect(s.auction.status).toBe(AuctionStatus.LOT_SOLD);
         }
       }
-    });
+    }, SLOW_RACE_TIMEOUT_MS);
   });
 
   // ---------------------------------------------------------------------------
@@ -213,7 +219,7 @@ describe('Auction pause/resume concurrency and consistency', () => {
       }
       expectConsistent(await state(arena.roomId, lot.id));
     }
-  });
+  }, SLOW_RACE_TIMEOUT_MS);
 
   it('5. pause then Resume continues the same lot with its stored time; lot and auction deadlines match', async () => {
     const arena = await fx.setupArena();
@@ -264,7 +270,7 @@ describe('Auction pause/resume concurrency and consistency', () => {
       expect(s.auction.isPaused).toBe(false);
       expect(s.lot.timerEndsAt!.getTime()).toBe(s.auction.timerEndsAt!.getTime());
     }
-  });
+  }, SLOW_RACE_TIMEOUT_MS);
 
   it('6b. Resume on inconsistent state (closed current lot) returns a recoverable error and changes nothing', async () => {
     const arena = await fx.setupArena();
@@ -334,7 +340,7 @@ describe('Auction pause/resume concurrency and consistency', () => {
     expect(await prisma.auctionLot.findUniqueOrThrow({ where: { id: lot.id } })).toEqual(soldLotBefore);
     expect(await prisma.playerPurchase.findMany({ where: { roomId: arena.roomId } })).toEqual(purchasesBefore);
     expect(await prisma.teamPurseTransaction.findMany({ where: { roomId: arena.roomId } })).toEqual(ledgerBefore);
-    expect((await prisma.team.findUniqueOrThrow({ where: { id: teamId } })).purse).toBeCloseTo(100 - price, 6);
+    expect((await prisma.team.findUniqueOrThrow({ where: { id: teamId } })).purse).toBeCloseTo(PURSE - price, 6);
   });
 
   it('6d. paused auction whose current lot is UNSOLD: Next Lot continues without charging anyone', async () => {
@@ -380,7 +386,7 @@ describe('Auction pause/resume concurrency and consistency', () => {
     expect(s.lot.soldToTeamId).toBe(teamId);
     expect(s.purchases).toBe(1);
     expect(await prisma.teamPurseTransaction.count({ where: { roomId: arena.roomId, referenceId: lot.id } })).toBe(1);
-    expect((await prisma.team.findUniqueOrThrow({ where: { id: teamId } })).purse).toBeCloseTo(100 - price, 6);
+    expect((await prisma.team.findUniqueOrThrow({ where: { id: teamId } })).purse).toBeCloseTo(PURSE - price, 6);
     expect(s.auction.status).toBe(AuctionStatus.AUCTION_COMPLETED);
     expect(s.auction.isPaused).toBe(false);
     expect((await prisma.room.findUniqueOrThrow({ where: { id: arena.roomId } })).status).toBe(RoomStatus.TRADING);

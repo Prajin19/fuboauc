@@ -1121,6 +1121,18 @@ export default function LiveAuctionArenaPage() {
                 </div>
               </div>
 
+              {/* Sale result, shown until the next player comes up */}
+              {currentLot?.status === 'SOLD' && currentLot.currentWinningTeamName && (
+                <div className="mt-8 px-4 py-3 bg-arena-green text-arena-dark text-center font-bold">
+                  {currentLotPlayer.name} is sold to {currentLot.currentWinningTeamName} for ${currentLot.currentPrice.toFixed(2)}M
+                </div>
+              )}
+              {currentLot?.status === 'UNSOLD' && (
+                <div className="mt-8 px-4 py-3 bg-arena-rose text-arena-dark text-center font-bold">
+                  {currentLotPlayer.name} is unsold
+                </div>
+              )}
+
               {/* Countdown Gauge & Urgency Bar */}
               <div className="mt-8 pt-6 border-t border-arena-cardBorder/60 flex flex-col sm:flex-row items-center justify-between gap-4">
                 <div className="flex items-center gap-3 w-full sm:w-auto">
