@@ -1,5 +1,8 @@
 import type { Config } from "tailwindcss";
 
+// Light design system (DESIGN.md): black ink, white canvas, one soft gray, a few semantic accents,
+// flat square containers and pill-shaped controls. Every page uses the `arena` roles below, so the
+// role names stay and only their values follow the system.
 const config: Config = {
   darkMode: ["class"],
   content: [
@@ -11,31 +14,52 @@ const config: Config = {
   theme: {
     extend: {
       colors: {
-        background: "#080C14",
-        foreground: "#F0F4FC",
+        background: "#ffffff",
+        foreground: "#111111",
+        ink: "#111111",
+        canvas: "#ffffff",
+        cloud: "#f5f5f5",
+        charcoal: "#39393b",
+        hairline: { DEFAULT: "#cacacb", soft: "#e5e5e5" },
         arena: {
-          dark: "#05080E",
-          card: "#0E1626",
-          cardBorder: "#1E293B",
-          surface: "#141D30",
-          hover: "#1B2742",
-          cyan: "#00F0FF",
-          green: "#00FF88",
-          gold: "#FFB800",
-          rose: "#FF3366",
-          purple: "#9D4EDD",
-          muted: "#94A3B8"
+          dark: "#f5f5f5", // wells and inputs, and the text on solid accent fills
+          card: "#ffffff",
+          cardBorder: "#e5e5e5",
+          surface: "#f5f5f5",
+          hover: "#e5e5e5",
+          cyan: "#111111", // primary: ink
+          green: "#007d48", // success
+          gold: "#1151ff", // highlights (prices, winners, pending): info blue
+          rose: "#d30005", // danger, urgency: sale red
+          purple: "#ed1aa0", // category accent
+          muted: "#707072"
         }
       },
       fontFamily: {
-        sans: ["Inter", "system-ui", "-apple-system", "sans-serif"],
-        display: ["Rajdhani", "Inter", "sans-serif"]
+        sans: ["var(--font-inter)", "Helvetica", "Arial", "sans-serif"],
+        display: ["var(--font-bebas)", "var(--font-inter)", "Arial Narrow", "sans-serif"]
       },
+      // Flat system: no elevation and no glows.
       boxShadow: {
-        "cyan-glow": "0 0 20px -3px rgba(0, 240, 255, 0.35)",
-        "green-glow": "0 0 20px -3px rgba(0, 255, 136, 0.35)",
-        "gold-glow": "0 0 20px -3px rgba(255, 184, 0, 0.35)",
-        "card-depth": "0 10px 30px -10px rgba(0, 0, 0, 0.6)"
+        "cyan-glow": "none",
+        "green-glow": "none",
+        "gold-glow": "none",
+        "card-depth": "none",
+        sm: "none",
+        DEFAULT: "none",
+        md: "none",
+        lg: "none",
+        xl: "none",
+        "2xl": "none",
+        inner: "none"
+      },
+      // Containers are square; buttons, chips, badges and text inputs use rounded-full.
+      borderRadius: {
+        DEFAULT: "0px",
+        lg: "0px",
+        xl: "0px",
+        "2xl": "0px",
+        "3xl": "0px"
       }
     },
   },

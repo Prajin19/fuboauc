@@ -6,10 +6,13 @@ import {
   AdvanceResult,
   AuctionStateError,
   endAuction,
+  finalizeCurrentLot,
   getAuctionSnapshot,
+  LotCloseSource,
 } from '@/modules/auction/auction-state.service';
+import { nobodyElseCanBid } from '@/modules/auction/bidding.service';
 import { markAuctionReadyAutomatically } from '@/modules/rooms/service';
-import { startLotTimer, stopLotTimer } from './auction-timer';
+import { announceLotClosed, startLotTimer, stopLotTimer } from './auction-timer';
 import { driveRoomPhase, startAuctionNow } from './phase-driver';
 
 /**
@@ -17,10 +20,15 @@ import { driveRoomPhase, startAuctionNow } from './phase-driver';
  * two or more franchises, every franchise in it (connected or not) being ready starts the
  * auction at once, during registration as well as during the start countdown (which starts it
  * anyway when it runs out). Skip and stop count only teams with someone connected to the room's
- * auction channel, and a team that already has a full squad counts as "yes": a unanimous skip
- * closes the current player unsold; a unanimous stop (which includes every connected team
+ * auction channel, and a team that already has a full squad counts as "yes": when every team
+ * except the one holding the highest bid skips the current player (at least one team pressing
+ * Skip, the bidder included), he is sold to that team at once instead of when the timer runs
+ * out; with no bid, a unanimous skip closes him unsold. A bid withdraws the skip votes of the
+ * bidder and of the team it outbid. A unanimous stop (which includes every connected team
  * having a full squad) ends the auction, and trading starts automatically. Skip votes reset
- * with every new lot. Votes are kept in memory: a restart clears them.
+ * with every new lot. Votes are kept in memory: a restart clears them. Each check also closes
+ * a live player no other team could bid on: sold to the highest bidder, or unsold when nobody
+ * has bid because nobody can afford him.
  */
 export type VoteKind = 'skip' | 'stop' | 'ready';
 
@@ -123,7 +131,7 @@ async function tally(io: SocketIOServer, roomId: string) {
     ready: { yes: readyIds.length, needed: teams.length, teamIds: readyIds },
   };
   const allFull = connected.length > 0 && connected.every((id) => full.has(id));
-  return { status, auction, allFull, roomStatus: room?.status ?? null };
+  return { status, auction, allFull, roomStatus: room?.status ?? null, connected };
 }
 
 /** Records a team's vote and acts on the result. Only members of a team in the room can vote. */
@@ -150,6 +158,33 @@ export function castAuctionVote(io: SocketIOServer, roomId: string, userId: stri
     if (vote) v[kind].add(team.id);
     else v[kind].delete(team.id);
     return evaluateNow(io, roomId);
+  });
+}
+
+/**
+ * A team bid on the player on the block: its own skip vote on him is withdrawn (it wants him
+ * after all), and so is the vote of the team it outbid (cast while that team led, it meant
+ * "finish now", not "I don't want him"). Then the votes are checked again, since every other
+ * team may already have skipped him, or no other team may be able to place a higher bid (he is
+ * then sold to the bidder at once).
+ */
+export function onBidPlaced(io: SocketIOServer, roomId: string, lotId: string, teamId: string, amount: number) {
+  return serialized(roomId, async () => {
+    // The team that led until this bid placed the highest bid below it.
+    const outbid = await prisma.bid.findFirst({
+      where: { lotId, amount: { lt: amount } },
+      orderBy: [{ amount: 'desc' }, { timestamp: 'desc' }],
+      select: { teamId: true },
+    });
+    const v = votes.get(roomId);
+    if (v?.lotId === lotId) {
+      v.skip.delete(teamId);
+      if (outbid) v.skip.delete(outbid.teamId);
+    }
+    return evaluateNow(io, roomId);
+  }).catch((err) => {
+    console.error(`[AuctionVotes] Could not check the votes after a bid in room ${roomId}:`, err);
+    return null;
   });
 }
 
@@ -186,8 +221,21 @@ async function announceStatus(io: SocketIOServer, roomId: string) {
   await driveRoomPhase(io, roomId);
 }
 
+/**
+ * Closes the player on the block now: sold at its current bid to `leader`, the team holding
+ * that bid, or unsold when `leader` is null (nobody has bid). Locked, and only if the lot is
+ * still live with its highest bid still `leader`'s. Then the room hears of it, and the next
+ * player follows after the usual pause.
+ */
+async function closeNow(io: SocketIOServer, roomId: string, lotId: string, leader: string | null, source: LotCloseSource) {
+  const closed = await finalizeCurrentLot(roomId, { source, closeIf: { lotId, leader } });
+  if (!closed) return;
+  stopLotTimer(roomId);
+  await announceLotClosed(io, roomId, closed);
+}
+
 async function evaluateNow(io: SocketIOServer, roomId: string): Promise<AuctionVoteStatus> {
-  const { status, auction, allFull, roomStatus } = await tally(io, roomId);
+  const { status, auction, allFull, roomStatus, connected } = await tally(io, roomId);
   // Lobby pages show the Ready count too.
   const target = inLobby(roomStatus) ? io.to(`auction:${roomId}`).to(`room:${roomId}`) : io.to(`auction:${roomId}`);
   target.emit('auction:votes', status);
@@ -230,16 +278,47 @@ async function evaluateNow(io: SocketIOServer, roomId: string): Promise<AuctionV
     return status;
   }
 
-  // Skip: every connected team voted to skip the player on the block -> closed unsold.
+  // Sold early: every connected team except the one holding the highest bid skips the player
+  // (a full squad counts, as above) and at least one team pressed Skip, the bidder's own press
+  // ("finish now") included: nobody else wants him, so he goes to the highest bidder at its bid
+  // now instead of when the timer runs out.
+  if (status.lotId && auction.status === AuctionStatus.LOT_ACTIVE && !auction.isPaused) {
+    const lot = await prisma.auctionLot.findUnique({
+      where: { id: status.lotId },
+      select: { status: true, currentWinningTeamId: true },
+    });
+    const leader = lot?.status === LotStatus.IN_AUCTION ? lot.currentWinningTeamId : null;
+    const v = votesFor(roomId, status.lotId);
+    const others = connected.filter((id) => id !== leader);
+    if (
+      leader &&
+      [leader, ...others].some((id) => v.skip.has(id)) &&
+      others.every((id) => status.skip.teamIds.includes(id))
+    ) {
+      // Nothing is sold if a new bid (checked again once placed), the timer or a pause got there first.
+      await closeNow(io, roomId, status.lotId, leader, 'SKIP_VOTES');
+      return status;
+    }
+    // Nothing to wait for when no other team could place the next bid: he is sold to the
+    // highest bidder now, or, with no bid, nobody can afford him and he goes unsold now.
+    if (lot?.status === LotStatus.IN_AUCTION && (await nobodyElseCanBid(roomId, status.lotId, leader))) {
+      await closeNow(io, roomId, status.lotId, leader, leader ? 'NOBODY_CAN_OUTBID' : 'NOBODY_CAN_AFFORD');
+      return status;
+    }
+  }
+
+  // Skip: every connected team voted to skip the player on the block and nobody has bid on him
+  // (with a bid, the rule above sells him) -> closed unsold. A bid landing meanwhile stops the
+  // close, and the votes checked after that bid sell him to the bidder.
   if (status.lotId && status.skip.yes === status.skip.needed && auction.status === AuctionStatus.LOT_ACTIVE && !auction.isPaused) {
     const lot = await prisma.auctionLot.findUnique({ where: { id: status.lotId }, select: { status: true } });
     if (lot?.status !== LotStatus.IN_AUCTION) return status;
     let adv: AdvanceResult;
     try {
-      adv = await advanceAuction(roomId, { skipCurrentLot: true, expectedLotId: status.lotId });
+      adv = await advanceAuction(roomId, { skipCurrentLot: true, expectedLotId: status.lotId, unlessBid: true });
     } catch (err) {
       if (!(err instanceof AuctionStateError)) throw err;
-      // The timer moved on (or the auction was paused) meanwhile: nothing to skip.
+      // The timer moved on, the auction was paused or a team bid meanwhile: nothing to skip.
       const fresh = await tally(io, roomId);
       io.to(`auction:${roomId}`).emit('auction:votes', fresh.status);
       return fresh.status;

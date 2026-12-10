@@ -529,13 +529,13 @@ export default function TradingArenaPage() {
   const isWindowOpen = windowSnapshot?.status === 'OPEN';
 
   return (
-    <div className="min-h-screen bg-arena-dark text-white flex flex-col">
+    <div className="min-h-screen bg-arena-dark text-ink flex flex-col">
       {/* Top Navigation Strip */}
       <div className="h-16 border-b border-arena-cardBorder/80 bg-arena-card/60 backdrop-blur-md px-4 sm:px-8 flex items-center justify-between shrink-0">
         <div className="flex items-center space-x-4">
           <Link
             href={`/rooms/${code}`}
-            className="flex items-center space-x-2 text-xs sm:text-sm font-semibold text-arena-muted hover:text-white transition-colors"
+            className="flex items-center space-x-2 text-xs sm:text-sm font-semibold text-arena-muted hover:text-ink transition-colors"
           >
             <ArrowLeft className="w-4 h-4" />
             <span>Room Lobby</span>
@@ -546,9 +546,9 @@ export default function TradingArenaPage() {
               <ArrowLeftRight className="w-4 h-4" />
             </div>
             <div>
-              <h1 className="text-sm font-bold text-white flex items-center gap-2">
+              <h1 className="text-sm font-bold text-ink flex items-center gap-2">
                 <span>Transfer Market</span>
-                <span className="text-[10px] font-mono uppercase px-1.5 py-0.5 rounded bg-arena-cyan/15 text-arena-cyan border border-arena-cyan/30">
+                <span className="text-[10px] font-mono uppercase px-1.5 py-0.5 rounded-full bg-arena-cyan/15 text-arena-cyan border border-arena-cyan/30">
                   {code}
                 </span>
               </h1>
@@ -559,7 +559,7 @@ export default function TradingArenaPage() {
           </div>
           <Link
             href={`/rooms/${code}/auction`}
-            className="flex items-center space-x-1.5 px-3 py-1.5 rounded-lg bg-arena-card hover:bg-arena-surface border border-arena-cyan/30 text-xs font-semibold text-arena-cyan hover:text-white transition-colors"
+            className="flex items-center space-x-1.5 px-3 py-1.5 rounded-full bg-arena-card hover:bg-arena-surface border border-arena-cyan/30 text-xs font-semibold text-arena-cyan hover:text-ink transition-colors"
           >
             <Gavel className="w-3.5 h-3.5" />
             <span className="hidden sm:inline">Live Auction Arena</span>
@@ -590,7 +590,7 @@ export default function TradingArenaPage() {
             <span>{windowSnapshot?.status || 'NOT_STARTED'}</span>
           </div>
 
-          <div className="bg-arena-dark px-3 py-1.5 rounded-xl border border-arena-cardBorder flex items-center space-x-2 font-mono text-sm font-bold text-white shadow-inner">
+          <div className="bg-arena-dark px-3 py-1.5 rounded-xl border border-arena-cardBorder flex items-center space-x-2 font-mono text-sm font-bold text-ink shadow-inner">
             <Clock className="w-4 h-4 text-arena-cyan" />
             <span>{formatTimer(remainingSecs)}</span>
           </div>
@@ -605,10 +605,10 @@ export default function TradingArenaPage() {
         <div className="flex items-center space-x-2 border-b border-arena-cardBorder pb-3">
           <button
             onClick={() => setActiveTab('market')}
-            className={`px-4 py-2 rounded-xl text-xs sm:text-sm font-bold flex items-center gap-2 transition-all ${
+            className={`px-4 py-2 rounded-full text-xs sm:text-sm font-bold flex items-center gap-2 transition-all ${
               activeTab === 'market'
                 ? 'bg-arena-cyan text-arena-dark shadow-cyan-glow'
-                : 'text-arena-muted hover:text-white hover:bg-arena-card'
+                : 'text-arena-muted hover:text-ink hover:bg-arena-card'
             }`}
           >
             <ArrowLeftRight className="w-4 h-4" />
@@ -616,10 +616,10 @@ export default function TradingArenaPage() {
           </button>
           <button
             onClick={() => setActiveTab('offers')}
-            className={`px-4 py-2 rounded-xl text-xs sm:text-sm font-bold flex items-center gap-2 transition-all relative ${
+            className={`px-4 py-2 rounded-full text-xs sm:text-sm font-bold flex items-center gap-2 transition-all relative ${
               activeTab === 'offers'
                 ? 'bg-arena-cyan text-arena-dark shadow-cyan-glow'
-                : 'text-arena-muted hover:text-white hover:bg-arena-card'
+                : 'text-arena-muted hover:text-ink hover:bg-arena-card'
             }`}
           >
             <History className="w-4 h-4" />
@@ -632,10 +632,10 @@ export default function TradingArenaPage() {
           </button>
           <button
             onClick={() => setActiveTab('history')}
-            className={`px-4 py-2 rounded-xl text-xs sm:text-sm font-bold flex items-center gap-2 transition-all ${
+            className={`px-4 py-2 rounded-full text-xs sm:text-sm font-bold flex items-center gap-2 transition-all ${
               activeTab === 'history'
                 ? 'bg-arena-cyan text-arena-dark shadow-cyan-glow'
-                : 'text-arena-muted hover:text-white hover:bg-arena-card'
+                : 'text-arena-muted hover:text-ink hover:bg-arena-card'
             }`}
           >
             <FileText className="w-4 h-4" />
@@ -647,8 +647,8 @@ export default function TradingArenaPage() {
         {activeTab === 'market' && (
           <div className="space-y-6">
             {!isWindowOpen && (
-              <div className="p-4 rounded-2xl bg-amber-950/20 border border-amber-500/30 text-amber-300 text-xs sm:text-sm flex items-center gap-3">
-                <AlertCircle className="w-5 h-5 shrink-0 text-amber-400" />
+              <div className="p-4 rounded-2xl bg-arena-gold/10 border border-arena-gold/30 text-arena-gold text-xs sm:text-sm flex items-center gap-3">
+                <AlertCircle className="w-5 h-5 shrink-0 text-arena-gold" />
                 <span>
                   {windowSnapshot?.status === 'CLOSED'
                     ? 'Trading is closed. Offers that were still open were cancelled when it closed.'
@@ -661,7 +661,7 @@ export default function TradingArenaPage() {
 
             {isWindowOpen && !userTeam && (
               <div className="p-6 rounded-2xl bg-arena-card border border-arena-cardBorder text-center text-arena-muted">
-                <p className="text-sm font-bold text-white">No Franchise Detected</p>
+                <p className="text-sm font-bold text-ink">No Franchise Detected</p>
                 <p className="text-xs mt-1">You must captain or belong to a registered franchise to conduct player trades.</p>
               </div>
             )}
@@ -671,7 +671,7 @@ export default function TradingArenaPage() {
                 {counterModalOffer && (
                   <div className="bg-arena-cyan/10 border border-arena-cyan/40 rounded-2xl p-4 flex items-center justify-between gap-3">
                     <div>
-                      <h3 className="text-sm font-bold text-white flex items-center gap-2">
+                      <h3 className="text-sm font-bold text-ink flex items-center gap-2">
                         <ArrowLeftRight className="w-4 h-4 text-arena-cyan" />
                         Counteroffer (Version #{counterModalOffer.currentVersionNumber + 1})
                       </h3>
@@ -683,7 +683,7 @@ export default function TradingArenaPage() {
                     <button
                       type="button"
                       onClick={cancelCounter}
-                      className="px-3 py-1.5 rounded-lg text-xs text-arena-muted hover:text-white flex items-center gap-1"
+                      className="px-3 py-1.5 rounded-full text-xs text-arena-muted hover:text-ink flex items-center gap-1"
                     >
                       <XCircle className="w-4 h-4" /> Cancel
                     </button>
@@ -717,7 +717,7 @@ export default function TradingArenaPage() {
                             {team.name.slice(0, 2)}
                           </div>
                           <div>
-                            <span className="text-xs font-bold text-white block">{team.name}</span>
+                            <span className="text-xs font-bold text-ink block">{team.name}</span>
                             <span className="text-[10px] text-arena-muted">
                               Captain: {team.captain?.username || 'Franchise'}
                             </span>
@@ -735,7 +735,7 @@ export default function TradingArenaPage() {
                     <div className="bg-arena-card border border-arena-cardBorder rounded-2xl p-4 sm:p-6 shadow-xl space-y-3">
                       <div className="flex items-center justify-between pb-2 border-b border-arena-cardBorder">
                         <div>
-                          <h3 className="text-sm font-bold text-white flex items-center gap-2">
+                          <h3 className="text-sm font-bold text-ink flex items-center gap-2">
                             <span>My Squad ({userTeam.name})</span>
                             <span className="text-xs text-arena-cyan font-normal">
                               ({offeredPlayerIds.length} Selected)
@@ -767,7 +767,7 @@ export default function TradingArenaPage() {
                                   {item.primaryPosition}
                                 </span>
                                 <div>
-                                  <span className="text-xs font-bold text-white block">{item.name}</span>
+                                  <span className="text-xs font-bold text-ink block">{item.name}</span>
                                   <span className="text-[10px] text-arena-muted">
                                     {item.primaryPosition} • {item.nationality}
                                   </span>
@@ -786,7 +786,7 @@ export default function TradingArenaPage() {
                     <div className="bg-arena-card border border-arena-cardBorder rounded-2xl p-4 sm:p-6 shadow-xl space-y-3">
                       <div className="flex items-center justify-between pb-2 border-b border-arena-cardBorder">
                         <div>
-                          <h3 className="text-sm font-bold text-white flex items-center gap-2">
+                          <h3 className="text-sm font-bold text-ink flex items-center gap-2">
                             <span>Target Squad</span>
                             <span className="text-xs text-arena-gold font-normal">
                               ({requestedPlayerIds.length} Selected)
@@ -818,7 +818,7 @@ export default function TradingArenaPage() {
                                   {item.primaryPosition}
                                 </span>
                                 <div>
-                                  <span className="text-xs font-bold text-white block">{item.name}</span>
+                                  <span className="text-xs font-bold text-ink block">{item.name}</span>
                                   <span className="text-[10px] text-arena-muted">
                                     {item.primaryPosition} • {item.nationality}
                                   </span>
@@ -847,7 +847,7 @@ export default function TradingArenaPage() {
                         value={proposalMessage}
                         onChange={(e) => setProposalMessage(e.target.value)}
                         placeholder="e.g. Offering elite defender depth in exchange for attacking wing flair..."
-                        className="w-full bg-arena-dark border border-arena-cardBorder rounded-xl px-4 py-2 text-xs sm:text-sm text-white placeholder-arena-muted focus:outline-none focus:border-arena-cyan"
+                        className="w-full bg-arena-dark border border-arena-cardBorder rounded-full px-4 py-2 text-xs sm:text-sm text-ink placeholder-arena-muted focus:outline-none focus:border-arena-cyan"
                       />
                     </div>
 
@@ -865,7 +865,7 @@ export default function TradingArenaPage() {
                           offeredPlayerIds.length === 0 ||
                           requestedPlayerIds.length === 0
                         }
-                        className="px-6 py-2.5 rounded-xl bg-arena-cyan hover:bg-arena-cyan/90 text-arena-dark font-extrabold text-xs sm:text-sm uppercase tracking-wider shadow-cyan-glow flex items-center gap-2 disabled:opacity-40 disabled:cursor-not-allowed transition-all"
+                        className="px-6 py-2.5 rounded-full bg-arena-cyan hover:bg-arena-cyan/90 text-arena-dark font-extrabold text-xs sm:text-sm uppercase tracking-wider shadow-cyan-glow flex items-center gap-2 disabled:opacity-40 disabled:cursor-not-allowed transition-all"
                       >
                         {actionLoading ? <Loader2 className="w-4 h-4 animate-spin" /> : <Send className="w-4 h-4" />}
                         <span>
@@ -888,7 +888,7 @@ export default function TradingArenaPage() {
             {offers.length === 0 && (
               <div className="p-12 text-center text-arena-muted bg-arena-card border border-arena-cardBorder rounded-2xl space-y-2">
                 <ArrowLeftRight className="w-10 h-10 mx-auto text-arena-muted/40" />
-                <h3 className="text-sm font-bold text-white">No Active Trade Negotiations</h3>
+                <h3 className="text-sm font-bold text-ink">No Active Trade Negotiations</h3>
                 <p className="text-xs text-arena-muted">
                   Use the &quot;Propose Exchange&quot; tab to initiate player exchange talks with other managers.
                 </p>
@@ -907,10 +907,10 @@ export default function TradingArenaPage() {
                   {/* Card Header */}
                   <div className="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-arena-cardBorder">
                     <div className="flex items-center space-x-3">
-                      <span className="text-xs font-extrabold text-white">
+                      <span className="text-xs font-extrabold text-ink">
                         {offer.senderTeamName} ➔ {offer.receiverTeamName}
                       </span>
-                      <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-arena-dark border border-arena-cardBorder text-arena-cyan">
+                      <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-arena-dark border border-arena-cardBorder text-arena-cyan">
                         Version #{offer.currentVersionNumber}
                       </span>
                     </div>
@@ -921,7 +921,7 @@ export default function TradingArenaPage() {
                           offer.status === 'EXECUTED'
                             ? 'bg-arena-green/20 text-arena-green border-arena-green/40'
                             : offer.status === 'REJECTED' || offer.status === 'WITHDRAWN' || offer.status === 'EXPIRED'
-                            ? 'bg-red-950/40 text-red-400 border-red-500/40'
+                            ? 'bg-arena-rose/10 text-arena-rose border-arena-rose/40'
                             : offer.status === 'COUNTERED'
                             ? 'bg-arena-gold/20 text-arena-gold border-arena-gold/40'
                             : 'bg-arena-cyan/20 text-arena-cyan border-arena-cyan/40'
@@ -946,7 +946,7 @@ export default function TradingArenaPage() {
                             key={p.id}
                             className="text-xs p-2 rounded-lg bg-arena-card border border-arena-cardBorder flex items-center justify-between"
                           >
-                            <span className="font-semibold text-white">{p.name}</span>
+                            <span className="font-semibold text-ink">{p.name}</span>
                             <span className="text-[10px] font-mono text-arena-gold">{p.primaryPosition} • {p.nationality || 'Pro'}</span>
                           </div>
                         ))}
@@ -965,7 +965,7 @@ export default function TradingArenaPage() {
                             key={p.id}
                             className="text-xs p-2 rounded-lg bg-arena-card border border-arena-cardBorder flex items-center justify-between"
                           >
-                            <span className="font-semibold text-white">{p.name}</span>
+                            <span className="font-semibold text-ink">{p.name}</span>
                             <span className="text-[10px] font-mono text-arena-gold">{p.primaryPosition} • {p.nationality || 'Pro'}</span>
                           </div>
                         ))}
@@ -976,7 +976,7 @@ export default function TradingArenaPage() {
                   {/* Message & Proposer info */}
                   <div className="flex items-center justify-between text-xs text-arena-muted pt-2 border-t border-arena-cardBorder/60">
                     <div>
-                      {offer.message && <p className="italic text-white/80">&quot;{offer.message}&quot;</p>}
+                      {offer.message && <p className="italic text-ink/80">&quot;{offer.message}&quot;</p>}
                       <span className="text-[10px] block mt-0.5">
                         Latest terms proposed by <strong>{offer.proposingTeamName}</strong>
                       </span>
@@ -988,7 +988,7 @@ export default function TradingArenaPage() {
                         <button
                           onClick={() => handleAcceptOffer(offer.id, offer.currentVersionNumber)}
                           disabled={actionLoading}
-                          className="px-3.5 py-1.5 rounded-lg bg-arena-green text-arena-dark font-black text-xs uppercase shadow-green-glow hover:bg-white transition-all disabled:opacity-50"
+                          className="px-3.5 py-1.5 rounded-full bg-arena-green text-arena-dark font-black text-xs uppercase shadow-green-glow hover:opacity-80 transition-all disabled:opacity-50"
                         >
                           Accept Exchange
                         </button>
@@ -998,7 +998,7 @@ export default function TradingArenaPage() {
                         <button
                           onClick={() => startCounter(offer)}
                           disabled={actionLoading}
-                          className="px-3 py-1.5 rounded-lg bg-arena-cyan/20 border border-arena-cyan text-arena-cyan font-bold text-xs hover:bg-arena-cyan hover:text-arena-dark transition-all disabled:opacity-50"
+                          className="px-3 py-1.5 rounded-full bg-arena-cyan/20 border border-arena-cyan text-arena-cyan font-bold text-xs hover:bg-arena-cyan hover:text-arena-dark transition-all disabled:opacity-50"
                         >
                           Counteroffer
                         </button>
@@ -1008,7 +1008,7 @@ export default function TradingArenaPage() {
                         <button
                           onClick={() => handleRejectOffer(offer.id)}
                           disabled={actionLoading}
-                          className="px-3 py-1.5 rounded-lg border border-red-500/40 text-red-400 font-bold text-xs hover:bg-red-950/40 transition-all disabled:opacity-50"
+                          className="px-3 py-1.5 rounded-full border border-arena-rose/40 text-arena-rose font-bold text-xs hover:bg-arena-rose/10 transition-all disabled:opacity-50"
                         >
                           Reject
                         </button>
@@ -1018,7 +1018,7 @@ export default function TradingArenaPage() {
                         <button
                           onClick={() => handleWithdrawOffer(offer.id)}
                           disabled={actionLoading}
-                          className="px-3 py-1.5 rounded-lg border border-arena-cardBorder text-arena-muted font-bold text-xs hover:text-white transition-all disabled:opacity-50"
+                          className="px-3 py-1.5 rounded-full border border-arena-cardBorder text-arena-muted font-bold text-xs hover:text-ink transition-all disabled:opacity-50"
                         >
                           Withdraw
                         </button>
@@ -1037,7 +1037,7 @@ export default function TradingArenaPage() {
             {transactions.length === 0 && (
               <div className="p-12 text-center text-arena-muted bg-arena-card border border-arena-cardBorder rounded-2xl">
                 <FileText className="w-10 h-10 mx-auto text-arena-muted/40 mb-2" />
-                <h3 className="text-sm font-bold text-white">No Completed Transfers Yet</h3>
+                <h3 className="text-sm font-bold text-ink">No Completed Transfers Yet</h3>
                 <p className="text-xs text-arena-muted">
                   Executed player exchanges will be permanently recorded here with an immutable audit trail.
                 </p>
@@ -1052,7 +1052,7 @@ export default function TradingArenaPage() {
                 <div className="flex items-center justify-between pb-2 border-b border-arena-cardBorder text-xs">
                   <div className="flex items-center space-x-2">
                     <CheckCircle2 className="w-4 h-4 text-arena-green" />
-                    <span className="font-bold text-white">
+                    <span className="font-bold text-ink">
                       {tx.team1Name} ⇄ {tx.team2Name}
                     </span>
                     <span className="text-[10px] text-arena-muted font-mono">
@@ -1071,7 +1071,7 @@ export default function TradingArenaPage() {
                       className="p-2.5 rounded-xl bg-arena-dark/50 border border-arena-cardBorder/60 flex items-center justify-between text-xs"
                     >
                       <div>
-                        <span className="font-bold text-white block">{tr.playerName}</span>
+                        <span className="font-bold text-ink block">{tr.playerName}</span>
                         <span className="text-[10px] text-arena-muted">
                           {tr.primaryPosition}
                         </span>

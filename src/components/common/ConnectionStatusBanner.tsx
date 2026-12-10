@@ -48,17 +48,17 @@ export default function ConnectionStatusBanner({
       aria-live="polite"
       className={`fixed top-4 left-1/2 -translate-x-1/2 z-50 flex items-center gap-2.5 px-4 py-2 rounded-full text-xs font-medium shadow-2xl backdrop-blur-md transition-all duration-300 pointer-events-auto ${className} ${
         status === 'reconnecting'
-          ? 'bg-amber-950/90 border border-amber-500/40 text-amber-200'
+          ? 'bg-arena-gold/10 border border-arena-gold/40 text-arena-gold'
           : status === 'disconnected'
-          ? 'bg-rose-950/90 border border-rose-500/40 text-rose-200'
+          ? 'bg-arena-rose/10 border border-arena-rose/40 text-arena-rose'
           : status === 'restoring'
-          ? 'bg-cyan-950/90 border border-cyan-500/40 text-cyan-200'
-          : 'bg-emerald-950/90 border border-emerald-500/40 text-emerald-200 animate-pulse'
+          ? 'bg-arena-cyan/10 border border-arena-cyan/40 text-arena-cyan'
+          : 'bg-arena-green/10 border border-arena-green/40 text-arena-green animate-pulse'
       }`}
     >
       {status === 'reconnecting' && (
         <>
-          <Loader2 className="w-3.5 h-3.5 animate-spin text-amber-400 shrink-0" />
+          <Loader2 className="w-3.5 h-3.5 animate-spin text-arena-gold shrink-0" />
           <span>
             Connection lost. Reconnecting...
             {reconnectAttempt > 0 && ` (Attempt ${reconnectAttempt}/${maxAttempts})`}
@@ -68,13 +68,13 @@ export default function ConnectionStatusBanner({
 
       {status === 'disconnected' && (
         <>
-          <WifiOff className="w-3.5 h-3.5 text-rose-400 shrink-0" />
+          <WifiOff className="w-3.5 h-3.5 text-arena-rose shrink-0" />
           <span>Connection lost. Network unavailable.</span>
           {onReconnect && (
             <button
               onClick={onReconnect}
               type="button"
-              className="ml-1.5 px-2 py-0.5 rounded bg-rose-800/80 hover:bg-rose-700 text-white text-[11px] font-semibold flex items-center gap-1 transition-colors"
+              className="ml-1.5 px-2 py-0.5 rounded-full bg-arena-rose/80 hover:opacity-80 text-ink text-[11px] font-semibold flex items-center gap-1 transition-colors"
             >
               <RefreshCw className="w-3 h-3" />
               Retry Now
@@ -85,14 +85,14 @@ export default function ConnectionStatusBanner({
 
       {status === 'restoring' && (
         <>
-          <Loader2 className="w-3.5 h-3.5 animate-spin text-cyan-400 shrink-0" />
+          <Loader2 className="w-3.5 h-3.5 animate-spin text-arena-cyan shrink-0" />
           <span>Reconnected. Synchronizing arena state...</span>
         </>
       )}
 
       {status === 'connected' && showConnectedBadge && (
         <>
-          <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
+          <CheckCircle2 className="w-3.5 h-3.5 text-arena-green shrink-0" />
           <span>Connected. Arena state up to date.</span>
         </>
       )}

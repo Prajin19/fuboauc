@@ -135,7 +135,7 @@ export function PhaseBannerView({ code, phase, remainingSeconds, pagePhases = []
       </div>
       <div className="flex items-center gap-3">
         {remainingSeconds !== null && (
-          <span className="flex items-center gap-1 font-mono font-bold text-white" title="Time left in this phase">
+          <span className="flex items-center gap-1 font-mono font-bold text-ink" title="Time left in this phase">
             <Timer className="h-3.5 w-3.5 text-arena-gold" />
             {formatClock(remainingSeconds)}
           </span>

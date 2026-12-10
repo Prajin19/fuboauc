@@ -245,13 +245,13 @@ export default function RoomChatFullPage() {
   const validMembers = resolveRoomMembers(members);
 
   return (
-    <div className="min-h-screen bg-arena-dark text-white flex flex-col">
+    <div className="min-h-screen bg-arena-dark text-ink flex flex-col">
       {/* Top Banner Navigation */}
       <div className="h-16 border-b border-arena-cardBorder/80 bg-arena-card/60 backdrop-blur-md px-4 sm:px-8 flex items-center justify-between shrink-0">
         <div className="flex items-center space-x-4">
           <Link
             href={`/rooms/${code}`}
-            className="flex items-center space-x-2 text-xs sm:text-sm font-semibold text-arena-muted hover:text-white transition-colors"
+            className="flex items-center space-x-2 text-xs sm:text-sm font-semibold text-arena-muted hover:text-ink transition-colors"
           >
             <ArrowLeft className="w-4 h-4" />
             <span>Back to Lobby</span>
@@ -262,9 +262,9 @@ export default function RoomChatFullPage() {
               <MessageSquare className="w-4 h-4" />
             </div>
             <div>
-              <h1 className="text-sm font-bold text-white flex items-center gap-2">
+              <h1 className="text-sm font-bold text-ink flex items-center gap-2">
                 <span>{roomName || 'Room Chat'}</span>
-                <span className="text-[10px] font-mono uppercase px-1.5 py-0.5 rounded bg-arena-cyan/15 text-arena-cyan border border-arena-cyan/30">
+                <span className="text-[10px] font-mono uppercase px-1.5 py-0.5 rounded-full bg-arena-cyan/15 text-arena-cyan border border-arena-cyan/30">
                   {code}
                 </span>
               </h1>
@@ -279,14 +279,14 @@ export default function RoomChatFullPage() {
         <div className="flex items-center space-x-3">
           <Link
             href={`/rooms/${code}/auction`}
-            className="px-3 py-1.5 rounded-lg bg-arena-cardBorder/60 hover:bg-arena-cardBorder text-arena-cyan text-xs font-bold flex items-center gap-1.5 transition-colors border border-arena-cardBorder"
+            className="px-3 py-1.5 rounded-full bg-arena-cardBorder/60 hover:bg-arena-cardBorder text-arena-cyan text-xs font-bold flex items-center gap-1.5 transition-colors border border-arena-cardBorder"
           >
             <Gavel className="w-3.5 h-3.5" />
             <span>Auction Arena</span>
           </Link>
           <Link
             href={`/rooms/${code}/squad`}
-            className="px-3 py-1.5 rounded-lg bg-arena-cardBorder/60 hover:bg-arena-cardBorder text-arena-gold text-xs font-bold flex items-center gap-1.5 transition-colors border border-arena-cardBorder hidden sm:flex"
+            className="px-3 py-1.5 rounded-full bg-arena-cardBorder/60 hover:bg-arena-cardBorder text-arena-gold text-xs font-bold flex items-center gap-1.5 transition-colors border border-arena-cardBorder hidden sm:flex"
           >
             <Shield className="w-3.5 h-3.5" />
             <span>Squad HQ</span>
@@ -308,7 +308,7 @@ export default function RoomChatFullPage() {
             )}
 
             {!loading && error && (
-              <div className="p-4 rounded-xl bg-red-950/30 border border-red-500/30 text-red-400 text-sm flex items-center gap-2">
+              <div className="p-4 rounded-xl bg-arena-rose/10 border border-arena-rose/30 text-arena-rose text-sm flex items-center gap-2">
                 <AlertCircle className="w-5 h-5 shrink-0" />
                 <span>{error}</span>
               </div>
@@ -319,7 +319,7 @@ export default function RoomChatFullPage() {
                 <div className="w-14 h-14 rounded-2xl bg-arena-card border border-arena-cardBorder flex items-center justify-center mb-3 text-arena-cyan">
                   <Sparkles className="w-7 h-7" />
                 </div>
-                <h3 className="text-base font-bold text-white">The Floor is Open</h3>
+                <h3 className="text-base font-bold text-ink">The Floor is Open</h3>
                 <p className="text-xs sm:text-sm text-arena-muted max-w-md mt-1">
                   Exchange tactical banter, discuss bidding strategies, or scout rival managers before the auction starts.
                 </p>
@@ -341,7 +341,7 @@ export default function RoomChatFullPage() {
                   className={`flex flex-col ${isMe ? 'items-end' : 'items-start'} group`}
                 >
                   <div className="flex items-center gap-2 mb-1 px-1">
-                    <span className="text-xs font-bold text-white/90">
+                    <span className="text-xs font-bold text-ink/90">
                       {isMe ? 'You' : msg.user?.username ?? 'Unknown User'}
                     </span>
                     <span className="text-[10px] text-arena-muted">{timeStr}</span>
@@ -349,7 +349,7 @@ export default function RoomChatFullPage() {
                   <div
                     className={`max-w-[80%] sm:max-w-[70%] px-4 py-3 rounded-2xl text-sm leading-relaxed break-words shadow-sm ${
                       isMe
-                        ? 'bg-arena-cyan/20 text-white border border-arena-cyan/40 rounded-tr-none'
+                        ? 'bg-arena-cyan/20 text-ink border border-arena-cyan/40 rounded-tr-none'
                         : 'bg-arena-card border border-arena-cardBorder text-arena-text rounded-tl-none'
                     }`}
                   >
@@ -385,12 +385,12 @@ export default function RoomChatFullPage() {
                   maxLength={1000}
                   rows={2}
                   disabled={sending}
-                  className="flex-1 bg-arena-card border border-arena-cardBorder rounded-xl px-4 py-2.5 text-sm text-white placeholder-arena-muted resize-none focus:outline-none focus:border-arena-cyan transition-colors"
+                  className="flex-1 bg-arena-card border border-arena-cardBorder rounded-xl px-4 py-2.5 text-sm text-ink placeholder-arena-muted resize-none focus:outline-none focus:border-arena-cyan transition-colors"
                 />
                 <button
                   type="submit"
                   disabled={!inputValue.trim() || sending}
-                  className="px-5 rounded-xl bg-arena-cyan hover:bg-arena-cyan/90 disabled:opacity-40 disabled:cursor-not-allowed text-arena-dark font-bold text-sm flex items-center justify-center gap-2 transition-all shadow-cyan-glow shrink-0"
+                  className="px-5 rounded-full bg-arena-cyan hover:bg-arena-cyan/90 disabled:opacity-40 disabled:cursor-not-allowed text-arena-dark font-bold text-sm flex items-center justify-center gap-2 transition-all shadow-cyan-glow shrink-0"
                 >
                   {sending ? <Loader2 className="w-4 h-4 animate-spin" /> : <Send className="w-4 h-4" />}
                   <span className="hidden sm:inline">Send</span>
@@ -409,7 +409,7 @@ export default function RoomChatFullPage() {
           <div className="p-4 border-b border-arena-cardBorder bg-arena-dark/70 flex items-center justify-between">
             <div className="flex items-center space-x-2">
               <Users className="w-4 h-4 text-arena-cyan" />
-              <h2 className="text-sm font-bold text-white uppercase tracking-wider">
+              <h2 className="text-sm font-bold text-ink uppercase tracking-wider">
                 Room Managers
               </h2>
             </div>
@@ -430,7 +430,7 @@ export default function RoomChatFullPage() {
                   >
                     <div className="flex items-center space-x-3 min-w-0">
                       <div className="relative">
-                        <div className="w-9 h-9 rounded-xl bg-gradient-to-tr from-arena-cardBorder to-arena-card flex items-center justify-center font-bold text-xs text-arena-cyan border border-arena-cardBorder uppercase">
+                        <div className="w-9 h-9 rounded-xl bg-arena-cardBorder flex items-center justify-center font-bold text-xs text-arena-cyan border border-arena-cardBorder uppercase">
                           {member.resolvedUsername.slice(0, 2)}
                         </div>
                         <span
@@ -440,7 +440,7 @@ export default function RoomChatFullPage() {
                         />
                       </div>
                       <div className="min-w-0">
-                        <div className="text-xs font-bold text-white truncate flex items-center gap-1.5">
+                        <div className="text-xs font-bold text-ink truncate flex items-center gap-1.5">
                           <span>{member.resolvedUsername}</span>
                           {isCurrent && (
                             <span className="text-[9px] px-1 rounded bg-arena-cyan/20 text-arena-cyan font-normal">

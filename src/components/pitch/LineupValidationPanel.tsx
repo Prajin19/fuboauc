@@ -55,7 +55,7 @@ export const LineupValidationPanel: React.FC<LineupValidationPanelProps> = ({
       <div className="flex items-center justify-between border-b border-arena-cardBorder/60 pb-3">
         <div className="flex items-center gap-2">
           <Activity className="w-4 h-4 text-arena-cyan" />
-          <h3 className="text-xs font-bold font-display uppercase tracking-wider text-white">
+          <h3 className="text-xs font-bold uppercase tracking-wider text-ink">
             Tactical Analysis
           </h3>
         </div>
@@ -81,7 +81,7 @@ export const LineupValidationPanel: React.FC<LineupValidationPanelProps> = ({
           <span className="text-[10px] text-arena-muted uppercase font-bold block">
             Starting XI Slots
           </span>
-          <span className="text-3xl font-black font-display text-white">
+          <span className="text-3xl font-black font-display text-ink">
             {assignedCount} / 11
           </span>
         </div>
@@ -100,7 +100,7 @@ export const LineupValidationPanel: React.FC<LineupValidationPanelProps> = ({
         <div>
           <div className="flex justify-between text-[11px] font-bold text-arena-muted mb-1">
             <span>DEFENDERS</span>
-            <span className="text-white font-mono">{stats.defensiveRating} Selected</span>
+            <span className="text-ink font-mono">{stats.defensiveRating} Selected</span>
           </div>
           <div className="w-full bg-arena-dark rounded-full h-2 overflow-hidden border border-arena-cardBorder/40">
             <div
@@ -113,7 +113,7 @@ export const LineupValidationPanel: React.FC<LineupValidationPanelProps> = ({
         <div>
           <div className="flex justify-between text-[11px] font-bold text-arena-muted mb-1">
             <span>MIDFIELDERS</span>
-            <span className="text-white font-mono">{stats.midfieldRating} Selected</span>
+            <span className="text-ink font-mono">{stats.midfieldRating} Selected</span>
           </div>
           <div className="w-full bg-arena-dark rounded-full h-2 overflow-hidden border border-arena-cardBorder/40">
             <div
@@ -126,7 +126,7 @@ export const LineupValidationPanel: React.FC<LineupValidationPanelProps> = ({
         <div>
           <div className="flex justify-between text-[11px] font-bold text-arena-muted mb-1">
             <span>ATTACKERS</span>
-            <span className="text-white font-mono">{stats.attackingRating} Selected</span>
+            <span className="text-ink font-mono">{stats.attackingRating} Selected</span>
           </div>
           <div className="w-full bg-arena-dark rounded-full h-2 overflow-hidden border border-arena-cardBorder/40">
             <div
@@ -201,7 +201,7 @@ export const LineupValidationPanel: React.FC<LineupValidationPanelProps> = ({
           type="button"
           onClick={onAutoSuggest}
           disabled={!canEdit || isSaving}
-          className="w-full py-2.5 px-4 bg-arena-surface hover:bg-arena-cardBorder border border-arena-cardBorder hover:border-arena-cyan text-arena-cyan font-bold rounded-xl text-xs uppercase tracking-wider transition-all flex items-center justify-center gap-2 disabled:opacity-40"
+          className="w-full py-2.5 px-4 bg-arena-surface hover:bg-arena-cardBorder border border-arena-cardBorder hover:border-arena-cyan text-arena-cyan font-bold rounded-full text-xs uppercase tracking-wider transition-all flex items-center justify-center gap-2 disabled:opacity-40"
         >
           <Sparkles className="w-3.5 h-3.5" />
           <span>Auto-Pick Optimal XI</span>
@@ -212,7 +212,7 @@ export const LineupValidationPanel: React.FC<LineupValidationPanelProps> = ({
             type="button"
             onClick={onSaveDraft}
             disabled={!canEdit || isSaving}
-            className="py-2.5 px-3 bg-arena-dark hover:bg-arena-surface border border-arena-cardBorder text-white font-bold rounded-xl text-xs uppercase tracking-wider transition-all flex items-center justify-center gap-1.5 disabled:opacity-40"
+            className="py-2.5 px-3 bg-arena-dark hover:bg-arena-surface border border-arena-cardBorder text-ink font-bold rounded-full text-xs uppercase tracking-wider transition-all flex items-center justify-center gap-1.5 disabled:opacity-40"
           >
             <Save className="w-3.5 h-3.5" />
             <span>Save Draft</span>
@@ -222,7 +222,7 @@ export const LineupValidationPanel: React.FC<LineupValidationPanelProps> = ({
             type="button"
             onClick={onSubmitFinal}
             disabled={!canEdit || !isCaptain || !isValid || !lockOpen || isSaving}
-            className="py-2.5 px-3 bg-arena-cyan hover:bg-white text-arena-dark font-black rounded-xl text-xs uppercase tracking-wider transition-all shadow-cyan-glow flex items-center justify-center gap-1.5 disabled:opacity-40"
+            className="py-2.5 px-3 bg-arena-cyan hover:opacity-80 text-arena-dark font-black rounded-full text-xs uppercase tracking-wider transition-all shadow-cyan-glow flex items-center justify-center gap-1.5 disabled:opacity-40"
             title={
               isLocked
                 ? 'Your eleven is locked'

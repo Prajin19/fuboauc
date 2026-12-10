@@ -89,7 +89,7 @@ export default function SquadDashboardPage() {
     return (
       <div className="min-h-screen bg-arena-dark flex flex-col items-center justify-center p-4">
         <div className="w-16 h-16 border-4 border-arena-cyan/30 border-t-arena-cyan rounded-full animate-spin mb-4" />
-        <h2 className="text-xl font-bold font-display uppercase tracking-widest text-white">
+        <h2 className="text-xl font-bold font-display uppercase tracking-widest text-ink">
           Loading Squad Roster
         </h2>
         <p className="text-xs text-arena-muted mt-2">Aggregating auction acquisitions and tactical metrics...</p>
@@ -102,11 +102,11 @@ export default function SquadDashboardPage() {
       <div className="min-h-screen bg-arena-dark flex items-center justify-center p-4">
         <div className="max-w-md w-full bg-arena-card border border-arena-cardBorder rounded-2xl p-8 text-center shadow-card-depth">
           <AlertCircle className="w-12 h-12 text-arena-rose mx-auto mb-4" />
-          <h2 className="text-xl font-bold text-white uppercase font-display">Squad Unavailable</h2>
+          <h2 className="text-xl font-bold text-ink uppercase font-display">Squad Unavailable</h2>
           <p className="text-xs text-arena-muted my-4">{error || 'Could not locate team squad.'}</p>
           <Link
             href={`/rooms/${code}`}
-            className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-arena-cyan text-arena-dark font-bold text-xs uppercase"
+            className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-arena-cyan text-arena-dark font-bold text-xs uppercase"
           >
             <ArrowLeft className="w-4 h-4" /> Return to Room Lobby
           </Link>
@@ -138,24 +138,24 @@ export default function SquadDashboardPage() {
     });
 
   return (
-    <div className="min-h-screen bg-[#060a12] text-white">
+    <div className="min-h-screen bg-canvas text-ink">
       {/* Top Header */}
       <header className="border-b border-arena-cardBorder/60 bg-arena-card/80 backdrop-blur-md sticky top-0 z-40 px-4 sm:px-8 py-4">
         <div className="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-4">
           <div className="flex items-center gap-3">
             <Link
               href={`/rooms/${code}`}
-              className="p-2 rounded-lg bg-arena-surface hover:bg-arena-cardBorder text-arena-muted hover:text-white transition-all"
+              className="p-2 rounded-lg bg-arena-surface hover:bg-arena-cardBorder text-arena-muted hover:text-ink transition-all"
               title="Return to Room Lobby"
             >
               <ArrowLeft className="w-4 h-4" />
             </Link>
             <div>
               <div className="flex items-center gap-2">
-                <span className="text-xs font-mono font-bold text-arena-cyan bg-arena-dark px-2 py-0.5 rounded border border-arena-cyan/30">
+                <span className="text-xs font-mono font-bold text-arena-cyan bg-arena-dark px-2 py-0.5 rounded-full border border-arena-cyan/30">
                   #{code}
                 </span>
-                <h1 className="text-xl sm:text-2xl font-black font-display uppercase tracking-wider text-white">
+                <h1 className="text-xl sm:text-2xl font-black font-display uppercase tracking-wider text-ink">
                   {teamName} • Squad Headquarters
                 </h1>
               </div>
@@ -168,7 +168,7 @@ export default function SquadDashboardPage() {
           {/* Direct Navigation to Pitch Builder */}
           <Link
             href={`/rooms/${code}/lineup`}
-            className="px-6 py-2.5 rounded-xl bg-arena-cyan text-arena-dark font-black text-xs uppercase tracking-wider hover:bg-white transition-all shadow-cyan-glow flex items-center gap-2"
+            className="px-6 py-2.5 rounded-full bg-arena-cyan text-arena-dark font-black text-xs uppercase tracking-wider hover:opacity-80 transition-all shadow-cyan-glow flex items-center gap-2"
           >
             <Shield className="w-4 h-4" />
             <span>Open Pitch Builder (Final XI)</span>
@@ -183,7 +183,7 @@ export default function SquadDashboardPage() {
         <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-6 gap-3">
           <div className="bg-arena-card border border-arena-cardBorder p-4 rounded-2xl shadow-card-depth">
             <span className="text-[10px] text-arena-muted uppercase font-bold block">Squad Size</span>
-            <span className="text-2xl font-black font-display text-white">
+            <span className="text-2xl font-black font-display text-ink">
               {stats.totalPlayers} <span className="text-xs font-normal text-arena-muted">/ {stats.squadCapacity}</span>
             </span>
           </div>
@@ -218,7 +218,7 @@ export default function SquadDashboardPage() {
 
           <div className="bg-arena-card border border-arena-cardBorder p-4 rounded-2xl shadow-card-depth">
             <span className="text-[10px] text-arena-muted uppercase font-bold block">Positional Balance</span>
-            <span className="text-xs font-mono font-bold text-white block mt-1.5">
+            <span className="text-xs font-mono font-bold text-ink block mt-1.5">
               {stats.goalkeepersCount}G • {stats.defendersCount}D • {stats.midfieldersCount}M • {stats.attackersCount}A
             </span>
           </div>
@@ -248,7 +248,7 @@ export default function SquadDashboardPage() {
               placeholder="Search by player name, position, or nationality..."
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
-              className="w-full pl-9 pr-4 py-2 bg-arena-dark border border-arena-cardBorder rounded-xl text-white text-xs focus:outline-none focus:border-arena-cyan"
+              className="w-full pl-9 pr-4 py-2 bg-arena-dark border border-arena-cardBorder rounded-full text-ink text-xs focus:outline-none focus:border-arena-cyan"
             />
           </div>
 
@@ -258,10 +258,10 @@ export default function SquadDashboardPage() {
               <button
                 key={pos}
                 onClick={() => setPositionFilter(pos)}
-                className={`py-1.5 px-3 rounded-xl text-xs font-bold uppercase transition-all ${
+                className={`py-1.5 px-3 rounded-full text-xs font-bold uppercase transition-all ${
                   positionFilter === pos
                     ? 'bg-arena-cyan text-arena-dark'
-                    : 'bg-arena-surface text-arena-muted hover:text-white'
+                    : 'bg-arena-surface text-arena-muted hover:text-ink'
                 }`}
               >
                 {pos === 'ALL' ? 'All Roles' : pos}
@@ -272,7 +272,7 @@ export default function SquadDashboardPage() {
             <select
               value={sortBy}
               onChange={(e: any) => setSortBy(e.target.value)}
-              className="py-1.5 px-3 bg-arena-surface border border-arena-cardBorder rounded-xl text-xs text-white focus:outline-none font-bold"
+              className="py-1.5 px-3 bg-arena-surface border border-arena-cardBorder rounded-full text-xs text-ink focus:outline-none font-bold"
             >
               <option value="price_desc">Highest Transfer Fee</option>
               <option value="name_asc">Alphabetical (A-Z)</option>
@@ -288,7 +288,7 @@ export default function SquadDashboardPage() {
               <div className="flex items-center justify-between border-b border-arena-cardBorder pb-2">
                 <div className="flex items-center gap-2">
                   <Shield className="w-5 h-5 text-arena-cyan" />
-                  <h2 className="text-base font-black font-display uppercase tracking-wider text-white">
+                  <h2 className="text-base font-black uppercase tracking-wider text-ink">
                     Goalkeepers ({playersByGroup.GOALKEEPER.length})
                   </h2>
                 </div>
@@ -305,7 +305,7 @@ export default function SquadDashboardPage() {
               <div className="flex items-center justify-between border-b border-arena-cardBorder pb-2">
                 <div className="flex items-center gap-2">
                   <Shield className="w-5 h-5 text-arena-cyan" />
-                  <h2 className="text-base font-black font-display uppercase tracking-wider text-white">
+                  <h2 className="text-base font-black uppercase tracking-wider text-ink">
                     Defenders ({playersByGroup.DEFENDER.length})
                   </h2>
                 </div>
@@ -322,7 +322,7 @@ export default function SquadDashboardPage() {
               <div className="flex items-center justify-between border-b border-arena-cardBorder pb-2">
                 <div className="flex items-center gap-2">
                   <Shield className="w-5 h-5 text-arena-cyan" />
-                  <h2 className="text-base font-black font-display uppercase tracking-wider text-white">
+                  <h2 className="text-base font-black uppercase tracking-wider text-ink">
                     Midfielders ({playersByGroup.MIDFIELDER.length})
                   </h2>
                 </div>
@@ -339,7 +339,7 @@ export default function SquadDashboardPage() {
               <div className="flex items-center justify-between border-b border-arena-cardBorder pb-2">
                 <div className="flex items-center gap-2">
                   <Shield className="w-5 h-5 text-arena-cyan" />
-                  <h2 className="text-base font-black font-display uppercase tracking-wider text-white">
+                  <h2 className="text-base font-black uppercase tracking-wider text-ink">
                     Attackers ({playersByGroup.ATTACKER.length})
                   </h2>
                 </div>
@@ -373,7 +373,7 @@ function SquadPlayerCard({ player }: { player: SquadPlayerItem }) {
     <div className="bg-arena-card border border-arena-cardBorder rounded-2xl p-4 hover:border-arena-cyan/50 transition-all flex flex-col justify-between space-y-3 group shadow-card-depth">
       <div className="flex items-start justify-between">
         <div className="flex items-center gap-2.5">
-          <div className="w-10 h-10 rounded-xl bg-arena-dark flex items-center justify-center font-display font-black text-sm text-arena-cyan border border-arena-cardBorder overflow-hidden">
+          <div className="w-10 h-10 rounded-xl bg-arena-dark flex items-center justify-center font-black text-sm text-arena-cyan border border-arena-cardBorder overflow-hidden">
             <PlayerPhoto photoUrl={player.photoUrl} name={player.name} className="w-full h-full object-cover object-top">
               {player.name
                 .split(' ')
@@ -383,7 +383,7 @@ function SquadPlayerCard({ player }: { player: SquadPlayerItem }) {
             </PlayerPhoto>
           </div>
           <div>
-            <h3 className="text-xs font-bold text-white group-hover:text-arena-cyan transition-colors">
+            <h3 className="text-xs font-bold text-ink group-hover:text-arena-cyan transition-colors">
               {player.name}
             </h3>
             <span className="text-[10px] text-arena-muted block">
@@ -393,10 +393,10 @@ function SquadPlayerCard({ player }: { player: SquadPlayerItem }) {
         </div>
 
         <div className="text-right">
-          <span className="text-xs font-black font-display text-arena-cyan block">
+          <span className="text-xs font-black text-arena-cyan block">
             {player.primaryPosition}
           </span>
-          <span className="text-[9px] font-mono font-bold text-white/70 bg-arena-dark px-1.5 py-0.5 rounded border border-arena-cardBorder">
+          <span className="text-[9px] font-mono font-bold text-ink/70 bg-arena-dark px-1.5 py-0.5 rounded-full border border-arena-cardBorder">
             {player.careerStatus || 'Pro'}
           </span>
         </div>
@@ -406,11 +406,11 @@ function SquadPlayerCard({ player }: { player: SquadPlayerItem }) {
       <div className="grid grid-cols-2 gap-1 bg-arena-dark/60 p-2 rounded-xl text-[9px] text-center border border-arena-cardBorder/40">
         <div>
           <span className="text-arena-muted block">Position</span>
-          <span className="font-bold text-white">{player.primaryPosition}</span>
+          <span className="font-bold text-ink">{player.primaryPosition}</span>
         </div>
         <div>
           <span className="text-arena-muted block">Age</span>
-          <span className="font-bold text-white">{player.age ? `${player.age} yrs` : '—'}</span>
+          <span className="font-bold text-ink">{player.age ? `${player.age} yrs` : '—'}</span>
         </div>
       </div>
 

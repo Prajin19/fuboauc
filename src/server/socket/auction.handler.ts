@@ -10,7 +10,7 @@ import {
   AUCTION_STARTS_ON_ITS_OWN,
 } from '@/modules/auction/auction-state.service';
 import { startLotTimer, stopLotTimer, recoverAndSyncAuction, isTimerActive } from './auction-timer';
-import { castAuctionVote, clearAuctionVotes, evaluateAuctionVotes, VoteKind } from './auction-votes';
+import { castAuctionVote, clearAuctionVotes, evaluateAuctionVotes, onBidPlaced, VoteKind } from './auction-votes';
 import { driveRoomPhase } from './phase-driver';
 import { getSocketUser, isRoomMember, isRoomAdmin } from './socket-auth';
 
@@ -192,6 +192,9 @@ export function registerAuctionHandlers(io: SocketIOServer, socket: Socket) {
           if (updatedSnapshot) {
             io.to(`auction:${roomId}`).emit('auction:state', updatedSnapshot);
           }
+          // The bidder's and the outbid team's skip votes are withdrawn; if every other team
+          // skipped him, he is sold now.
+          void onBidPlaced(io, roomId, lotId, teamId, amount);
         }
       } catch (err: any) {
         if (err instanceof ConcurrencyError || err instanceof BiddingValidationError) {

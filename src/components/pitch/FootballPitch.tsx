@@ -27,7 +27,7 @@ export const FootballPitch: React.FC<FootballPitchProps> = ({
   };
 
   return (
-    <div className="relative w-full max-w-2xl mx-auto aspect-[1/1.38] rounded-3xl overflow-hidden border-4 border-slate-700/60 shadow-[0_20px_50px_rgba(0,0,0,0.8)] bg-[#0d2818] select-none">
+    <div className="relative w-full max-w-2xl mx-auto aspect-[1/1.38] overflow-hidden bg-[#0d2818] select-none">
       {/* Stadium Grass Striping (Mowing Lines) */}
       <div className="absolute inset-0 flex flex-col pointer-events-none opacity-40">
         {Array.from({ length: 10 }).map((_, i) => (

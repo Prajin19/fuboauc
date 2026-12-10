@@ -105,7 +105,7 @@ export default function CreateRoomPage() {
       <div className="border-b border-arena-cardBorder/60 pb-6">
         <div className="flex items-center gap-2 mb-1">
           <Trophy className="w-6 h-6 text-arena-cyan" />
-          <h1 className="text-2xl sm:text-3xl font-black text-white font-display uppercase tracking-wide">
+          <h1 className="text-2xl sm:text-3xl font-black text-ink font-display uppercase tracking-wide">
             HOST A FOOTBALL AUCTION ARENA
           </h1>
         </div>
@@ -124,7 +124,7 @@ export default function CreateRoomPage() {
       <form onSubmit={handleSubmit} className="space-y-8">
         {/* Section 1: Room Identification & Visibility */}
         <div className="bg-arena-card border border-arena-cardBorder rounded-2xl p-6 sm:p-8 space-y-6 shadow-card-depth">
-          <h2 className="text-lg font-black text-white uppercase font-display flex items-center gap-2 border-b border-arena-cardBorder/60 pb-3">
+          <h2 className="text-lg font-black text-ink uppercase font-display flex items-center gap-2 border-b border-arena-cardBorder/60 pb-3">
             <Globe className="w-5 h-5 text-arena-cyan" />
             <span>1. Arena Identity & Visibility</span>
           </h2>
@@ -140,7 +140,7 @@ export default function CreateRoomPage() {
                 value={name}
                 onChange={(e) => setName(e.target.value)}
                 placeholder="e.g. Champions Premier League 2026"
-                className="w-full px-4 py-2.5 rounded-xl bg-arena-surface border border-arena-cardBorder text-white text-sm focus:outline-none focus:border-arena-cyan"
+                className="w-full px-4 py-2.5 rounded-full bg-arena-surface border border-arena-cardBorder text-ink text-sm focus:outline-none focus:border-arena-cyan"
               />
             </div>
 
@@ -153,7 +153,7 @@ export default function CreateRoomPage() {
                 value={description}
                 onChange={(e) => setDescription(e.target.value)}
                 placeholder="Brief guidelines or rules for participating managers..."
-                className="w-full px-4 py-2 rounded-xl bg-arena-surface border border-arena-cardBorder text-white text-xs focus:outline-none focus:border-arena-cyan"
+                className="w-full px-4 py-2 rounded-xl bg-arena-surface border border-arena-cardBorder text-ink text-xs focus:outline-none focus:border-arena-cyan"
               />
             </div>
 
@@ -168,7 +168,7 @@ export default function CreateRoomPage() {
                   className={`p-3 rounded-xl border text-xs font-bold uppercase tracking-wider flex items-center justify-center gap-2 transition-all ${
                     visibility === 'PUBLIC'
                       ? 'bg-arena-cyan text-arena-dark border-arena-cyan shadow-cyan-glow'
-                      : 'bg-arena-surface text-arena-muted border-arena-cardBorder hover:text-white'
+                      : 'bg-arena-surface text-arena-muted border-arena-cardBorder hover:text-ink'
                   }`}
                 >
                   <Globe className="w-4 h-4" />
@@ -180,7 +180,7 @@ export default function CreateRoomPage() {
                   className={`p-3 rounded-xl border text-xs font-bold uppercase tracking-wider flex items-center justify-center gap-2 transition-all ${
                     visibility === 'PRIVATE'
                       ? 'bg-arena-cyan text-arena-dark border-arena-cyan shadow-cyan-glow'
-                      : 'bg-arena-surface text-arena-muted border-arena-cardBorder hover:text-white'
+                      : 'bg-arena-surface text-arena-muted border-arena-cardBorder hover:text-ink'
                   }`}
                 >
                   <Lock className="w-4 h-4" />
@@ -200,7 +200,7 @@ export default function CreateRoomPage() {
                   className={`p-3 rounded-xl border text-xs font-bold uppercase tracking-wider flex items-center justify-center gap-2 transition-all ${
                     maxMembersPerTeam === 1
                       ? 'bg-arena-green text-arena-dark border-arena-green shadow-green-glow'
-                      : 'bg-arena-surface text-arena-muted border-arena-cardBorder hover:text-white'
+                      : 'bg-arena-surface text-arena-muted border-arena-cardBorder hover:text-ink'
                   }`}
                 >
                   <Shield className="w-4 h-4" />
@@ -212,7 +212,7 @@ export default function CreateRoomPage() {
                   className={`p-3 rounded-xl border text-xs font-bold uppercase tracking-wider flex items-center justify-center gap-2 transition-all ${
                     maxMembersPerTeam > 1
                       ? 'bg-arena-green text-arena-dark border-arena-green shadow-green-glow'
-                      : 'bg-arena-surface text-arena-muted border-arena-cardBorder hover:text-white'
+                      : 'bg-arena-surface text-arena-muted border-arena-cardBorder hover:text-ink'
                   }`}
                 >
                   <Users className="w-4 h-4" />
@@ -226,7 +226,7 @@ export default function CreateRoomPage() {
         {/* Section: Auction Economy Mode Selection */}
         <div className="bg-arena-card border border-arena-cardBorder rounded-2xl p-6 sm:p-8 space-y-4 shadow-card-depth">
           <div className="border-b border-arena-cardBorder/60 pb-3">
-            <h2 className="text-lg font-black text-white uppercase font-display flex items-center gap-2">
+            <h2 className="text-lg font-black text-ink uppercase font-display flex items-center gap-2">
               <Zap className="w-5 h-5 text-arena-cyan" />
               <span>Auction Economy Mode</span>
             </h2>
@@ -241,7 +241,7 @@ export default function CreateRoomPage() {
               onClick={() => setAuctionMode('RUSH')}
               className={`cursor-pointer rounded-2xl p-5 border-2 transition-all relative overflow-hidden flex flex-col justify-between ${
                 auctionMode === 'RUSH'
-                  ? 'bg-gradient-to-br from-arena-surface via-arena-card to-arena-dark border-arena-cyan shadow-cyan-glow'
+                  ? 'bg-arena-surface border-arena-cyan shadow-cyan-glow'
                   : 'bg-arena-surface/60 border-arena-cardBorder hover:border-arena-cyan/50 opacity-80 hover:opacity-100'
               }`}
             >
@@ -252,7 +252,7 @@ export default function CreateRoomPage() {
                       ⚡
                     </div>
                     <div>
-                      <h3 className="text-base font-black font-display uppercase tracking-wide text-white">
+                      <h3 className="text-base font-black uppercase tracking-wide text-ink">
                         Rush Auction
                       </h3>
                       <span className="text-[10px] font-mono text-arena-cyan font-bold uppercase">
@@ -281,7 +281,7 @@ export default function CreateRoomPage() {
               onClick={() => setAuctionMode('FINANCIAL_STRATEGY')}
               className={`cursor-pointer rounded-2xl p-5 border-2 transition-all relative overflow-hidden flex flex-col justify-between ${
                 auctionMode === 'FINANCIAL_STRATEGY'
-                  ? 'bg-gradient-to-br from-arena-surface via-arena-card to-arena-dark border-arena-gold shadow-gold-glow'
+                  ? 'bg-arena-surface border-arena-gold shadow-gold-glow'
                   : 'bg-arena-surface/60 border-arena-cardBorder hover:border-arena-gold/50 opacity-80 hover:opacity-100'
               }`}
             >
@@ -292,7 +292,7 @@ export default function CreateRoomPage() {
                       🛡️
                     </div>
                     <div>
-                      <h3 className="text-base font-black font-display uppercase tracking-wide text-white">
+                      <h3 className="text-base font-black uppercase tracking-wide text-ink">
                         Financial Strategy
                       </h3>
                       <span className="text-[10px] font-mono text-arena-gold font-bold uppercase">
@@ -320,7 +320,7 @@ export default function CreateRoomPage() {
 
         {/* Section 2: Financial & Team Roster Structure */}
         <div className="bg-arena-card border border-arena-cardBorder rounded-2xl p-6 sm:p-8 space-y-6 shadow-card-depth">
-          <h2 className="text-lg font-black text-white uppercase font-display flex items-center gap-2 border-b border-arena-cardBorder/60 pb-3">
+          <h2 className="text-lg font-black text-ink uppercase font-display flex items-center gap-2 border-b border-arena-cardBorder/60 pb-3">
             <Coins className="w-5 h-5 text-arena-gold" />
             <span>2. Team Purse & Roster Composition</span>
           </h2>
@@ -336,7 +336,7 @@ export default function CreateRoomPage() {
                 max={20}
                 value={maxTeams}
                 onChange={(e) => setMaxTeams(Number(e.target.value))}
-                className="w-full px-3 py-2 rounded-xl bg-arena-surface border border-arena-cardBorder text-white text-xs font-bold focus:outline-none focus:border-arena-cyan"
+                className="w-full px-3 py-2 rounded-full bg-arena-surface border border-arena-cardBorder text-ink text-xs font-bold focus:outline-none focus:border-arena-cyan"
               />
               <span className="text-[10px] text-arena-muted mt-1 block">2 to 20 teams</span>
             </div>
@@ -351,7 +351,7 @@ export default function CreateRoomPage() {
                 max={10}
                 value={maxMembersPerTeam}
                 onChange={(e) => setMaxMembersPerTeam(Number(e.target.value))}
-                className="w-full px-3 py-2 rounded-xl bg-arena-surface border border-arena-cardBorder text-white text-xs font-bold focus:outline-none focus:border-arena-cyan"
+                className="w-full px-3 py-2 rounded-full bg-arena-surface border border-arena-cardBorder text-ink text-xs font-bold focus:outline-none focus:border-arena-cyan"
               />
               <span className="text-[10px] text-arena-muted mt-1 block">1 for solo, 2+ for joint</span>
             </div>
@@ -367,7 +367,7 @@ export default function CreateRoomPage() {
                 max={500}
                 value={initialPurse}
                 onChange={(e) => setInitialPurse(Number(e.target.value))}
-                className="w-full px-3 py-2 rounded-xl bg-arena-surface border border-arena-cardBorder text-white text-xs font-bold focus:outline-none focus:border-arena-cyan"
+                className="w-full px-3 py-2 rounded-full bg-arena-surface border border-arena-cardBorder text-ink text-xs font-bold focus:outline-none focus:border-arena-cyan"
               />
               <span className="text-[10px] text-arena-muted mt-1 block">Default $100.0M</span>
             </div>
@@ -382,7 +382,7 @@ export default function CreateRoomPage() {
                 max={25}
                 value={squadSize}
                 onChange={(e) => setSquadSize(Number(e.target.value))}
-                className="w-full px-3 py-2 rounded-xl bg-arena-surface border border-arena-cardBorder text-white text-xs font-bold focus:outline-none focus:border-arena-cyan"
+                className="w-full px-3 py-2 rounded-full bg-arena-surface border border-arena-cardBorder text-ink text-xs font-bold focus:outline-none focus:border-arena-cyan"
               />
               <span className="text-[10px] text-arena-muted mt-1 block">Standard 15 players</span>
             </div>
@@ -391,7 +391,7 @@ export default function CreateRoomPage() {
 
         {/* Section 3: Auction Engine & Bidding Rules */}
         <div className="bg-arena-card border border-arena-cardBorder rounded-2xl p-6 sm:p-8 space-y-6 shadow-card-depth">
-          <h2 className="text-lg font-black text-white uppercase font-display flex items-center gap-2 border-b border-arena-cardBorder/60 pb-3">
+          <h2 className="text-lg font-black text-ink uppercase font-display flex items-center gap-2 border-b border-arena-cardBorder/60 pb-3">
             <Clock className="w-5 h-5 text-arena-rose" />
             <span>3. Auction Rounds & Real-Time Bidding</span>
           </h2>
@@ -407,7 +407,7 @@ export default function CreateRoomPage() {
                 max={15}
                 value={playersPerRound}
                 onChange={(e) => setPlayersPerRound(Number(e.target.value))}
-                className="w-full px-3 py-2 rounded-xl bg-arena-surface border border-arena-cardBorder text-white text-xs font-bold focus:outline-none focus:border-arena-cyan"
+                className="w-full px-3 py-2 rounded-full bg-arena-surface border border-arena-cardBorder text-ink text-xs font-bold focus:outline-none focus:border-arena-cyan"
               />
               <span className="text-[10px] text-arena-cyan font-semibold mt-1 block">Default: 7 players</span>
             </div>
@@ -422,7 +422,7 @@ export default function CreateRoomPage() {
                 max={120}
                 value={baseCountdownSeconds}
                 onChange={(e) => setBaseCountdownSeconds(Number(e.target.value))}
-                className="w-full px-3 py-2 rounded-xl bg-arena-surface border border-arena-cardBorder text-white text-xs font-bold focus:outline-none focus:border-arena-cyan"
+                className="w-full px-3 py-2 rounded-full bg-arena-surface border border-arena-cardBorder text-ink text-xs font-bold focus:outline-none focus:border-arena-cyan"
               />
               <span className="text-[10px] text-arena-muted mt-1 block">Default 30 seconds</span>
             </div>
@@ -438,7 +438,7 @@ export default function CreateRoomPage() {
                 max={10}
                 value={bidIncrement}
                 onChange={(e) => setBidIncrement(Number(e.target.value))}
-                className="w-full px-3 py-2 rounded-xl bg-arena-surface border border-arena-cardBorder text-white text-xs font-bold focus:outline-none focus:border-arena-cyan"
+                className="w-full px-3 py-2 rounded-full bg-arena-surface border border-arena-cardBorder text-ink text-xs font-bold focus:outline-none focus:border-arena-cyan"
               />
               <span className="text-[10px] text-arena-muted mt-1 block">Min $0.5M</span>
             </div>
@@ -453,7 +453,7 @@ export default function CreateRoomPage() {
                 max={20}
                 value={antiSnipingSeconds}
                 onChange={(e) => setAntiSnipingSeconds(Number(e.target.value))}
-                className="w-full px-3 py-2 rounded-xl bg-arena-surface border border-arena-cardBorder text-white text-xs font-bold focus:outline-none focus:border-arena-cyan"
+                className="w-full px-3 py-2 rounded-full bg-arena-surface border border-arena-cardBorder text-ink text-xs font-bold focus:outline-none focus:border-arena-cyan"
               />
               <span className="text-[10px] text-arena-muted mt-1 block">Adds +10s if bid in last 5s</span>
             </div>
@@ -462,7 +462,7 @@ export default function CreateRoomPage() {
 
         {/* Section 4: Trading & Tournament Formats */}
         <div className="bg-arena-card border border-arena-cardBorder rounded-2xl p-6 sm:p-8 space-y-6 shadow-card-depth">
-          <h2 className="text-lg font-black text-white uppercase font-display flex items-center gap-2 border-b border-arena-cardBorder/60 pb-3">
+          <h2 className="text-lg font-black text-ink uppercase font-display flex items-center gap-2 border-b border-arena-cardBorder/60 pb-3">
             <Repeat className="w-5 h-5 text-arena-purple" />
             <span>4. Trading Phase & Tournament Simulation</span>
           </h2>
@@ -478,7 +478,7 @@ export default function CreateRoomPage() {
                 max={120}
                 value={tradingDurationMinutes}
                 onChange={(e) => setTradingDurationMinutes(Number(e.target.value))}
-                className="w-full px-4 py-2.5 rounded-xl bg-arena-surface border border-arena-cardBorder text-white text-xs font-bold focus:outline-none focus:border-arena-cyan"
+                className="w-full px-4 py-2.5 rounded-full bg-arena-surface border border-arena-cardBorder text-ink text-xs font-bold focus:outline-none focus:border-arena-cyan"
               />
               <span className="text-[10px] text-arena-muted mt-1 block">
                 Duration teams have to negotiate mutual player swaps
@@ -492,7 +492,7 @@ export default function CreateRoomPage() {
               <select
                 value={tournamentFormat}
                 onChange={(e) => setTournamentFormat(e.target.value)}
-                className="w-full px-4 py-2.5 rounded-xl bg-arena-surface border border-arena-cardBorder text-white text-xs font-bold focus:outline-none focus:border-arena-cyan"
+                className="w-full px-4 py-2.5 rounded-full bg-arena-surface border border-arena-cardBorder text-ink text-xs font-bold focus:outline-none focus:border-arena-cyan"
               >
                 <option value="LEAGUE_PLAYOFF">League Followed by Semifinals & Final</option>
                 <option value="LEAGUE">Single Round-Robin League Only</option>
@@ -506,14 +506,14 @@ export default function CreateRoomPage() {
         <div className="flex items-center justify-end gap-4 pt-4">
           <Link
             href="/dashboard"
-            className="px-6 py-3 rounded-xl bg-arena-surface border border-arena-cardBorder hover:border-arena-muted text-white text-xs font-bold uppercase tracking-wider transition-colors"
+            className="px-6 py-3 rounded-full bg-arena-surface border border-arena-cardBorder hover:border-arena-muted text-ink text-xs font-bold uppercase tracking-wider transition-colors"
           >
             Cancel
           </Link>
           <button
             type="submit"
             disabled={loading || !name.trim()}
-            className="px-8 py-3 rounded-xl bg-gradient-to-r from-arena-cyan to-arena-green text-arena-dark font-black text-xs uppercase tracking-wider hover:opacity-95 transition-all shadow-cyan-glow flex items-center gap-2 disabled:opacity-50"
+            className="px-8 py-3 rounded-full bg-arena-cyan text-arena-dark font-black text-xs uppercase tracking-wider hover:opacity-95 transition-all shadow-cyan-glow flex items-center gap-2 disabled:opacity-50"
           >
             {loading ? <Loader2 className="w-4 h-4 animate-spin" /> : <Trophy className="w-4 h-4" />}
             <span>Initialize Arena</span>

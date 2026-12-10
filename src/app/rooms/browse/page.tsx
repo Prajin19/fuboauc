@@ -58,7 +58,7 @@ export default function BrowseRoomsPage() {
         <div>
           <div className="flex items-center gap-2 mb-1">
             <Compass className="w-6 h-6 text-arena-cyan" />
-            <h1 className="text-2xl sm:text-3xl font-black text-white font-display uppercase tracking-wide">
+            <h1 className="text-2xl sm:text-3xl font-black text-ink font-display uppercase tracking-wide">
               PUBLIC AUCTION DIRECTORY
             </h1>
           </div>
@@ -70,14 +70,14 @@ export default function BrowseRoomsPage() {
         <div className="flex items-center gap-3">
           <Link
             href="/rooms/join"
-            className="px-4 py-2.5 rounded-xl bg-arena-surface border border-arena-cardBorder hover:border-arena-cyan text-white text-xs font-bold uppercase tracking-wider flex items-center gap-2 transition-colors"
+            className="px-4 py-2.5 rounded-full bg-arena-surface border border-arena-cardBorder hover:border-arena-cyan text-ink text-xs font-bold uppercase tracking-wider flex items-center gap-2 transition-colors"
           >
             <Lock className="w-3.5 h-3.5 text-arena-muted" />
             <span>Join Private Room</span>
           </Link>
           <Link
             href="/rooms/create"
-            className="px-4 py-2.5 rounded-xl bg-arena-cyan text-arena-dark font-black text-xs uppercase tracking-wider hover:bg-white transition-all shadow-cyan-glow flex items-center gap-2"
+            className="px-4 py-2.5 rounded-full bg-arena-cyan text-arena-dark font-black text-xs uppercase tracking-wider hover:opacity-80 transition-all shadow-cyan-glow flex items-center gap-2"
           >
             <PlusCircle className="w-4 h-4" />
             <span>Host An Arena</span>
@@ -95,7 +95,7 @@ export default function BrowseRoomsPage() {
             placeholder="Search arena name or description..."
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            className="w-full pl-10 pr-4 py-2 rounded-xl bg-arena-surface border border-arena-cardBorder text-white text-xs focus:outline-none focus:border-arena-cyan transition-colors"
+            className="w-full pl-10 pr-4 py-2 rounded-full bg-arena-surface border border-arena-cardBorder text-ink text-xs focus:outline-none focus:border-arena-cyan transition-colors"
           />
         </form>
 
@@ -106,7 +106,7 @@ export default function BrowseRoomsPage() {
             <select
               value={statusFilter}
               onChange={(e) => setStatusFilter(e.target.value)}
-              className="bg-arena-surface border border-arena-cardBorder rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-arena-cyan"
+              className="bg-arena-surface border border-arena-cardBorder rounded-full px-3 py-2 text-xs text-ink focus:outline-none focus:border-arena-cyan"
             >
               <option value="">All Statuses</option>
               <option value="WAITING">Open for Registration</option>
@@ -139,13 +139,13 @@ export default function BrowseRoomsPage() {
       ) : rooms.length === 0 ? (
         <div className="py-20 bg-arena-card border border-arena-cardBorder rounded-2xl text-center p-8">
           <Compass className="w-12 h-12 text-arena-muted mx-auto mb-3" />
-          <h3 className="text-base font-bold text-white font-display uppercase">No Arenas Found</h3>
+          <h3 className="text-base font-bold text-ink uppercase">No Arenas Found</h3>
           <p className="text-xs text-arena-muted mt-1 mb-6">
             No public rooms match your search criteria. Create one or try adjusting your filters.
           </p>
           <Link
             href="/rooms/create"
-            className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-arena-green text-arena-dark font-black text-xs uppercase"
+            className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-arena-green text-arena-dark font-black text-xs uppercase"
           >
             <PlusCircle className="w-4 h-4" />
             <span>Create New Room</span>
@@ -179,7 +179,7 @@ export default function BrowseRoomsPage() {
                   </span>
                 </div>
 
-                <h3 className="text-xl font-bold text-white font-display group-hover:text-arena-cyan transition-colors mb-1.5">
+                <h3 className="text-xl font-bold text-ink font-display group-hover:text-arena-cyan transition-colors mb-1.5">
                   {room.name}
                 </h3>
                 <p className="text-xs text-arena-muted line-clamp-2 mb-6">
@@ -191,14 +191,14 @@ export default function BrowseRoomsPage() {
                 <div className="grid grid-cols-2 gap-2 text-xs">
                   <div className="bg-arena-surface/60 rounded-lg p-2 text-center border border-arena-cardBorder/40">
                     <span className="text-[10px] text-arena-muted block uppercase">Teams</span>
-                    <span className="font-black text-white font-display text-sm">
+                    <span className="font-black text-ink text-sm">
                       {room.teamCount} / {room.maxTeams}
                     </span>
                   </div>
                   <div className="bg-arena-surface/60 rounded-lg p-2 text-center border border-arena-cardBorder/40">
                     <span className="text-[10px] text-arena-muted block uppercase">Open Slots</span>
                     <span
-                      className={`font-black font-display text-sm ${
+                      className={`font-black text-sm ${
                         room.availableSlots > 0 ? 'text-arena-green' : 'text-arena-rose'
                       }`}
                     >
@@ -208,13 +208,13 @@ export default function BrowseRoomsPage() {
                 </div>
 
                 <div className="flex items-center justify-between text-[11px] text-arena-muted">
-                  <span>Host: <strong className="text-white">{room.adminUsername}</strong></span>
+                  <span>Host: <strong className="text-ink">{room.adminUsername}</strong></span>
                   <span>{room.memberCount} Participants</span>
                 </div>
 
                 <Link
                   href={`/rooms/${room.code}`}
-                  className="w-full py-2.5 rounded-xl bg-arena-surface border border-arena-cardBorder hover:border-arena-cyan hover:bg-arena-hover text-white text-xs font-bold uppercase tracking-wider flex items-center justify-center gap-2 transition-all"
+                  className="w-full py-2.5 rounded-xl bg-arena-surface border border-arena-cardBorder hover:border-arena-cyan hover:bg-arena-hover text-ink text-xs font-bold uppercase tracking-wider flex items-center justify-center gap-2 transition-all"
                 >
                   <span>Enter Room Lobby</span>
                   <ArrowRight className="w-3.5 h-3.5 text-arena-cyan" />

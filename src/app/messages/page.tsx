@@ -415,13 +415,13 @@ function MessagesContent() {
   };
 
   return (
-    <div className="min-h-screen bg-arena-dark text-white flex flex-col">
+    <div className="min-h-screen bg-arena-dark text-ink flex flex-col">
       {/* Top Banner Navigation */}
       <div className="h-16 border-b border-arena-cardBorder/80 bg-arena-card/60 backdrop-blur-md px-4 sm:px-8 flex items-center justify-between shrink-0">
         <div className="flex items-center space-x-4">
           <Link
             href="/dashboard"
-            className="flex items-center space-x-2 text-xs sm:text-sm font-semibold text-arena-muted hover:text-white transition-colors"
+            className="flex items-center space-x-2 text-xs sm:text-sm font-semibold text-arena-muted hover:text-ink transition-colors"
           >
             <ArrowLeft className="w-4 h-4" />
             <span>Dashboard</span>
@@ -432,9 +432,9 @@ function MessagesContent() {
               <MessageSquare className="w-4 h-4" />
             </div>
             <div>
-              <h1 className="text-sm font-bold text-white flex items-center gap-2">
+              <h1 className="text-sm font-bold text-ink flex items-center gap-2">
                 <span>Tactical Hotline</span>
-                <span className="text-[10px] font-mono uppercase px-1.5 py-0.5 rounded bg-arena-cyan/15 text-arena-cyan border border-arena-cyan/30">
+                <span className="text-[10px] font-mono uppercase px-1.5 py-0.5 rounded-full bg-arena-cyan/15 text-arena-cyan border border-arena-cyan/30">
                   1-on-1 Direct Messages
                 </span>
               </h1>
@@ -448,7 +448,7 @@ function MessagesContent() {
         <div>
           <button
             onClick={() => setShowSearchModal(true)}
-            className="px-3.5 py-1.5 rounded-lg bg-arena-cyan hover:bg-arena-cyan/90 text-arena-dark font-bold text-xs flex items-center gap-1.5 transition-all shadow-cyan-glow"
+            className="px-3.5 py-1.5 rounded-full bg-arena-cyan hover:bg-arena-cyan/90 text-arena-dark font-bold text-xs flex items-center gap-1.5 transition-all shadow-cyan-glow"
           >
             <PlusCircle className="w-4 h-4" />
             <span>New Chat</span>
@@ -481,7 +481,7 @@ function MessagesContent() {
             {!loadingConversations && conversations.length === 0 && (
               <div className="p-6 text-center text-arena-muted space-y-2">
                 <MessageSquare className="w-8 h-8 mx-auto text-arena-muted/40" />
-                <p className="text-xs font-semibold text-white">No active chats</p>
+                <p className="text-xs font-semibold text-ink">No active chats</p>
                 <p className="text-[11px] text-arena-muted">
                   Click &quot;New Chat&quot; to reach out to any manager in the Arena.
                 </p>
@@ -506,7 +506,7 @@ function MessagesContent() {
                   }`}
                 >
                   <div className="relative shrink-0">
-                    <div className="w-10 h-10 rounded-xl bg-gradient-to-tr from-arena-cardBorder to-arena-card flex items-center justify-center font-bold text-xs text-arena-cyan border border-arena-cardBorder uppercase">
+                    <div className="w-10 h-10 rounded-xl bg-arena-cardBorder flex items-center justify-center font-bold text-xs text-arena-cyan border border-arena-cardBorder uppercase">
                       {conv.otherUser.username.slice(0, 2)}
                     </div>
                     <span
@@ -518,7 +518,7 @@ function MessagesContent() {
 
                   <div className="flex-1 min-w-0">
                     <div className="flex items-center justify-between mb-0.5">
-                      <span className="text-xs font-bold text-white truncate">
+                      <span className="text-xs font-bold text-ink truncate">
                         {conv.otherUser.username}
                       </span>
                       {conv.lastMessage && (
@@ -566,7 +566,7 @@ function MessagesContent() {
                     />
                   </div>
                   <div>
-                    <h2 className="text-sm font-bold text-white flex items-center gap-2">
+                    <h2 className="text-sm font-bold text-ink flex items-center gap-2">
                       {activeOtherUser.username}
                     </h2>
                     <p className="text-[11px] text-arena-muted flex items-center gap-1.5">
@@ -595,7 +595,7 @@ function MessagesContent() {
                     <div className="w-12 h-12 rounded-2xl bg-arena-card border border-arena-cardBorder flex items-center justify-center mb-3 text-arena-cyan">
                       <Sparkles className="w-6 h-6" />
                     </div>
-                    <h3 className="text-sm font-bold text-white">Direct Channel Established</h3>
+                    <h3 className="text-sm font-bold text-ink">Direct Channel Established</h3>
                     <p className="text-xs text-arena-muted mt-1 max-w-sm">
                       Send your initial trade inquiry or strategic proposal to {activeOtherUser.username}.
                     </p>
@@ -617,7 +617,7 @@ function MessagesContent() {
                       <div
                         className={`max-w-[80%] sm:max-w-[70%] px-4 py-2.5 rounded-2xl text-xs sm:text-sm leading-relaxed break-words shadow-sm ${
                           isMe
-                            ? 'bg-arena-cyan/20 text-white border border-arena-cyan/40 rounded-tr-none'
+                            ? 'bg-arena-cyan/20 text-ink border border-arena-cyan/40 rounded-tr-none'
                             : 'bg-arena-card border border-arena-cardBorder text-arena-text rounded-tl-none'
                         }`}
                       >
@@ -665,12 +665,12 @@ function MessagesContent() {
                       maxLength={1000}
                       rows={2}
                       disabled={sending}
-                      className="flex-1 bg-arena-card border border-arena-cardBorder rounded-xl px-4 py-2 text-xs sm:text-sm text-white placeholder-arena-muted resize-none focus:outline-none focus:border-arena-cyan transition-colors"
+                      className="flex-1 bg-arena-card border border-arena-cardBorder rounded-xl px-4 py-2 text-xs sm:text-sm text-ink placeholder-arena-muted resize-none focus:outline-none focus:border-arena-cyan transition-colors"
                     />
                     <button
                       type="submit"
                       disabled={!inputValue.trim() || sending}
-                      className="px-5 rounded-xl bg-arena-cyan hover:bg-arena-cyan/90 disabled:opacity-40 disabled:cursor-not-allowed text-arena-dark font-bold text-xs sm:text-sm flex items-center justify-center gap-2 transition-all shadow-cyan-glow shrink-0"
+                      className="px-5 rounded-full bg-arena-cyan hover:bg-arena-cyan/90 disabled:opacity-40 disabled:cursor-not-allowed text-arena-dark font-bold text-xs sm:text-sm flex items-center justify-center gap-2 transition-all shadow-cyan-glow shrink-0"
                     >
                       {sending ? <Loader2 className="w-4 h-4 animate-spin" /> : <Send className="w-4 h-4" />}
                       <span className="hidden sm:inline">Send</span>
@@ -689,14 +689,14 @@ function MessagesContent() {
                 <MessageSquare className="w-8 h-8" />
               </div>
               <div>
-                <h3 className="text-base font-bold text-white">No Conversation Selected</h3>
+                <h3 className="text-base font-bold text-ink">No Conversation Selected</h3>
                 <p className="text-xs text-arena-muted max-w-sm mt-1">
                   Select an existing conversation from the list or start a new direct channel to begin messaging.
                 </p>
               </div>
               <button
                 onClick={() => setShowSearchModal(true)}
-                className="px-4 py-2 rounded-xl bg-arena-cyan/15 hover:bg-arena-cyan/25 text-arena-cyan border border-arena-cyan/40 text-xs font-bold transition-all"
+                className="px-4 py-2 rounded-full bg-arena-cyan/15 hover:bg-arena-cyan/25 text-arena-cyan border border-arena-cyan/40 text-xs font-bold transition-all"
               >
                 Find Managers
               </button>
@@ -710,13 +710,13 @@ function MessagesContent() {
         <div className="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4">
           <div className="w-full max-w-md bg-arena-card border border-arena-cardBorder rounded-2xl p-5 shadow-2xl space-y-4 animate-in zoom-in-95 duration-150">
             <div className="flex items-center justify-between">
-              <h3 className="text-sm font-bold text-white flex items-center gap-2">
+              <h3 className="text-sm font-bold text-ink flex items-center gap-2">
                 <Search className="w-4 h-4 text-arena-cyan" />
                 Find a Manager
               </h3>
               <button
                 onClick={() => setShowSearchModal(false)}
-                className="text-arena-muted hover:text-white p-1 rounded-lg"
+                className="text-arena-muted hover:text-ink p-1 rounded-full"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -730,7 +730,7 @@ function MessagesContent() {
                 onChange={(e) => handleSearchUsers(e.target.value)}
                 placeholder="Search by username..."
                 autoFocus
-                className="w-full bg-arena-dark border border-arena-cardBorder rounded-xl pl-10 pr-4 py-2 text-xs sm:text-sm text-white placeholder-arena-muted focus:outline-none focus:border-arena-cyan"
+                className="w-full bg-arena-dark border border-arena-cardBorder rounded-full pl-10 pr-4 py-2 text-xs sm:text-sm text-ink placeholder-arena-muted focus:outline-none focus:border-arena-cyan"
               />
             </div>
 
@@ -759,7 +759,7 @@ function MessagesContent() {
                       {user.username.slice(0, 2)}
                     </div>
                     <div>
-                      <span className="text-xs font-bold text-white block">
+                      <span className="text-xs font-bold text-ink block">
                         {user.username}
                       </span>
                       {user.bio && (

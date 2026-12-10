@@ -4,6 +4,7 @@ import { prisma } from '@/lib/prisma';
 import { placeBid, ConcurrencyError, BiddingValidationError } from '@/modules/auction/bidding.service';
 import { getAuctionSnapshot } from '@/modules/auction/auction-state.service';
 import { getSocketServer } from '@/server/socket';
+import { onBidPlaced } from '@/server/socket/auction-votes';
 
 export async function POST(
   req: NextRequest,
@@ -61,10 +62,16 @@ export async function POST(
         extended: result.extended,
       });
 
-      const snapshot = await getAuctionSnapshot(room.id);
-      if (snapshot) {
-        io.to(`auction:${room.id}`).emit('auction:state', snapshot);
-      }
+      // The bidder's reply does not wait for the rest. The room gets the full state; then the
+      // bidder's and the outbid team's skip votes are withdrawn; if every other team skipped
+      // him, he is sold now.
+      void (async () => {
+        const snapshot = await getAuctionSnapshot(room.id);
+        if (snapshot) {
+          io.to(`auction:${room.id}`).emit('auction:state', snapshot);
+        }
+        await onBidPlaced(io, room.id, lotId, teamId, Number(amount));
+      })().catch((err) => console.error(`[Bid] Room update after a bid in room ${room.id} failed:`, err));
     }
 
     return NextResponse.json(result);

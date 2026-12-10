@@ -90,7 +90,7 @@ export default function PlayersCatalogPage() {
         <div>
           <div className="flex items-center gap-2 mb-1">
             <Trophy className="w-6 h-6 text-arena-gold" />
-            <h1 className="text-2xl sm:text-3xl font-black text-white font-display uppercase tracking-wide">
+            <h1 className="text-2xl sm:text-3xl font-black text-ink font-display uppercase tracking-wide">
               GLOBAL FOOTBALL PLAYER DATABASE
             </h1>
           </div>
@@ -103,7 +103,7 @@ export default function PlayersCatalogPage() {
           {currentUser?.role === 'ADMIN' && (
             <Link
               href="/players/import"
-              className="px-3.5 py-2 rounded-xl bg-arena-cyan/10 hover:bg-arena-cyan/20 border border-arena-cyan/30 text-arena-cyan text-xs font-bold uppercase tracking-wider flex items-center gap-1.5 transition"
+              className="px-3.5 py-2 rounded-full bg-arena-cyan/10 hover:bg-arena-cyan/20 border border-arena-cyan/30 text-arena-cyan text-xs font-bold uppercase tracking-wider flex items-center gap-1.5 transition"
             >
               <Upload className="w-3.5 h-3.5" />
               Import Players
@@ -112,7 +112,7 @@ export default function PlayersCatalogPage() {
 
           <div className="px-4 py-2 rounded-xl bg-arena-surface border border-arena-cardBorder text-xs text-arena-muted flex items-center gap-2">
             <span>Catalog Size:</span>
-            <strong className="text-arena-cyan font-bold font-display text-sm">
+            <strong className="text-arena-cyan font-bold text-sm">
               {total} Footballers
             </strong>
           </div>
@@ -130,7 +130,7 @@ export default function PlayersCatalogPage() {
               placeholder="Search player name, nationality, or club..."
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              className="w-full pl-10 pr-4 py-2.5 rounded-xl bg-arena-surface border border-arena-cardBorder text-white text-xs focus:outline-none focus:border-arena-cyan transition-colors"
+              className="w-full pl-10 pr-4 py-2.5 rounded-full bg-arena-surface border border-arena-cardBorder text-ink text-xs focus:outline-none focus:border-arena-cyan transition-colors"
             />
           </form>
 
@@ -138,7 +138,7 @@ export default function PlayersCatalogPage() {
           <select
             value={selectedGroup}
             onChange={(e) => setSelectedGroup(e.target.value)}
-            className="w-full md:w-56 bg-arena-surface border border-arena-cardBorder rounded-xl px-3 py-2.5 text-xs text-white focus:outline-none focus:border-arena-cyan"
+            className="w-full md:w-56 bg-arena-surface border border-arena-cardBorder rounded-full px-3 py-2.5 text-xs text-ink focus:outline-none focus:border-arena-cyan"
           >
             {positionGroups.map((pg) => (
               <option key={pg.id} value={pg.id}>
@@ -154,10 +154,10 @@ export default function PlayersCatalogPage() {
             <button
               key={cat.id}
               onClick={() => setSelectedCategory(cat.id)}
-              className={`px-3 py-1.5 rounded-lg text-xs font-bold uppercase tracking-wider whitespace-nowrap transition-all ${
+              className={`px-3 py-1.5 rounded-full text-xs font-bold uppercase tracking-wider whitespace-nowrap transition-all ${
                 selectedCategory === cat.id
                   ? 'bg-arena-cyan text-arena-dark shadow-cyan-glow'
-                  : 'bg-arena-surface text-arena-muted hover:text-white border border-arena-cardBorder/60'
+                  : 'bg-arena-surface text-arena-muted hover:text-ink border border-arena-cardBorder/60'
               }`}
             >
               {cat.label}
@@ -177,7 +177,7 @@ export default function PlayersCatalogPage() {
       ) : players.length === 0 ? (
         <div className="py-20 bg-arena-card border border-arena-cardBorder rounded-2xl text-center p-8">
           <Users className="w-12 h-12 text-arena-muted mx-auto mb-3" />
-          <h3 className="text-base font-bold text-white font-display uppercase">No Players Found</h3>
+          <h3 className="text-base font-bold text-ink uppercase">No Players Found</h3>
           <p className="text-xs text-arena-muted mt-1">
             Try adjusting your search criteria, category filters, or lowering the minimum rating.
           </p>
@@ -201,7 +201,7 @@ export default function PlayersCatalogPage() {
           <div className="bg-arena-card border border-arena-cardBorder rounded-2xl max-w-2xl w-full p-6 sm:p-8 shadow-card-depth space-y-6 relative max-h-[90vh] overflow-y-auto">
             <button
               onClick={() => setSelectedPlayer(null)}
-              className="absolute top-4 right-4 text-arena-muted hover:text-white text-lg p-2"
+              className="absolute top-4 right-4 text-arena-muted hover:text-ink text-lg p-2"
             >
               ✕
             </button>
@@ -219,7 +219,7 @@ export default function PlayersCatalogPage() {
                   </span>
                 </div>
 
-                <h2 className="text-2xl font-black text-white font-display uppercase tracking-wide">
+                <h2 className="text-2xl font-black text-ink font-display uppercase tracking-wide">
                   {selectedPlayer.name}
                 </h2>
 
@@ -236,7 +236,7 @@ export default function PlayersCatalogPage() {
                   </div>
                   <div className="border-l border-arena-cardBorder pl-4">
                     <span className="text-[10px] text-arena-muted uppercase block">Active Years</span>
-                    <span className="text-xs font-bold text-white">
+                    <span className="text-xs font-bold text-ink">
                       {selectedPlayer.activeYears || 'Present'}
                     </span>
                   </div>
@@ -257,7 +257,7 @@ export default function PlayersCatalogPage() {
                   ).map((c: string, idx: number) => (
                     <span
                       key={idx}
-                      className="px-3 py-1 rounded-lg bg-arena-surface border border-arena-cardBorder text-xs text-white"
+                      className="px-3 py-1 rounded-full bg-arena-surface border border-arena-cardBorder text-xs text-ink"
                     >
                       {c}
                     </span>

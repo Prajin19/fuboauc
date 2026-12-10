@@ -187,6 +187,8 @@ export interface PlaceBidInput {
   teamId: string;
   userId: string;
   amount: number;
+  /** Only checks that the bid would be accepted now: nothing is written and the lot is not locked. */
+  dryRun?: boolean;
 }
 
 export interface PlaceBidResult {

@@ -54,11 +54,11 @@ export default function PlayerDetailPage() {
     return (
       <div className="max-w-md mx-auto my-16 p-8 bg-arena-card border border-arena-cardBorder rounded-2xl text-center">
         <AlertCircle className="w-12 h-12 text-arena-rose mx-auto mb-3" />
-        <h2 className="text-xl font-bold text-white uppercase font-display">Player Not Found</h2>
+        <h2 className="text-xl font-bold text-ink uppercase font-display">Player Not Found</h2>
         <p className="text-xs text-arena-muted mt-2 mb-6">{error || 'Could not locate player profile'}</p>
         <Link
           href="/players"
-          className="px-5 py-2.5 rounded-xl bg-arena-cyan text-arena-dark font-bold text-xs uppercase"
+          className="px-5 py-2.5 rounded-full bg-arena-cyan text-arena-dark font-bold text-xs uppercase"
         >
           Return to Catalog
         </Link>
@@ -74,7 +74,7 @@ export default function PlayerDetailPage() {
       <div>
         <Link
           href="/players"
-          className="inline-flex items-center gap-2 text-xs font-semibold text-arena-muted hover:text-white transition-colors"
+          className="inline-flex items-center gap-2 text-xs font-semibold text-arena-muted hover:text-ink transition-colors"
         >
           <ArrowLeft className="w-4 h-4" />
           <span>Back to Player Catalog</span>
@@ -94,16 +94,16 @@ export default function PlayerDetailPage() {
               <span className="px-3 py-1 rounded-full text-xs font-bold uppercase bg-arena-cyan/10 border border-arena-cyan/30 text-arena-cyan">
                 {player.primaryPosition}
               </span>
-              <span className="px-3 py-1 rounded-full text-xs font-bold uppercase bg-arena-surface border border-arena-cardBorder text-white">
+              <span className="px-3 py-1 rounded-full text-xs font-bold uppercase bg-arena-surface border border-arena-cardBorder text-ink">
                 {player.nationality}
               </span>
               <span className="text-xs text-arena-muted">
-                Age: <strong className="text-white">{player.age}</strong> &bull; Status:{' '}
-                <strong className="text-white">{player.careerStatus || 'Active'}</strong>
+                Age: <strong className="text-ink">{player.age}</strong> &bull; Status:{' '}
+                <strong className="text-ink">{player.careerStatus || 'Active'}</strong>
               </span>
             </div>
 
-            <h1 className="text-3xl sm:text-4xl font-black text-white font-display uppercase tracking-wide">
+            <h1 className="text-3xl sm:text-4xl font-black text-ink font-display uppercase tracking-wide">
               {player.name}
             </h1>
             <p className="text-xs text-arena-muted mt-1">
@@ -116,7 +116,7 @@ export default function PlayerDetailPage() {
             <h3 className="text-xs uppercase font-bold text-arena-muted tracking-wider mb-1">
               Player Biography & Playing Style
             </h3>
-            <p className="text-sm text-slate-200 leading-relaxed">
+            <p className="text-sm text-arena-muted leading-relaxed">
               {player.bio || 'Professional football player catalog profile.'}
             </p>
           </div>
@@ -147,13 +147,13 @@ export default function PlayerDetailPage() {
               </div>
               <div className="bg-arena-surface p-3 rounded-xl border border-arena-cardBorder">
                 <span className="text-[10px] text-arena-muted uppercase block">Nationality</span>
-                <span className="text-lg font-black text-purple-400 font-display">
+                <span className="text-lg font-black text-arena-purple font-display">
                   {player.nationality}
                 </span>
               </div>
               <div className="bg-arena-surface p-3 rounded-xl border border-arena-cardBorder">
                 <span className="text-[10px] text-arena-muted uppercase block">Career Status</span>
-                <span className="text-lg font-black text-orange-400 font-display">
+                <span className="text-lg font-black text-arena-gold font-display">
                   {player.careerStatus || 'Active'}
                 </span>
               </div>
@@ -177,7 +177,7 @@ export default function PlayerDetailPage() {
                   (club: string, idx: number) => (
                     <span
                       key={idx}
-                      className="px-3 py-1 rounded-lg bg-arena-surface border border-arena-cardBorder text-xs text-white"
+                      className="px-3 py-1 rounded-full bg-arena-surface border border-arena-cardBorder text-xs text-ink"
                     >
                       {club}
                     </span>

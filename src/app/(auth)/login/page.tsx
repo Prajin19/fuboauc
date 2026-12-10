@@ -44,13 +44,13 @@ export default function LoginPage() {
   return (
     <div className="min-h-[80vh] flex items-center justify-center px-4 py-12">
       <div className="max-w-md w-full bg-arena-card border border-arena-cardBorder rounded-2xl p-8 shadow-card-depth relative">
-        <div className="w-12 h-12 rounded-xl bg-gradient-to-tr from-arena-cyan to-arena-green flex items-center justify-center p-[2px] mb-6 shadow-cyan-glow mx-auto">
+        <div className="w-12 h-12 rounded-xl bg-arena-cyan flex items-center justify-center p-[2px] mb-6 shadow-cyan-glow mx-auto">
           <div className="w-full h-full bg-arena-dark rounded-[10px] flex items-center justify-center">
             <Trophy className="w-6 h-6 text-arena-cyan" />
           </div>
         </div>
 
-        <h2 className="text-2xl font-black text-white text-center uppercase font-display tracking-wide">
+        <h2 className="text-2xl font-black text-ink text-center uppercase font-display tracking-wide">
           SIGN IN TO ARENA
         </h2>
         <p className="text-xs text-arena-muted text-center mt-1">
@@ -75,7 +75,7 @@ export default function LoginPage() {
               value={identifier}
               onChange={(e) => setIdentifier(e.target.value)}
               placeholder="e.g. manager7 or manager@arena.com"
-              className="w-full px-4 py-2.5 rounded-lg bg-arena-surface border border-arena-cardBorder text-white text-sm focus:outline-none focus:border-arena-cyan transition-colors"
+              className="w-full px-4 py-2.5 rounded-full bg-arena-surface border border-arena-cardBorder text-ink text-sm focus:outline-none focus:border-arena-cyan transition-colors"
             />
           </div>
 
@@ -89,14 +89,14 @@ export default function LoginPage() {
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               placeholder="••••••••"
-              className="w-full px-4 py-2.5 rounded-lg bg-arena-surface border border-arena-cardBorder text-white text-sm focus:outline-none focus:border-arena-cyan transition-colors"
+              className="w-full px-4 py-2.5 rounded-full bg-arena-surface border border-arena-cardBorder text-ink text-sm focus:outline-none focus:border-arena-cyan transition-colors"
             />
           </div>
 
           <button
             type="submit"
             disabled={loading}
-            className="w-full mt-2 py-3 px-4 rounded-xl bg-arena-cyan text-arena-dark font-black text-sm uppercase tracking-wider hover:bg-white transition-all shadow-cyan-glow flex items-center justify-center gap-2 disabled:opacity-50"
+            className="w-full mt-2 py-3 px-4 rounded-full bg-arena-cyan text-arena-dark font-black text-sm uppercase tracking-wider hover:opacity-80 transition-all shadow-cyan-glow flex items-center justify-center gap-2 disabled:opacity-50"
           >
             {loading ? <Loader2 className="w-4 h-4 animate-spin" /> : <span>Sign In</span>}
           </button>

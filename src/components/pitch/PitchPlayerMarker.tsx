@@ -40,12 +40,12 @@ export const PitchPlayerMarker: React.FC<PitchPlayerMarkerProps> = ({
 
   const categoryColor =
     slot.positionGroup === 'GOALKEEPER'
-      ? 'border-emerald-400 text-emerald-300'
+      ? 'border-arena-green text-arena-green'
       : slot.positionGroup === 'DEFENDER'
-      ? 'border-cyan-400 text-cyan-300'
+      ? 'border-ink text-ink'
       : slot.positionGroup === 'MIDFIELDER'
-      ? 'border-purple-400 text-purple-300'
-      : 'border-amber-400 text-amber-300';
+      ? 'border-arena-purple text-arena-purple'
+      : 'border-arena-gold text-arena-gold';
 
   return (
     <div
@@ -65,9 +65,9 @@ export const PitchPlayerMarker: React.FC<PitchPlayerMarkerProps> = ({
         <div className="flex flex-col items-center">
           {/* Main Tactical Card / Pin */}
           <div
-            className={`relative w-11 h-11 sm:w-14 sm:h-14 rounded-full border-2 bg-gradient-to-tr from-arena-dark via-arena-card to-arena-surface shadow-lg flex items-center justify-center transition-all duration-200 group-hover:scale-110 group-hover:shadow-[0_0_20px_rgba(6,182,212,0.6)] ${
+            className={`relative w-11 h-11 sm:w-14 sm:h-14 rounded-full border-2 bg-canvas flex items-center justify-center transition-all duration-200 group-hover:scale-110 ${
               isSelected
-                ? 'ring-4 ring-arena-cyan ring-offset-2 ring-offset-arena-dark scale-110'
+                ? 'ring-4 ring-white scale-110'
                 : ''
             } ${
               !isEligible
@@ -81,7 +81,7 @@ export const PitchPlayerMarker: React.FC<PitchPlayerMarkerProps> = ({
               name={player.name}
               className="w-full h-full object-cover object-top rounded-full"
             >
-              <span className="font-display font-black text-xs sm:text-sm text-white">
+              <span className="text-sm sm:text-base text-ink">
                 {player.name
                   .split(' ')
                   .map((n) => n[0])
@@ -91,12 +91,12 @@ export const PitchPlayerMarker: React.FC<PitchPlayerMarkerProps> = ({
             </PlayerPhoto>
 
             {/* Position Badge (Top Right) */}
-            <span className="absolute -top-1.5 -right-1.5 px-1 py-0.2 rounded bg-arena-dark text-[9px] font-mono font-bold text-arena-cyan border border-arena-cardBorder">
+            <span className="absolute -top-1.5 -right-1.5 px-1 py-0.2 rounded-full bg-canvas text-[9px] font-mono font-bold text-ink border border-hairline">
               {slot.assignedPosition}
             </span>
 
             {/* Role Badge (Bottom Left) */}
-            <span className="absolute -bottom-1 -left-1 px-1 py-0.2 rounded bg-arena-dark text-[9px] font-bold text-white border border-arena-cardBorder">
+            <span className="absolute -bottom-1 -left-1 px-1 py-0.2 rounded-full bg-canvas text-[9px] font-bold text-ink border border-hairline">
               {player.primaryPosition}
             </span>
 
@@ -127,7 +127,7 @@ export const PitchPlayerMarker: React.FC<PitchPlayerMarkerProps> = ({
           </div>
 
           {/* Player Name Pill */}
-          <div className="mt-1 px-2 py-0.5 rounded-full bg-arena-dark/90 backdrop-blur-sm border border-arena-cardBorder/80 text-[10px] sm:text-[11px] font-bold text-white max-w-[80px] sm:max-w-[100px] truncate text-center shadow">
+          <div className="mt-1 px-2 py-0.5 rounded-full bg-canvas text-[10px] sm:text-[11px] font-bold text-ink max-w-[80px] sm:max-w-[100px] truncate text-center">
             {player.name.split(' ').pop()}
           </div>
         </div>
@@ -135,14 +135,14 @@ export const PitchPlayerMarker: React.FC<PitchPlayerMarkerProps> = ({
         /* Empty Slot */
         <div className="flex flex-col items-center">
           <div
-            className={`w-10 h-10 sm:w-12 sm:h-12 rounded-full border-2 border-dashed border-white/40 bg-arena-dark/70 hover:border-arena-cyan hover:bg-arena-cyan/20 flex items-center justify-center text-white/60 hover:text-white transition-all duration-200 group-hover:scale-110 shadow-md ${
-              isSelected ? 'border-arena-cyan bg-arena-cyan/20 ring-2 ring-arena-cyan' : ''
+            className={`w-10 h-10 sm:w-12 sm:h-12 rounded-full border-2 border-dashed border-white/50 bg-black/20 hover:border-white hover:bg-black/40 flex items-center justify-center text-white/70 hover:text-white transition-all duration-200 group-hover:scale-110 ${
+              isSelected ? 'border-white bg-black/40 ring-2 ring-white' : ''
             }`}
           >
             <Plus className="w-4 h-4" />
           </div>
 
-          <div className="mt-1 px-1.5 py-0.5 rounded bg-arena-dark/80 text-[9px] font-mono font-bold text-white/80 border border-white/20">
+          <div className="mt-1 px-1.5 py-0.5 rounded-full bg-black/40 text-[9px] font-mono font-bold text-white">
             {slot.assignedPosition}
           </div>
         </div>

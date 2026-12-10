@@ -73,13 +73,13 @@ export default function ProfilePage() {
     <div className="max-w-2xl mx-auto px-4 py-12">
       <div className="bg-arena-card border border-arena-cardBorder rounded-2xl p-8 shadow-card-depth">
         <div className="flex items-center space-x-4 mb-8 pb-6 border-b border-arena-cardBorder">
-          <div className="w-16 h-16 rounded-2xl bg-gradient-to-tr from-arena-cyan to-arena-green p-[2px] shadow-cyan-glow">
+          <div className="w-16 h-16 rounded-2xl bg-arena-cyan p-[2px] shadow-cyan-glow">
             <div className="w-full h-full bg-arena-dark rounded-[14px] flex items-center justify-center text-xl font-black text-arena-cyan">
               {currentUser?.username?.substring(0, 2).toUpperCase()}
             </div>
           </div>
           <div>
-            <h1 className="text-2xl font-black text-white font-display uppercase">MANAGER PROFILE</h1>
+            <h1 className="text-2xl font-black text-ink font-display uppercase">MANAGER PROFILE</h1>
             <p className="text-xs text-arena-muted">Account Email: {currentUser?.email}</p>
           </div>
         </div>
@@ -111,7 +111,7 @@ export default function ProfilePage() {
               required
               value={username}
               onChange={(e) => setUsername(e.target.value)}
-              className="w-full px-4 py-2.5 rounded-lg bg-arena-surface border border-arena-cardBorder text-white text-sm focus:outline-none focus:border-arena-cyan"
+              className="w-full px-4 py-2.5 rounded-full bg-arena-surface border border-arena-cardBorder text-ink text-sm focus:outline-none focus:border-arena-cyan"
             />
           </div>
 
@@ -124,7 +124,7 @@ export default function ProfilePage() {
               value={avatarUrl}
               onChange={(e) => setAvatarUrl(e.target.value)}
               placeholder="https://..."
-              className="w-full px-4 py-2.5 rounded-lg bg-arena-surface border border-arena-cardBorder text-white text-sm focus:outline-none focus:border-arena-cyan"
+              className="w-full px-4 py-2.5 rounded-full bg-arena-surface border border-arena-cardBorder text-ink text-sm focus:outline-none focus:border-arena-cyan"
             />
           </div>
 
@@ -137,14 +137,14 @@ export default function ProfilePage() {
               value={bio}
               onChange={(e) => setBio(e.target.value)}
               placeholder="Describe your managerial philosophy..."
-              className="w-full px-4 py-2.5 rounded-lg bg-arena-surface border border-arena-cardBorder text-white text-sm focus:outline-none focus:border-arena-cyan"
+              className="w-full px-4 py-2.5 rounded-lg bg-arena-surface border border-arena-cardBorder text-ink text-sm focus:outline-none focus:border-arena-cyan"
             />
           </div>
 
           <button
             type="submit"
             disabled={saving}
-            className="w-full py-3 rounded-xl bg-arena-cyan text-arena-dark font-black text-xs uppercase tracking-wider hover:bg-white transition-all shadow-cyan-glow flex items-center justify-center gap-2 disabled:opacity-50"
+            className="w-full py-3 rounded-full bg-arena-cyan text-arena-dark font-black text-xs uppercase tracking-wider hover:opacity-80 transition-all shadow-cyan-glow flex items-center justify-center gap-2 disabled:opacity-50"
           >
             {saving ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
             <span>Save Profile</span>

@@ -7,7 +7,8 @@ import { prisma } from '../src/lib/prisma';
 import { initSocketServer, waitForDatabase } from '../src/server/socket';
 import { stopLotTimer } from '../src/server/socket/auction-timer';
 import { driveRoomPhase, phaseTimings, startAuctionNow, stopRoomPhaseTimer } from '../src/server/socket/phase-driver';
-import { refreshLobby } from '../src/server/socket/auction-votes';
+import { evaluateAuctionVotes, refreshLobby } from '../src/server/socket/auction-votes';
+import { placeBid } from '../src/modules/auction/bidding.service';
 import { leaveTeam } from '../src/modules/teams/service';
 import { PATCH as roomRoute } from '../src/app/api/rooms/[code]/route';
 import { POST as createTeamRoute } from '../src/app/api/rooms/[code]/teams/route';
@@ -27,7 +28,16 @@ import {
 import { acceptTradeOffer } from '../src/modules/trading/trade-execution.service';
 import { createCounterOffer } from '../src/modules/trading/trade-negotiation.service';
 import { TRADING_IS_AUTOMATIC } from '../src/modules/trading/trading-window.service';
-import { AUCTION_ENDS_ON_ITS_OWN, AUCTION_STARTS_ON_ITS_OWN, endAuction } from '../src/modules/auction/auction-state.service';
+import {
+  advanceAuction,
+  AUCTION_ENDS_ON_ITS_OWN,
+  AUCTION_STARTS_ON_ITS_OWN,
+  AuctionStateError,
+  endAuction,
+  finalizeCurrentLot,
+  pauseAuction,
+  resumeAuction,
+} from '../src/modules/auction/auction-state.service';
 import { FORMATIONS_MAP, isSlotCompatible } from '../src/modules/lineup/formation.service';
 import { TOURNAMENT_IS_AUTOMATIC } from '../src/modules/tournament/tournament-lifecycle.service';
 import { updateRoomStatus } from '../src/modules/rooms/service';
@@ -734,6 +744,284 @@ describe('auction votes (unanimous among connected teams)', () => {
     const lot2 = await prisma.auctionLot.findUniqueOrThrow({ where: { id: fresh.lotId } });
     expect(lot2.status).toBe(LotStatus.IN_AUCTION);
     stopLotTimer(arena.roomId);
+  }, 60_000);
+
+  /**
+   * A bid through the socket, as the auction page places it. Resolves on the state sent after
+   * it, by which time the server has queued the vote check the bid starts.
+   */
+  async function socketBid(client: ClientSocketType, roomId: string, lotId: string, teamId: string, amount: number) {
+    const placed = waitFor<any>(client, 'auction:bid-updated', (d) => d.lotId === lotId && d.winningTeamId === teamId);
+    const state = waitFor<any>(client, 'auction:state', (s) => s.currentLot?.currentWinningTeamId === teamId);
+    client.emit('auction:place-bid', { roomId, lotId, teamId, amount });
+    await placed;
+    await state;
+  }
+
+  it('every team but the highest bidder skips: the player is sold to it at once, at its bid', async () => {
+    const arena = await fx.setupArena();
+    const a = await connect(arena.bidderA.token);
+    await joinAuction(a, arena.roomId, 1);
+    const lot = await fx.currentLot(arena.roomId);
+    const purse = (await prisma.team.findUniqueOrThrow({ where: { id: arena.bidderA.teamId } })).purse;
+
+    // A bid alone sells nothing early: no other team is connected to skip him, so the timer decides.
+    await socketBid(a, arena.roomId, lot.id, arena.bidderA.teamId, lot.basePrice);
+    await evaluateAuctionVotes(io, arena.roomId); // runs after the check the bid started
+    expect((await prisma.auctionLot.findUniqueOrThrow({ where: { id: lot.id } })).status).toBe(LotStatus.IN_AUCTION);
+
+    // B joins and skips: every team but A -> sold to A now, at A's bid.
+    const b = await connect(arena.bidderB.token);
+    await joinAuction(b, arena.roomId, 2);
+    const sold = waitFor<any>(a, 'auction:player-sold', (d) => d.lotId === lot.id);
+    b.emit('auction:vote', { roomId: arena.roomId, kind: 'skip' });
+    expect(await sold).toMatchObject({ teamId: arena.bidderA.teamId, price: lot.basePrice });
+
+    const closed = await prisma.auctionLot.findUniqueOrThrow({ where: { id: lot.id } });
+    expect(closed).toMatchObject({ status: LotStatus.SOLD, soldToTeamId: arena.bidderA.teamId, soldPrice: lot.basePrice });
+    expect(closed.timerEndsAt!.getTime()).toBeGreaterThan(Date.now()); // its countdown had not run out
+    const team = await prisma.team.findUniqueOrThrow({ where: { id: arena.bidderA.teamId } });
+    expect(team.purse).toBeCloseTo(purse - lot.basePrice);
+    const event = await prisma.auctionEvent.findFirstOrThrow({
+      where: { roomId: arena.roomId, type: AuctionEventType.PLAYER_SOLD },
+    });
+    expect(event.details).toMatchObject({ lotId: lot.id, closedBy: 'SKIP_VOTES' });
+
+    // The next player follows after the usual pause, with no skip votes.
+    const next = await waitFor<any>(a, 'auction:votes', (v) => v.lotId && v.lotId !== lot.id);
+    expect(next.skip).toMatchObject({ yes: 0, needed: 2 });
+    stopLotTimer(arena.roomId);
+  }, 60_000);
+
+  it('every other team skipped him before anyone bid: the first bid wins him at once', async () => {
+    const arena = await fx.setupArena();
+    const a = await connect(arena.bidderA.token);
+    const b = await connect(arena.bidderB.token);
+    await joinAuction(a, arena.roomId, 1);
+    await joinAuction(b, arena.roomId, 2);
+    const lot = await fx.currentLot(arena.roomId);
+
+    // B skips (1 of 2): nobody has bid, so he stays on the block.
+    const skipped = waitFor<any>(a, 'auction:votes', (v) => v.skip.yes === 1);
+    b.emit('auction:vote', { roomId: arena.roomId, kind: 'skip' });
+    await skipped;
+    expect((await prisma.auctionLot.findUniqueOrThrow({ where: { id: lot.id } })).status).toBe(LotStatus.IN_AUCTION);
+
+    // A bids: every team but A has skipped -> sold to A now, at its bid.
+    const sold = waitFor<any>(a, 'auction:player-sold', (d) => d.lotId === lot.id);
+    const nextLot = waitFor<any>(a, 'auction:lot-changed');
+    await socketBid(a, arena.roomId, lot.id, arena.bidderA.teamId, lot.basePrice);
+    expect(await sold).toMatchObject({ teamId: arena.bidderA.teamId, price: lot.basePrice });
+    const event = await prisma.auctionEvent.findFirstOrThrow({
+      where: { roomId: arena.roomId, type: AuctionEventType.PLAYER_SOLD },
+    });
+    expect(event.details).toMatchObject({ lotId: lot.id, closedBy: 'SKIP_VOTES' });
+    await nextLot;
+    stopLotTimer(arena.roomId);
+  }, 60_000);
+
+  it("a team's bid withdraws its own skip vote; once every other team skips, the bid wins at once", async () => {
+    const arena = await fx.setupArena();
+    const a = await connect(arena.bidderA.token);
+    const b = await connect(arena.bidderB.token);
+    await joinAuction(a, arena.roomId, 1);
+    await joinAuction(b, arena.roomId, 2);
+    const lot = await fx.currentLot(arena.roomId);
+
+    // B votes to skip, then bids after all: its vote is withdrawn, and A has not skipped.
+    const skipped = waitFor<any>(a, 'auction:votes', (v) => v.skip.yes === 1);
+    b.emit('auction:vote', { roomId: arena.roomId, kind: 'skip' });
+    await skipped;
+    const withdrawn = waitFor<any>(a, 'auction:votes', (v) => v.skip.yes === 0);
+    await socketBid(b, arena.roomId, lot.id, arena.bidderB.teamId, lot.basePrice);
+    expect((await withdrawn).skip).toMatchObject({ yes: 0, needed: 2, teamIds: [] });
+    expect((await prisma.auctionLot.findUniqueOrThrow({ where: { id: lot.id } })).status).toBe(LotStatus.IN_AUCTION);
+
+    // A skips: every team but B -> sold to B now, at B's bid.
+    const sold = waitFor<any>(a, 'auction:player-sold', (d) => d.lotId === lot.id);
+    const nextLot = waitFor<any>(a, 'auction:lot-changed');
+    a.emit('auction:vote', { roomId: arena.roomId, kind: 'skip' });
+    expect(await sold).toMatchObject({ teamId: arena.bidderB.teamId, price: lot.basePrice });
+    expect(await prisma.auctionLot.findUniqueOrThrow({ where: { id: lot.id } })).toMatchObject({
+      status: LotStatus.SOLD,
+      soldToTeamId: arena.bidderB.teamId,
+    });
+    await nextLot;
+    stopLotTimer(arena.roomId);
+  }, 60_000);
+
+  it('the highest bidder pressing Skip too still gets him once every other team skips; outbid, its press is withdrawn', async () => {
+    const arena = await fx.setupArena();
+    const a = await connect(arena.bidderA.token);
+    const b = await connect(arena.bidderB.token);
+    await joinAuction(a, arena.roomId, 1);
+    await joinAuction(b, arena.roomId, 2);
+    const lot = await fx.currentLot(arena.roomId);
+    const purse = (await prisma.team.findUniqueOrThrow({ where: { id: arena.bidderB.teamId } })).purse;
+    // Read once the vote check in progress has finished (checks run one at a time per room).
+    const liveStatus = async () => {
+      await evaluateAuctionVotes(io, arena.roomId);
+      return (await prisma.auctionLot.findUniqueOrThrow({ where: { id: lot.id } })).status;
+    };
+
+    // A bids and presses Skip ("finish now"): B has not skipped, so he stays on the block.
+    await socketBid(a, arena.roomId, lot.id, arena.bidderA.teamId, lot.basePrice);
+    const aSkipped = waitFor<any>(a, 'auction:votes', (v) => v.skip.yes === 1);
+    a.emit('auction:vote', { roomId: arena.roomId, kind: 'skip' });
+    expect((await aSkipped).skip).toMatchObject({ yes: 1, needed: 2, teamIds: [arena.bidderA.teamId] });
+    expect(await liveStatus()).toBe(LotStatus.IN_AUCTION);
+
+    // B outbids A: A's press, made while it led, is withdrawn, so B does not win him at once.
+    const withdrawn = waitFor<any>(a, 'auction:votes', (v) => v.lotId === lot.id && v.skip.yes === 0);
+    const outbid = lot.basePrice + 2; // covers the largest Rush increment (lots over $15M)
+    await socketBid(b, arena.roomId, lot.id, arena.bidderB.teamId, outbid);
+    expect((await withdrawn).skip).toMatchObject({ yes: 0, needed: 2, teamIds: [] });
+    expect(await liveStatus()).toBe(LotStatus.IN_AUCTION);
+
+    // B presses Skip, then A does: every team skipped, and the bid wins (not unsold).
+    const bSkipped = waitFor<any>(a, 'auction:votes', (v) => v.skip.yes === 1);
+    b.emit('auction:vote', { roomId: arena.roomId, kind: 'skip' });
+    expect((await bSkipped).skip).toMatchObject({ teamIds: [arena.bidderB.teamId] });
+    expect(await liveStatus()).toBe(LotStatus.IN_AUCTION);
+    const sold = waitFor<any>(a, 'auction:player-sold', (d) => d.lotId === lot.id);
+    const nextLot = waitFor<any>(a, 'auction:lot-changed');
+    a.emit('auction:vote', { roomId: arena.roomId, kind: 'skip' });
+    expect(await sold).toMatchObject({ teamId: arena.bidderB.teamId, price: outbid });
+    expect(await prisma.auctionLot.findUniqueOrThrow({ where: { id: lot.id } })).toMatchObject({
+      status: LotStatus.SOLD,
+      soldToTeamId: arena.bidderB.teamId,
+      soldPrice: outbid,
+    });
+    expect((await prisma.team.findUniqueOrThrow({ where: { id: arena.bidderB.teamId } })).purse).toBeCloseTo(purse - outbid);
+    await nextLot;
+    stopLotTimer(arena.roomId);
+  }, 60_000);
+
+  it('the early sale goes only to the team still holding the highest bid, only while the player is live; a vote skip or an unsold close never discards a bid', async () => {
+    const arena = await fx.setupArena();
+    const { lot, price } = await fx.bidOpening(arena, 'A');
+    const sellTo = (teamId: string) =>
+      finalizeCurrentLot(arena.roomId, { source: 'SKIP_VOTES', closeIf: { lotId: lot.id, leader: teamId } });
+
+    // A unanimous skip vote that takes the lock after this bid closes nothing: the bid stands.
+    await expect(
+      advanceAuction(arena.roomId, { skipCurrentLot: true, expectedLotId: lot.id, unlessBid: true })
+    ).rejects.toBeInstanceOf(AuctionStateError);
+    expect(await prisma.auctionLot.findUniqueOrThrow({ where: { id: lot.id } })).toMatchObject({
+      status: LotStatus.IN_AUCTION,
+      currentWinningTeamId: arena.bidderA.teamId,
+    });
+
+    // B outbid A before the sale to A took the lock: nothing is sold.
+    const outbid = price + 2; // covers the largest Rush increment (lots over $15M)
+    await placeBid({ roomId: arena.roomId, lotId: lot.id, teamId: arena.bidderB.teamId, userId: arena.bidderB.userId, amount: outbid });
+    expect(await sellTo(arena.bidderA.teamId)).toBeNull();
+    // Nobody could afford him when checked, but a bid landed before the unsold close took the lock.
+    expect(
+      await finalizeCurrentLot(arena.roomId, { source: 'NOBODY_CAN_AFFORD', closeIf: { lotId: lot.id, leader: null } })
+    ).toBeNull();
+    // Paused: nothing is sold either.
+    await pauseAuction(arena.roomId, arena.adminId);
+    expect(await sellTo(arena.bidderB.teamId)).toBeNull();
+    expect((await prisma.auctionLot.findUniqueOrThrow({ where: { id: lot.id } })).status).toBe(LotStatus.IN_AUCTION);
+
+    await resumeAuction(arena.roomId, arena.adminId);
+    expect(await sellTo(arena.bidderB.teamId)).toMatchObject({
+      isSold: true,
+      winningTeamId: arena.bidderB.teamId,
+      winningPrice: outbid,
+    });
+    expect(await sellTo(arena.bidderB.teamId)).toBeNull(); // already sold: nothing more happens
+  }, 60_000);
+
+  it('no other team can place a higher bid: the player is sold to the bidder at once', async () => {
+    const arena = await fx.setupArena();
+    const a = await connect(arena.bidderA.token);
+    const b = await connect(arena.bidderB.token);
+    await joinAuction(a, arena.roomId, 1);
+    await joinAuction(b, arena.roomId, 2);
+    const lot = await fx.currentLot(arena.roomId);
+    const outbid = lot.basePrice + 2; // covers the largest Rush increment (lots over $15M)
+
+    // A opens and B could still outbid it, so the timer decides. Checking B's bid writes nothing.
+    await socketBid(a, arena.roomId, lot.id, arena.bidderA.teamId, lot.basePrice);
+    await evaluateAuctionVotes(io, arena.roomId); // runs after the check the bid started
+    const { userId } = arena.bidderB;
+    const check = { roomId: arena.roomId, lotId: lot.id, teamId: arena.bidderB.teamId, userId, amount: outbid };
+    expect(await placeBid({ ...check, dryRun: true })).toEqual({ success: true });
+    expect(await prisma.bid.count({ where: { lotId: lot.id } })).toBe(1);
+    expect(await prisma.auctionLot.findUniqueOrThrow({ where: { id: lot.id } })).toMatchObject({
+      status: LotStatus.IN_AUCTION,
+      currentWinningTeamId: arena.bidderA.teamId,
+      currentPrice: lot.basePrice,
+    });
+
+    // A can no longer pay for a higher bid: B's bid wins at once, with the countdown still running.
+    await prisma.team.update({ where: { id: arena.bidderA.teamId }, data: { purse: 1 } });
+    const purse = (await prisma.team.findUniqueOrThrow({ where: { id: arena.bidderB.teamId } })).purse;
+    const sold = waitFor<any>(a, 'auction:player-sold', (d) => d.lotId === lot.id);
+    const nextLot = waitFor<any>(a, 'auction:lot-changed');
+    await socketBid(b, arena.roomId, lot.id, arena.bidderB.teamId, outbid);
+    expect(await sold).toMatchObject({ teamId: arena.bidderB.teamId, price: outbid });
+    const closed = await prisma.auctionLot.findUniqueOrThrow({ where: { id: lot.id } });
+    expect(closed).toMatchObject({ status: LotStatus.SOLD, soldToTeamId: arena.bidderB.teamId, soldPrice: outbid });
+    expect(closed.timerEndsAt!.getTime()).toBeGreaterThan(Date.now()); // its countdown had not run out
+    expect((await prisma.team.findUniqueOrThrow({ where: { id: arena.bidderB.teamId } })).purse).toBeCloseTo(purse - outbid);
+    const event = await prisma.auctionEvent.findFirstOrThrow({
+      where: { roomId: arena.roomId, type: AuctionEventType.PLAYER_SOLD },
+    });
+    expect(event.details).toMatchObject({ lotId: lot.id, closedBy: 'NOBODY_CAN_OUTBID' });
+    await nextLot;
+    stopLotTimer(arena.roomId);
+  }, 60_000);
+
+  it('nobody can afford the player: he goes unsold at once, and so does the next one nobody can afford', async () => {
+    const arena = await fx.setupArena();
+    const lot1 = await fx.currentLot(arena.roomId);
+    const lot2 = await prisma.auctionLot.findFirstOrThrow({
+      where: { roundId: lot1.roundId, status: LotStatus.UPCOMING },
+      orderBy: { lotOrder: 'asc' },
+    });
+    // The next two players open at $500M, more than any team has ($100M); every later one at $1M.
+    await prisma.auctionLot.updateMany({ where: { id: { in: [lot1.id, lot2.id] } }, data: { basePrice: 500, currentPrice: 500 } });
+    await prisma.auctionLot.updateMany({
+      where: { roomId: arena.roomId, status: LotStatus.UPCOMING, id: { not: lot2.id } },
+      data: { basePrice: 1, currentPrice: 1 },
+    });
+
+    const a = await connect(arena.bidderA.token);
+    const unsold: string[] = [];
+    a.on('auction:player-unsold', (d: any) => unsold.push(d.lotId));
+    const lot3Live = waitFor<any>(a, 'auction:lot-changed', (d) => ![lot1.id, lot2.id].includes(d.lot?.id), 30_000);
+    // Joining checks the player on the block; the second one is checked when his countdown starts.
+    await joinAuction(a, arena.roomId, 1);
+    const lot3 = (await lot3Live).lot;
+    expect(unsold).toEqual([lot1.id, lot2.id]);
+
+    const events = await prisma.auctionEvent.findMany({
+      where: { roomId: arena.roomId, type: AuctionEventType.PLAYER_UNSOLD },
+      orderBy: { timestamp: 'asc' },
+    });
+    expect(events.map((e) => e.details)).toMatchObject([
+      { lotId: lot1.id, closedBy: 'NOBODY_CAN_AFFORD' },
+      { lotId: lot2.id, closedBy: 'NOBODY_CAN_AFFORD' },
+    ]);
+    for (const [lot, event] of [lot1, lot2].map((l, i) => [l, events[i]] as const)) {
+      const closed = await prisma.auctionLot.findUniqueOrThrow({ where: { id: lot.id } });
+      expect(closed.status).toBe(LotStatus.UNSOLD);
+      expect(closed.timerEndsAt!.getTime()).toBeGreaterThan(event.timestamp.getTime()); // before his countdown ran out
+    }
+    // A player teams can afford stays on the block, and nobody was charged.
+    await evaluateAuctionVotes(io, arena.roomId);
+    expect((await prisma.auctionLot.findUniqueOrThrow({ where: { id: lot3.id } })).status).toBe(LotStatus.IN_AUCTION);
+    const purses = await prisma.team.findMany({ where: { roomId: arena.roomId }, select: { purse: true } });
+    expect(purses.map((t) => t.purse)).toEqual([100, 100]);
+
+    // His countdown ran out (every bid is refused for that alone): the timer closes him, not this check.
+    stopLotTimer(arena.roomId);
+    await prisma.auctionLot.update({ where: { id: lot3.id }, data: { timerEndsAt: new Date(Date.now() - 2000) } });
+    await evaluateAuctionVotes(io, arena.roomId);
+    expect((await prisma.auctionLot.findUniqueOrThrow({ where: { id: lot3.id } })).status).toBe(LotStatus.IN_AUCTION);
   }, 60_000);
 
   it('stop: a team disconnecting lowers the bar; the auction ends and trading opens by itself', async () => {

@@ -15,8 +15,9 @@ import { getSocketServer } from './index';
 
 /**
  * Callbacks for what happens around the lot timer without importing those modules here
- * (they import this one): auction votes re-check on every new lot, and a completed auction
- * hands over to the automatic room phases. Wired up when the socket server starts.
+ * (they import this one): auction votes re-check whenever a lot's countdown starts (a new,
+ * resumed or restored lot), and a completed auction hands over to the automatic room phases.
+ * Wired up when the socket server starts.
  */
 export interface AuctionLifecycleHooks {
   onLotChanged?: (io: SocketIOServer, roomId: string) => unknown;
@@ -287,6 +288,9 @@ export function startLotTimer(io: SocketIOServer, roomId: string) {
   }, 1000);
 
   activeTimers.set(roomId, { interval, roomId });
+  // The lot is live (new, resumed or restored): its votes are checked, and with them whether any
+  // team can still bid on it (a player nobody can afford goes unsold at once).
+  void lifecycleHooks.onLotChanged?.(io, roomId);
 }
 
 export type LotExpiryOutcome = 'closed' | 'already-closed' | 'not-expired' | 'failed' | 'no-lot';
@@ -324,6 +328,16 @@ export async function handleLotExpiry(
     return 'not-expired';
   }
 
+  await announceLotClosed(io, roomId, finalizeResult);
+  return !finalizeResult ? 'no-lot' : finalizeResult.alreadyClosed ? 'already-closed' : 'closed';
+}
+
+/**
+ * Tells the room how a lot just closed (sold or unsold), then moves on to the next lot after
+ * the UI transition buffer. Used when the timer runs out, and when a player is closed early (skip
+ * votes, or no team could place the next bid).
+ */
+export async function announceLotClosed(io: SocketIOServer, roomId: string, finalizeResult: FinalizeLotResult | null) {
   // Only announce a sale/unsold outcome that THIS call produced (no duplicate events).
   if (finalizeResult && !finalizeResult.alreadyClosed) {
     if (finalizeResult.isSold) {
@@ -366,7 +380,6 @@ export async function handleLotExpiry(
         });
         // Start timer for next lot
         startLotTimer(io, roomId);
-        void lifecycleHooks.onLotChanged?.(io, roomId);
       } else if (advanceResult.type === 'NEXT_ROUND' || advanceResult.type === 'UNSOLD_ROUND') {
         io.to(`auction:${roomId}`).emit('auction:round-completed', {
           roomId,
@@ -380,7 +393,6 @@ export async function handleLotExpiry(
         });
         // Start timer for first lot of new round
         startLotTimer(io, roomId);
-        void lifecycleHooks.onLotChanged?.(io, roomId);
       } else if (advanceResult.type === 'AUCTION_COMPLETED') {
         io.to(`auction:${roomId}`).emit('auction:completed', {
           roomId,
@@ -405,8 +417,6 @@ export async function handleLotExpiry(
       console.error(`[AuctionTimer] Error advancing auction for room ${roomId}:`, advErr);
     }
   }, 3500);
-
-  return !finalizeResult ? 'no-lot' : finalizeResult.alreadyClosed ? 'already-closed' : 'closed';
 }
 
 /**
@@ -527,7 +537,6 @@ export async function recoverAndSyncAuction(
             lot: sanitizeLot(advanceResult.lot),
           });
           startLotTimer(io, roomId);
-          void lifecycleHooks.onLotChanged?.(io, roomId);
         } else if (advanceResult.type === 'NEXT_ROUND' || advanceResult.type === 'UNSOLD_ROUND') {
           io.to(`auction:${roomId}`).emit('auction:round-completed', {
             roomId,
@@ -540,7 +549,6 @@ export async function recoverAndSyncAuction(
             lot: sanitizeLot(advanceResult.lot),
           });
           startLotTimer(io, roomId);
-          void lifecycleHooks.onLotChanged?.(io, roomId);
         } else if (advanceResult.type === 'AUCTION_COMPLETED') {
           io.to(`auction:${roomId}`).emit('auction:completed', {
             roomId,

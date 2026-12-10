@@ -218,9 +218,9 @@ export default function RoomChatDrawer({
               <MessageSquare className="w-5 h-5" />
             </div>
             <div>
-              <h2 className="text-sm font-bold text-white tracking-wide flex items-center gap-2">
+              <h2 className="text-sm font-bold text-ink tracking-wide flex items-center gap-2">
                 Room Arena Chat
-                <span className="text-[10px] uppercase font-mono px-1.5 py-0.5 rounded bg-arena-cyan/20 text-arena-cyan border border-arena-cyan/40">
+                <span className="text-[10px] uppercase font-mono px-1.5 py-0.5 rounded-full bg-arena-cyan/20 text-arena-cyan border border-arena-cyan/40">
                   {roomCode}
                 </span>
               </h2>
@@ -232,7 +232,7 @@ export default function RoomChatDrawer({
           </div>
           <button
             onClick={onClose}
-            className="p-1.5 rounded-lg text-arena-muted hover:text-white hover:bg-arena-cardBorder/60 transition-colors"
+            className="p-1.5 rounded-full text-arena-muted hover:text-ink hover:bg-arena-cardBorder/60 transition-colors"
           >
             <X className="w-5 h-5" />
           </button>
@@ -248,7 +248,7 @@ export default function RoomChatDrawer({
           )}
 
           {!loading && error && (
-            <div className="p-3 rounded-xl bg-red-950/30 border border-red-500/30 text-red-400 text-xs flex items-center gap-2">
+            <div className="p-3 rounded-xl bg-arena-rose/10 border border-arena-rose/30 text-arena-rose text-xs flex items-center gap-2">
               <AlertCircle className="w-4 h-4 shrink-0" />
               <span>{error}</span>
             </div>
@@ -259,7 +259,7 @@ export default function RoomChatDrawer({
               <div className="w-12 h-12 rounded-2xl bg-arena-card border border-arena-cardBorder flex items-center justify-center mb-3 text-arena-cyan/60">
                 <Sparkles className="w-6 h-6" />
               </div>
-              <p className="text-sm font-semibold text-white">No messages yet</p>
+              <p className="text-sm font-semibold text-ink">No messages yet</p>
               <p className="text-xs text-arena-muted mt-1">
                 Be the first manager to kick off the banter for this room!
               </p>
@@ -279,7 +279,7 @@ export default function RoomChatDrawer({
                 className={`flex flex-col ${isMe ? 'items-end' : 'items-start'} group`}
               >
                 <div className="flex items-center gap-1.5 mb-1 px-1">
-                  <span className="text-[11px] font-semibold text-white/80">
+                  <span className="text-[11px] font-semibold text-ink/80">
                     {isMe ? 'You' : msg.user?.username ?? 'Unknown User'}
                   </span>
                   <span className="text-[10px] text-arena-muted">{timeStr}</span>
@@ -287,7 +287,7 @@ export default function RoomChatDrawer({
                 <div
                   className={`max-w-[85%] px-3.5 py-2.5 rounded-2xl text-xs sm:text-sm leading-relaxed break-words shadow-sm ${
                     isMe
-                      ? 'bg-arena-cyan/15 text-white border border-arena-cyan/40 rounded-tr-none'
+                      ? 'bg-arena-cyan/15 text-ink border border-arena-cyan/40 rounded-tr-none'
                       : 'bg-arena-card text-arena-text border border-arena-cardBorder rounded-tl-none'
                   }`}
                 >
@@ -323,7 +323,7 @@ export default function RoomChatDrawer({
                 maxLength={1000}
                 rows={2}
                 disabled={sending}
-                className="w-full bg-arena-card border border-arena-cardBorder rounded-xl px-3.5 py-2 text-xs sm:text-sm text-white placeholder-arena-muted resize-none focus:outline-none focus:border-arena-cyan transition-colors"
+                className="w-full bg-arena-card border border-arena-cardBorder rounded-xl px-3.5 py-2 text-xs sm:text-sm text-ink placeholder-arena-muted resize-none focus:outline-none focus:border-arena-cyan transition-colors"
               />
             </div>
             <div className="flex items-center justify-between text-[11px] text-arena-muted px-1">
@@ -331,7 +331,7 @@ export default function RoomChatDrawer({
               <button
                 type="submit"
                 disabled={!inputValue.trim() || sending}
-                className="px-3.5 py-1.5 rounded-lg bg-arena-cyan hover:bg-arena-cyan/90 disabled:opacity-40 disabled:cursor-not-allowed text-arena-dark font-bold text-xs flex items-center gap-1.5 transition-all shadow-cyan-glow"
+                className="px-3.5 py-1.5 rounded-full bg-arena-cyan hover:bg-arena-cyan/90 disabled:opacity-40 disabled:cursor-not-allowed text-arena-dark font-bold text-xs flex items-center gap-1.5 transition-all shadow-cyan-glow"
               >
                 {sending ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Send className="w-3.5 h-3.5" />}
                 <span>Send</span>

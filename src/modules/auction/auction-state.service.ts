@@ -756,6 +756,9 @@ export type LotCloseSource =
   | 'ADMIN_END'
   | 'STRAY_LOT_CLEANUP'
   | 'ADMIN_SKIP'
+  | 'SKIP_VOTES'
+  | 'NOBODY_CAN_OUTBID'
+  | 'NOBODY_CAN_AFFORD'
   | 'DIRECT';
 
 export interface CloseLotOptions {
@@ -1096,10 +1099,14 @@ export type FinalizeLotResult = {
  * - requireExpired: false (default) closes immediately (explicit service calls).
  * - requireExpired: true is used by the timer and recovery: if a bid extended the
  *   deadline, nothing changes and `notExpired` is returned.
+ * - closeIf: closes the player now (skip votes, or no other team could place the next bid):
+ *   sold to `leader`, the team holding the highest bid, or unsold when `leader` is null (nobody
+ *   has bid). Nothing changes (null) unless that lot is still live and its highest bid is still
+ *   `leader`'s (still nobody's).
  */
 export async function finalizeCurrentLot(
   roomId: string,
-  options: { requireExpired?: boolean; source?: LotCloseSource } = {}
+  options: { requireExpired?: boolean; source?: LotCloseSource; closeIf?: { lotId: string; leader: string | null } } = {}
 ): Promise<FinalizeLotResult | null> {
   return await prisma.$transaction(async (tx) => {
     // Same lock order as advanceAuction / endAuction: Room -> Lot -> Team -> Auction
@@ -1111,6 +1118,14 @@ export async function finalizeCurrentLot(
     const auction = await tx.auction.findUnique({ where: { roomId } });
     if (!auction || !auction.currentLotId) {
       return null;
+    }
+    if (options.closeIf) {
+      const { lotId, leader } = options.closeIf;
+      if (auction.currentLotId !== lotId || auction.status !== AuctionStatus.LOT_ACTIVE || auction.isPaused) return null;
+      // The lock placeBid takes: a bid lands either before this check or after the close (refused).
+      await tx.$queryRaw`SELECT "id" FROM "AuctionLot" WHERE "id" = ${lotId} FOR UPDATE`;
+      const lot = await tx.auctionLot.findUnique({ where: { id: lotId }, select: { status: true, currentWinningTeamId: true } });
+      if (lot?.status !== LotStatus.IN_AUCTION || lot.currentWinningTeamId !== leader) return null;
     }
 
     const outcome = await closeLotInTransaction(tx, roomId, auction.currentLotId, {
@@ -1175,6 +1190,11 @@ export interface AdvanceOptions {
    * moved on to the next player meanwhile, and nobody voted to skip that one.
    */
   expectedLotId?: string;
+  /**
+   * Skip votes: close the player unsold only while nobody has bid on him. A bid that landed
+   * meanwhile is never thrown away: nothing changes, and the votes sell him to the bidder.
+   */
+  unlessBid?: boolean;
 }
 
 /**
@@ -1323,6 +1343,15 @@ export async function advanceAuction(roomId: string, options: AdvanceOptions = {
 
         if (activeLot && activeLot.roundId === currentRound.id && activeLot.status === LotStatus.IN_AUCTION) {
           if (options.skipCurrentLot) {
+            if (options.unlessBid) {
+              // The lock placeBid takes: a bid lands either before this check or after the close (refused).
+              await tx.$queryRaw`SELECT "id" FROM "AuctionLot" WHERE "id" = ${activeLot.id} FOR UPDATE`;
+              const bidOn = await tx.auctionLot.findUnique({
+                where: { id: activeLot.id },
+                select: { currentWinningTeamId: true },
+              });
+              if (bidOn?.currentWinningTeamId) throw new AuctionStateError('A team has bid on this player.');
+            }
             // Admin skip: end bidding now and mark the player UNSOLD (no sale, even with
             // bids), through the single locked closing routine. Then continue below to
             // present the next lot.
@@ -1859,6 +1888,9 @@ export async function advanceAuction(roomId: string, options: AdvanceOptions = {
   }
 }
 
+/** The player fields a snapshot shows for a squad or sale (not bios, career data or ratings). */
+const SNAPSHOT_PLAYER_FIELDS = { id: true, name: true, primaryPosition: true, nationality: true, basePrice: true } as const;
+
 /**
  * Returns a comprehensive, serialized real-time auction snapshot for clients.
  */
@@ -1871,12 +1903,12 @@ export async function getAuctionSnapshot(roomId: string, currentUserId?: string)
         include: {
           captain: true,
           squad: {
-            include: { player: true },
+            include: { player: { select: SNAPSHOT_PLAYER_FIELDS } },
           },
           purchases: {
             where: { roomId },
             orderBy: { purchasedAt: 'desc' },
-            include: { player: true },
+            include: { player: { select: SNAPSHOT_PLAYER_FIELDS } },
           },
         },
       },
@@ -2064,10 +2096,17 @@ export async function getAuctionSnapshot(roomId: string, currentUserId?: string)
     take: 10,
   });
 
+  const eventPlayerIds = recentEvents.flatMap((ev) => (ev.playerId ? [ev.playerId] : []));
+  const eventPlayers = new Map(
+    (await prisma.player.findMany({ where: { id: { in: eventPlayerIds } }, select: SNAPSHOT_PLAYER_FIELDS })).map(
+      (p) => [p.id, p]
+    )
+  );
+
   const recentSales: SaleItem[] = [];
   for (const ev of recentEvents) {
     if (ev.playerId) {
-      const p = await prisma.player.findUnique({ where: { id: ev.playerId } });
+      const p = eventPlayers.get(ev.playerId);
       let teamName: string | null = null;
       if (ev.teamId) {
         const tm = room.teams.find((t) => t.id === ev.teamId);

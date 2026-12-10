@@ -343,8 +343,9 @@ export async function placeBid(input: PlaceBidInput): Promise<PlaceBidResult> {
 
   // Execute in Prisma transaction with optimistic locking
   const result = await prisma.$transaction(async (tx) => {
-    // 0. Row lock on AuctionLot to serialize concurrent bid placement on this lot
-    await tx.$queryRaw`SELECT "id" FROM "AuctionLot" WHERE "id" = ${lotId} FOR UPDATE`;
+    // 0. Row lock on AuctionLot to serialize concurrent bid placement on this lot (a dry run
+    // writes nothing, so it holds up no real bid)
+    if (!input.dryRun) await tx.$queryRaw`SELECT "id" FROM "AuctionLot" WHERE "id" = ${lotId} FOR UPDATE`;
 
     // 1. Fetch Room and RoomSettings
     const room = await tx.room.findUnique({
@@ -571,6 +572,9 @@ export async function placeBid(input: PlaceBidInput): Promise<PlaceBidResult> {
       }
     }
 
+    // A dry run stops here: the bid would be accepted, and nothing is written.
+    if (input.dryRun) return { success: true };
+
     // 10. Anti-Sniping Check
     let extended = false;
     let newDeadline = lot.timerEndsAt || new Date(now.getTime() + settings.baseCountdownSeconds * 1000);
@@ -693,4 +697,47 @@ export async function placeBid(input: PlaceBidInput): Promise<PlaceBidResult> {
   });
 
   return result;
+}
+
+/**
+ * True when the live lot's highest bid is still `leader`'s (null: nobody has bid), its countdown
+ * is still running, and no other team in the room could place the next bid: with a bid nobody
+ * can outbid it, without one nobody can afford the opening bid. Each team is refused by the same
+ * checks as a real bid (purse, the money kept for the rest of its squad, squad size, positions).
+ * Nothing is written. The richest teams are tried first, and the first one that could bid ends
+ * the check.
+ */
+export async function nobodyElseCanBid(roomId: string, lotId: string, leader: string | null) {
+  const lot = await prisma.auctionLot.findUnique({
+    where: { id: lotId },
+    select: { status: true, basePrice: true, currentPrice: true, currentWinningTeamId: true, timerEndsAt: true },
+  });
+  // Closed, or a new bid leads now (it is checked again once placed).
+  if (lot?.status !== LotStatus.IN_AUCTION || lot.currentWinningTeamId !== leader) return false;
+  // His countdown ran out: every bid is refused for that alone, and the timer closes him.
+  if (lot.timerEndsAt && lot.timerEndsAt <= new Date()) return false;
+  const settings = await prisma.roomSettings.findUnique({
+    where: { roomId },
+    select: { auctionMode: true, bidIncrement: true },
+  });
+  if (!settings) return false;
+  // The lowest bid that would be accepted next, as placeBid works it out.
+  const increment = getDynamicBidIncrement(lot.currentPrice, settings.auctionMode, settings.bidIncrement);
+  const next = leader ? Number((lot.currentPrice + increment).toFixed(2)) : lot.basePrice;
+  const others = await prisma.team.findMany({
+    where: leader ? { roomId, id: { not: leader } } : { roomId },
+    select: { id: true, purse: true, members: { select: { userId: true }, take: 1 } },
+    orderBy: { purse: 'desc' },
+  });
+  for (const other of others) {
+    // No member to bid for it, or less money than the bid (placeBid refuses that too).
+    if (!other.members.length || other.purse < next) continue;
+    try {
+      await placeBid({ roomId, lotId, teamId: other.id, userId: other.members[0].userId, amount: next, dryRun: true });
+      return false; // this team could bid
+    } catch (err) {
+      if (!(err instanceof BiddingValidationError)) throw err;
+    }
+  }
+  return true;
 }

@@ -272,7 +272,7 @@ export default function LineupPitchBuilderPage() {
     return (
       <div className="min-h-screen bg-arena-dark flex flex-col items-center justify-center p-4">
         <div className="w-16 h-16 border-4 border-arena-cyan/30 border-t-arena-cyan rounded-full animate-spin mb-4" />
-        <h2 className="text-xl font-bold font-display uppercase tracking-widest text-white">
+        <h2 className="text-xl font-bold font-display uppercase tracking-widest text-ink">
           Initializing Pitch Builder
         </h2>
         <p className="text-xs text-arena-muted mt-2">Loading tactical coordinates and team roster...</p>
@@ -285,11 +285,11 @@ export default function LineupPitchBuilderPage() {
       <div className="min-h-screen bg-arena-dark flex items-center justify-center p-4">
         <div className="max-w-md w-full bg-arena-card border border-arena-cardBorder rounded-2xl p-8 text-center shadow-card-depth">
           <AlertTriangle className="w-12 h-12 text-arena-rose mx-auto mb-4" />
-          <h2 className="text-xl font-bold text-white uppercase font-display">Lineup Builder Unavailable</h2>
+          <h2 className="text-xl font-bold text-ink uppercase font-display">Lineup Builder Unavailable</h2>
           <p className="text-xs text-arena-muted my-4">{error || 'Could not locate team lineup.'}</p>
           <Link
             href={`/rooms/${code}`}
-            className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-arena-cyan text-arena-dark font-bold text-xs uppercase"
+            className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-arena-cyan text-arena-dark font-bold text-xs uppercase"
           >
             <ArrowLeft className="w-4 h-4" /> Return to Room Lobby
           </Link>
@@ -383,24 +383,24 @@ export default function LineupPitchBuilderPage() {
     .sort((a, b) => a.primaryPosition.localeCompare(b.primaryPosition) || a.name.localeCompare(b.name));
 
   return (
-    <div className="min-h-screen bg-[#060a12] text-white">
+    <div className="min-h-screen bg-canvas text-ink">
       {/* Top Header */}
       <header className="border-b border-arena-cardBorder/60 bg-arena-card/80 backdrop-blur-md sticky top-0 z-40 px-4 sm:px-8 py-3">
         <div className="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-4">
           <div className="flex items-center gap-3">
             <Link
               href={`/rooms/${code}/squad`}
-              className="p-2 rounded-lg bg-arena-surface hover:bg-arena-cardBorder text-arena-muted hover:text-white transition-all"
+              className="p-2 rounded-lg bg-arena-surface hover:bg-arena-cardBorder text-arena-muted hover:text-ink transition-all"
               title="Return to Squad Headquarters"
             >
               <ArrowLeft className="w-4 h-4" />
             </Link>
             <div>
               <div className="flex items-center gap-2">
-                <span className="text-xs font-mono font-bold text-arena-cyan bg-arena-dark px-2 py-0.5 rounded border border-arena-cyan/30">
+                <span className="text-xs font-mono font-bold text-arena-cyan bg-arena-dark px-2 py-0.5 rounded-full border border-arena-cyan/30">
                   #{code}
                 </span>
-                <h1 className="text-lg font-black font-display uppercase tracking-wider text-white">
+                <h1 className="text-lg font-black font-display uppercase tracking-wider text-ink">
                   {lineupData.teamName} • Tactical Pitch Builder
                 </h1>
               </div>
@@ -450,7 +450,7 @@ export default function LineupPitchBuilderPage() {
             <div className="flex items-center justify-between border-b border-arena-cardBorder pb-2">
               <div className="flex items-center gap-1.5">
                 <Users className="w-4 h-4 text-arena-cyan" />
-                <h2 className="text-xs font-bold font-display uppercase tracking-wider text-white">
+                <h2 className="text-xs font-bold uppercase tracking-wider text-ink">
                   Squad Roster ({allSquadPlayers.length})
                 </h2>
               </div>
@@ -468,7 +468,7 @@ export default function LineupPitchBuilderPage() {
                   </span>
                   <button
                     onClick={() => setSelectedSlot(null)}
-                    className="text-arena-muted hover:text-white"
+                    className="text-arena-muted hover:text-ink"
                   >
                     <X className="w-3.5 h-3.5" />
                   </button>
@@ -492,7 +492,7 @@ export default function LineupPitchBuilderPage() {
                   placeholder="Filter players..."
                   value={benchSearchTerm}
                   onChange={(e) => setBenchSearchTerm(e.target.value)}
-                  className="w-full pl-8 pr-3 py-1.5 bg-arena-dark border border-arena-cardBorder rounded-xl text-white text-xs focus:outline-none focus:border-arena-cyan"
+                  className="w-full pl-8 pr-3 py-1.5 bg-arena-dark border border-arena-cardBorder rounded-full text-ink text-xs focus:outline-none focus:border-arena-cyan"
                 />
               </div>
 
@@ -501,10 +501,10 @@ export default function LineupPitchBuilderPage() {
                   <button
                     key={grp}
                     onClick={() => setBenchFilterGroup(grp)}
-                    className={`py-1 px-2 rounded-lg font-bold uppercase whitespace-nowrap transition-all ${
+                    className={`py-1 px-2 rounded-full font-bold uppercase whitespace-nowrap transition-all ${
                       benchFilterGroup === grp
                         ? 'bg-arena-cyan text-arena-dark font-black'
-                        : 'bg-arena-surface text-arena-muted hover:text-white'
+                        : 'bg-arena-surface text-arena-muted hover:text-ink'
                     }`}
                   >
                     {grp === 'ALL' ? 'All' : grp.slice(0, 3)}
@@ -544,11 +544,11 @@ export default function LineupPitchBuilderPage() {
                   >
                     <div className="flex items-center gap-2">
                       <GripVertical className="w-3.5 h-3.5 text-arena-muted opacity-40 group-hover:opacity-100 flex-shrink-0" />
-                      <div className="w-8 h-7 rounded-lg bg-arena-dark flex items-center justify-center font-display font-black text-xs text-arena-cyan border border-arena-cardBorder">
+                      <div className="w-8 h-7 rounded-lg bg-arena-dark flex items-center justify-center font-black text-xs text-arena-cyan border border-arena-cardBorder">
                         {player.primaryPosition}
                       </div>
                       <div>
-                        <span className="text-xs font-bold text-white block leading-tight">
+                        <span className="text-xs font-bold text-ink block leading-tight">
                           {player.name}
                         </span>
                         <span className="text-[10px] text-arena-muted">
@@ -560,13 +560,13 @@ export default function LineupPitchBuilderPage() {
 
                     <div className="flex items-center gap-1.5">
                       {isAssigned ? (
-                        <span className="text-[9px] font-bold text-arena-green uppercase bg-arena-green/10 px-1.5 py-0.5 rounded border border-arena-green/30">
+                        <span className="text-[9px] font-bold text-arena-green uppercase bg-arena-green/10 px-1.5 py-0.5 rounded-full border border-arena-green/30">
                           Fielded
                         </span>
                       ) : selectedSlot ? (
                         <button
                           type="button"
-                          className="px-2 py-0.5 rounded bg-arena-cyan text-arena-dark font-black text-[10px] uppercase shadow-cyan-glow"
+                          className="px-2 py-0.5 rounded-full bg-arena-cyan text-arena-dark font-black text-[10px] uppercase shadow-cyan-glow"
                         >
                           Select
                         </button>

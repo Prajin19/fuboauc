@@ -37,11 +37,11 @@ export default function PlayerCard({
     switch (pos) {
       case 'GK':
         return {
-          border: 'border-emerald-500/60 hover:border-emerald-400',
-          badge: 'bg-emerald-500 text-arena-dark font-black',
-          gradient: 'from-emerald-500/15 via-teal-900/10 to-arena-dark',
+          border: 'border-arena-cardBorder hover:border-ink',
+          badge: 'bg-arena-green text-arena-dark font-black',
+          gradient: 'bg-arena-card',
           tag: 'GOALKEEPER',
-          textColor: 'text-emerald-400',
+          textColor: 'text-arena-green',
         };
       case 'CB':
       case 'LB':
@@ -49,11 +49,11 @@ export default function PlayerCard({
       case 'LWB':
       case 'RWB':
         return {
-          border: 'border-blue-500/60 hover:border-blue-400',
-          badge: 'bg-blue-600 text-white font-bold',
-          gradient: 'from-blue-600/15 via-blue-900/10 to-arena-dark',
+          border: 'border-arena-cardBorder hover:border-ink',
+          badge: 'bg-arena-gold text-white font-bold',
+          gradient: 'bg-arena-card',
           tag: 'DEFENDER',
-          textColor: 'text-blue-400',
+          textColor: 'text-arena-gold',
         };
       case 'CDM':
       case 'CM':
@@ -61,11 +61,11 @@ export default function PlayerCard({
       case 'LM':
       case 'RM':
         return {
-          border: 'border-purple-500/60 hover:border-purple-400',
-          badge: 'bg-purple-600 text-white font-bold',
-          gradient: 'from-purple-600/15 via-purple-900/10 to-arena-dark',
+          border: 'border-arena-cardBorder hover:border-ink',
+          badge: 'bg-arena-purple text-white font-bold',
+          gradient: 'bg-arena-card',
           tag: 'MIDFIELDER',
-          textColor: 'text-purple-400',
+          textColor: 'text-arena-purple',
         };
       case 'ST':
       case 'CF':
@@ -73,11 +73,11 @@ export default function PlayerCard({
       case 'RW':
       default:
         return {
-          border: 'border-amber-500/60 hover:border-amber-400',
-          badge: 'bg-amber-500 text-arena-dark font-black',
-          gradient: 'from-amber-500/15 via-orange-900/10 to-arena-dark',
+          border: 'border-arena-cardBorder hover:border-ink',
+          badge: 'bg-arena-gold text-arena-dark font-black',
+          gradient: 'bg-arena-card',
           tag: 'ATTACKER',
-          textColor: 'text-amber-400',
+          textColor: 'text-arena-gold',
         };
     }
   };
@@ -98,7 +98,7 @@ export default function PlayerCard({
   return (
     <div
       onClick={onClick}
-      className={`relative rounded-2xl border bg-gradient-to-b ${style.gradient} ${style.border} transition-all duration-300 flex flex-col justify-between overflow-hidden cursor-pointer select-none group ${
+      className={`relative rounded-2xl border ${style.gradient} ${style.border} transition-all duration-300 flex flex-col justify-between overflow-hidden cursor-pointer select-none group ${
         isSmall ? 'p-3 w-44' : isLarge ? 'p-6 w-80' : 'p-4 w-60'
       }`}
     >
@@ -134,7 +134,7 @@ export default function PlayerCard({
       {/* Center Image / Fallback Avatar */}
       <div className="my-3 flex items-center justify-center relative">
         <div
-          className={`rounded-2xl bg-arena-surface/80 border border-arena-cardBorder/60 flex items-center justify-center font-display font-black text-white shadow-inner group-hover:scale-105 transition-transform ${
+          className={`rounded-2xl bg-arena-surface/80 border border-arena-cardBorder/60 flex items-center justify-center font-display font-black text-ink shadow-inner group-hover:scale-105 transition-transform ${
             isSmall ? 'w-16 h-16 text-xl' : isLarge ? 'w-28 h-28 text-4xl' : 'w-20 h-20 text-2xl'
           }`}
         >
@@ -151,7 +151,7 @@ export default function PlayerCard({
       {/* Player Name */}
       <div className="text-center mb-2">
         <h4
-          className={`font-black text-white font-display uppercase tracking-wide truncate ${
+          className={`font-black text-ink font-display uppercase tracking-wide truncate ${
             isSmall ? 'text-sm' : isLarge ? 'text-lg' : 'text-base'
           }`}
         >
@@ -163,7 +163,7 @@ export default function PlayerCard({
           </span>
         ) : player.age ? (
           <span className="text-[10px] text-arena-muted block">
-            Age: <strong className="text-white">{player.age}</strong>
+            Age: <strong className="text-ink">{player.age}</strong>
           </span>
         ) : null}
       </div>
@@ -174,12 +174,12 @@ export default function PlayerCard({
           <div className="flex items-center justify-around text-xs">
             <div>
               <span className="text-[9px] uppercase text-arena-muted block">Role</span>
-              <span className="text-[11px] font-bold text-white">{style.tag}</span>
+              <span className="text-[11px] font-bold text-ink">{style.tag}</span>
             </div>
             {player.age && (
               <div className="border-l border-arena-cardBorder/60 pl-3">
                 <span className="text-[9px] uppercase text-arena-muted block">Age</span>
-                <span className="text-[11px] font-bold text-white">{player.age} yrs</span>
+                <span className="text-[11px] font-bold text-ink">{player.age} yrs</span>
               </div>
             )}
             <div className="border-l border-arena-cardBorder/60 pl-3">
@@ -199,7 +199,7 @@ export default function PlayerCard({
             <Coins className="w-3 h-3 text-arena-gold" />
             <span>Base Price</span>
           </span>
-          <span className="font-black text-arena-green font-display text-sm">
+          <span className="font-black text-arena-green text-sm">
             ${player.basePrice.toFixed(1)}M
           </span>
         </div>
