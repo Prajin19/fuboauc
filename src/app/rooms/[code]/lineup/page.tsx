@@ -1,39 +1,38 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
-import { useParams, useRouter } from 'next/navigation';
+import React, { useState, useEffect, useMemo } from 'react';
+import { useParams } from 'next/navigation';
 import Link from 'next/link';
-import {
-  Shield,
-  Users,
-  ArrowLeft,
-  Sparkles,
-  Save,
-  Send,
-  Lock,
-  CheckCircle2,
-  AlertTriangle,
-  RotateCcw,
-  Search,
-  Filter,
-  Layers,
-  ChevronRight,
-  GripVertical,
-  Plus,
-  X,
-} from 'lucide-react';
-import { Formation, FinalLineupDetails, PitchSlot, LineupSlotAssignment } from '@/modules/lineup/types';
+import { ArrowLeft, Close, Alert, Search, Lock } from '@/components/icons';
+import { Formation, FinalLineupDetails, LineupSlotAssignment, PitchSlot } from '@/modules/lineup/types';
 import { SquadPlayerItem } from '@/modules/squad/types';
 import { FootballPitch } from '@/components/pitch/FootballPitch';
 import { FormationSelector } from '@/components/pitch/FormationSelector';
 import { LineupValidationPanel } from '@/components/pitch/LineupValidationPanel';
-import { getFormationConfig, isSlotCompatible } from '@/modules/lineup/formation.service';
+import { PitchPlayerMarker, SlotHighlight } from '@/components/pitch/PitchPlayerMarker';
+import { BenchPlayerCard } from '@/components/pitch/BenchPlayerCard';
+import { usePointerDrag } from '@/components/pitch/usePointerDrag';
+import { initialsOf, shortNameOf } from '@/components/pitch/position-style';
+import PlayerPhoto from '@/components/player-card/PlayerPhoto';
+import { ScrollStrip } from '@/components/common/ScrollStrip';
+import { getFormationConfig, isSlotCompatible, slotLabel } from '@/modules/lineup/formation.service';
 import { useNotification, useConfirm } from '@/components/common/NotificationContext';
 import { PhaseBannerView, useRoomPhase } from '@/components/common/PhaseBanner';
 
+/** What is picked (tapped) or dragged: a bench player, or a place on the pitch. */
+type Pick = { from: 'bench'; playerId: string } | { from: 'slot'; slotId: string };
+
+const POSITION_ORDER = ['GK', 'CB', 'LB', 'RB', 'CDM', 'CM', 'CAM', 'LW', 'RW', 'ST'];
+const BENCH_FILTERS = [
+  { id: 'ALL', label: 'All' },
+  { id: 'GOALKEEPER', label: 'GK' },
+  { id: 'DEFENDER', label: 'DEF' },
+  { id: 'MIDFIELDER', label: 'MID' },
+  { id: 'ATTACKER', label: 'ATT' },
+];
+
 export default function LineupPitchBuilderPage() {
   const params = useParams();
-  const router = useRouter();
   const code = (params.code as string)?.toUpperCase();
 
   const [lineupData, setLineupData] = useState<FinalLineupDetails | null>(null);
@@ -42,15 +41,14 @@ export default function LineupPitchBuilderPage() {
   const lockOpen = phase?.phase === 'SQUAD_SUBMISSION';
   const [loading, setLoading] = useState<boolean>(true);
   const [error, setError] = useState<string | null>(null);
-  const [toastMessage, setToastMessage] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
   const [isSaving, setIsSaving] = useState<boolean>(false);
   const notify = useNotification();
   const confirm = useConfirm();
 
-  // Active Formation & Local Draft Assignments
+  // Active formation and the local draft
   const [currentFormation, setCurrentFormation] = useState<Formation>(Formation.F_433);
   const [assignments, setAssignments] = useState<LineupSlotAssignment[]>([]);
-  const [selectedSlot, setSelectedSlot] = useState<PitchSlot | null>(null);
+  const [picked, setPicked] = useState<Pick | null>(null);
   const [benchSearchTerm, setBenchSearchTerm] = useState<string>('');
   const [benchFilterGroup, setBenchFilterGroup] = useState<string>('ALL');
 
@@ -108,33 +106,135 @@ export default function LineupPitchBuilderPage() {
     };
   }, [code]);
 
-  // Handle changing formation
-  const handleSelectFormation = (newFormation: Formation) => {
-    setCurrentFormation(newFormation);
-    const newConfig = getFormationConfig(newFormation);
-    const newSlotIds = new Set(newConfig.slots.map((s) => s.slotId));
+  // Every squad player (starting eleven + bench), by id
+  const playerMap = useMemo(() => {
+    const map = new Map<string, SquadPlayerItem>();
+    if (!lineupData) return map;
+    for (const item of lineupData.startingXI) if (item.player) map.set(item.player.playerId, item.player);
+    for (const p of lineupData.bench) map.set(p.playerId, p);
+    return map;
+  }, [lineupData]);
 
-    // Keep valid slot assignments, discard non-existing slots
-    const preserved = assignments.filter((a) => newSlotIds.has(a.slotId));
-    setAssignments(preserved);
-    setSelectedSlot(null);
+  const canEdit = Boolean(lineupData?.canEdit);
+
+  // Put a bench player on a place; whoever stood there goes to the bench.
+  const placeOnSlot = (playerId: string, slotId: string) => {
+    setAssignments((prev) => [...prev.filter((a) => a.playerId !== playerId && a.slotId !== slotId), { slotId, playerId }]);
   };
 
-  // Assign player to slot
-  const handleAssignPlayerToSlot = (playerId: string, slotId: string) => {
+  // Move a pitch player to another place, swapping with whoever stands there.
+  const moveBetweenSlots = (fromSlotId: string, toSlotId: string) => {
+    if (fromSlotId === toSlotId) return;
     setAssignments((prev) => {
-      // Remove player from any slot they currently occupy
-      const filtered = prev.filter((a) => a.playerId !== playerId && a.slotId !== slotId);
-      return [...filtered, { slotId, playerId }];
+      const moving = prev.find((a) => a.slotId === fromSlotId);
+      if (!moving) return prev;
+      const other = prev.find((a) => a.slotId === toSlotId);
+      const rest = prev.filter((a) => a.slotId !== fromSlotId && a.slotId !== toSlotId);
+      return [
+        ...rest,
+        { slotId: toSlotId, playerId: moving.playerId },
+        ...(other ? [{ slotId: fromSlotId, playerId: other.playerId }] : []),
+      ];
     });
-    setSelectedSlot(null);
   };
 
-  // Remove player from slot
-  const handleRemovePlayerFromSlot = (slotId: string) => {
+  const sendToBench = (slotId: string) => {
     setAssignments((prev) => prev.filter((a) => a.slotId !== slotId));
-    if (selectedSlot?.slotId === slotId) {
-      setSelectedSlot(null);
+    setPicked(null);
+  };
+
+  // A drop from a drag: onto a place, or back onto the bench.
+  const { drag, dragProps, wasDrag } = usePointerDrag<Pick>((source, target) => {
+    if (!canEdit) return;
+    if (target === 'bench') {
+      if (source.from === 'slot') sendToBench(source.slotId);
+    } else if (target.startsWith('slot:')) {
+      const slotId = target.slice('slot:'.length);
+      if (source.from === 'bench') placeOnSlot(source.playerId, slotId);
+      else moveBetweenSlots(source.slotId, slotId);
+    }
+    setPicked(null);
+  });
+
+  // Escape drops whatever is picked.
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setPicked(null);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, []);
+
+  // Changing formation keeps players whose place exists in the new one, and moves the others
+  // to a free place they can play in the new shape when there is one (else to the bench).
+  // A new formation keeps everyone on the pitch: a player keeps a place with the same id, else takes
+  // the nearest free place they can play, else the nearest free outfield place (shown out of position).
+  const handleSelectFormation = (newFormation: Formation) => {
+    if (newFormation === currentFormation) return;
+    const oldSlots = new Map(getFormationConfig(currentFormation).slots.map((s) => [s.slotId, s]));
+    const newSlots = getFormationConfig(newFormation).slots;
+    const newSlotIds = new Set(newSlots.map((s) => s.slotId));
+    const next = assignments.filter((a) => newSlotIds.has(a.slotId));
+    const taken = new Set(next.map((a) => a.slotId));
+    const nearestFree = (from: PitchSlot | undefined, fits: (s: PitchSlot) => boolean) => {
+      let best: PitchSlot | undefined;
+      let bestDistance = Infinity;
+      for (const s of newSlots) {
+        if (taken.has(s.slotId) || !fits(s)) continue;
+        const d = from ? Math.hypot(s.pitchCoordinateX - from.pitchCoordinateX, s.pitchCoordinateY - from.pitchCoordinateY) : 0;
+        if (d < bestDistance) {
+          best = s;
+          bestDistance = d;
+        }
+      }
+      return best;
+    };
+    const seat = (a: LineupSlotAssignment, fits: (s: PitchSlot, player: SquadPlayerItem) => boolean) => {
+      const player = playerMap.get(a.playerId);
+      const free = player && nearestFree(oldSlots.get(a.slotId), (s) => fits(s, player));
+      if (!free) return false;
+      next.push({ slotId: free.slotId, playerId: a.playerId });
+      taken.add(free.slotId);
+      return true;
+    };
+    const moving = assignments.filter((a) => !newSlotIds.has(a.slotId));
+    const unseated = moving.filter((a) => !seat(a, (s, player) => isSlotCompatible(s, player)));
+    for (const a of unseated) seat(a, (s, player) => !s.isGoalkeeper && player.primaryPosition !== 'GK');
+    setCurrentFormation(newFormation);
+    setAssignments(next);
+    setPicked(null);
+  };
+
+  // Tap a bench player: place them on the picked place, or pick them.
+  const handleBenchTap = (playerId: string) => {
+    if (!canEdit || wasDrag()) return;
+    if (picked?.from === 'slot') {
+      placeOnSlot(playerId, picked.slotId);
+      setPicked(null);
+    } else if (picked?.from === 'bench' && picked.playerId === playerId) {
+      setPicked(null);
+    } else {
+      setPicked({ from: 'bench', playerId });
+    }
+  };
+
+  // Tap a place: put the picked bench player there, swap with the picked place, or pick it.
+  const handleSlotTap = (slotId: string) => {
+    if (!canEdit || wasDrag()) return;
+    if (picked?.from === 'bench') {
+      placeOnSlot(picked.playerId, slotId);
+      setPicked(null);
+    } else if (picked?.from === 'slot') {
+      if (picked.slotId === slotId) {
+        setPicked(null);
+      } else if (assignments.some((a) => a.slotId === picked.slotId)) {
+        moveBetweenSlots(picked.slotId, slotId);
+        setPicked(null);
+      } else {
+        setPicked({ from: 'slot', slotId });
+      }
+    } else {
+      setPicked({ from: 'slot', slotId });
     }
   };
 
@@ -161,36 +261,35 @@ export default function LineupPitchBuilderPage() {
       const label = (f: Formation) => getFormationConfig(f).code;
 
       const suggestion = await fetchSuggestion(currentFormation);
+      setPicked(null);
       if (suggestion.isComplete) {
         setAssignments(suggestion.assignments);
-        setToastMessage({ type: 'success', text: `Strongest starting eleven selected for ${label(currentFormation)}.` });
-        setTimeout(() => setToastMessage(null), 4000);
+        notify.success('Best eleven picked', `Your strongest ${label(currentFormation)} is on the pitch.`);
       } else if (suggestion.playableFormations.length > 0) {
         // The chosen formation cannot be filled: switch to the strongest one that can.
         const best = suggestion.playableFormations[0];
         const switched = await fetchSuggestion(best);
         setCurrentFormation(best);
         setAssignments(switched.assignments);
-        setSelectedSlot(null);
-        setToastMessage({
-          type: 'success',
-          text: `Your squad cannot fill a ${label(currentFormation)}, so ${label(best)} was selected: the strongest formation it can field.`,
-        });
-        setTimeout(() => setToastMessage(null), 7000);
+        notify.info(
+          'Formation changed',
+          `Your squad cannot fill a ${label(currentFormation)}, so ${label(best)} was picked: the strongest formation it can field.`
+        );
       } else {
         // No formation can be filled: place everyone who fits and say what is missing.
         setAssignments(suggestion.assignments);
         const slots = getFormationConfig(currentFormation).slots;
-        const missing = suggestion.unfilledSlots.map((id) => slots.find((s) => s.slotId === id)?.assignedPosition ?? id);
-        setToastMessage({
-          type: 'error',
-          text: `Your squad cannot field a legal eleven in any formation. ${label(currentFormation)} is still missing: ${missing.join(', ')}.`,
+        const missing = suggestion.unfilledSlots.map((id) => {
+          const slot = slots.find((s) => s.slotId === id);
+          return slot ? slotLabel(slot) : id;
         });
-        setTimeout(() => setToastMessage(null), 8000);
+        notify.error(
+          'No legal eleven',
+          `Your squad cannot field a legal eleven in any formation. ${label(currentFormation)} is still missing: ${missing.join(', ')}.`
+        );
       }
     } catch (err: any) {
-      setToastMessage({ type: 'error', text: err.message });
-      setTimeout(() => setToastMessage(null), 5000);
+      notify.error('Auto-pick failed', err.message);
     } finally {
       setIsSaving(false);
     }
@@ -214,13 +313,9 @@ export default function LineupPitchBuilderPage() {
       if (!res.ok || !data.success) throw new Error(data.error || 'Failed to save draft');
 
       setLineupData(data.lineup);
-      notify.success('Tactical Draft Saved', 'Tactical lineup draft saved successfully!');
-      setToastMessage({ type: 'success', text: 'Tactical lineup draft saved successfully!' });
-      setTimeout(() => setToastMessage(null), 3000);
+      notify.success('Draft saved', 'Your line-up draft is saved.');
     } catch (err: any) {
-      notify.error('Save Failed', err.message);
-      setToastMessage({ type: 'error', text: err.message });
-      setTimeout(() => setToastMessage(null), 5000);
+      notify.error('Save failed', err.message);
     } finally {
       setIsSaving(false);
     }
@@ -253,16 +348,10 @@ export default function LineupPitchBuilderPage() {
       if (!res.ok || !data.success) throw new Error(data.error || 'Locking the eleven failed');
 
       setLineupData(data.lineup);
-      notify.success('Eleven Locked', 'Your starting eleven is locked for the tournament.');
-      setToastMessage({
-        type: 'success',
-        text: 'Your starting eleven is locked for the tournament.',
-      });
-      setTimeout(() => setToastMessage(null), 4000);
+      setPicked(null);
+      notify.success('Eleven locked', 'Your starting eleven is locked for the tournament.');
     } catch (err: any) {
-      notify.error('Lock Failed', err.message);
-      setToastMessage({ type: 'error', text: err.message });
-      setTimeout(() => setToastMessage(null), 5000);
+      notify.error('Lock failed', err.message);
     } finally {
       setIsSaving(false);
     }
@@ -272,10 +361,7 @@ export default function LineupPitchBuilderPage() {
     return (
       <div className="min-h-screen bg-arena-dark flex flex-col items-center justify-center p-4">
         <div className="w-16 h-16 border-4 border-arena-cyan/30 border-t-arena-cyan rounded-full animate-spin mb-4" />
-        <h2 className="text-xl font-bold font-display uppercase tracking-widest text-ink">
-          Initializing Pitch Builder
-        </h2>
-        <p className="text-xs text-arena-muted mt-2">Loading tactical coordinates and team roster...</p>
+        <h2 className="text-xl font-bold font-display uppercase tracking-widest text-ink">Loading your squad</h2>
       </div>
     );
   }
@@ -284,7 +370,7 @@ export default function LineupPitchBuilderPage() {
     return (
       <div className="min-h-screen bg-arena-dark flex items-center justify-center p-4">
         <div className="max-w-md w-full bg-arena-card border border-arena-cardBorder rounded-2xl p-8 text-center shadow-card-depth">
-          <AlertTriangle className="w-12 h-12 text-arena-rose mx-auto mb-4" />
+          <Alert className="w-12 h-12 text-arena-rose mx-auto mb-4" />
           <h2 className="text-xl font-bold text-ink uppercase font-display">Lineup Builder Unavailable</h2>
           <p className="text-xs text-arena-muted my-4">{error || 'Could not locate team lineup.'}</p>
           <Link
@@ -298,142 +384,136 @@ export default function LineupPitchBuilderPage() {
     );
   }
 
-  // Combine all squad players from startingXI + bench
-  const allSquadPlayers: SquadPlayerItem[] = [
-    ...lineupData.startingXI.filter((s) => s.player !== null).map((s) => s.player!),
-    ...lineupData.bench,
-  ];
-
-  // Map of playerId -> player
-  const playerMap = new Map<string, SquadPlayerItem>();
-  for (const p of allSquadPlayers) {
-    playerMap.set(p.playerId, p);
-  }
-
-  // Active Formation Config & Slots
+  // The formation's places with their players
   const currentConfig = getFormationConfig(currentFormation);
   const assignedPlayerIds = new Set(assignments.map((a) => a.playerId));
-
-  // Synthesize current pitch slots
   const pitchSlots = currentConfig.slots.map((slot) => {
     const assignment = assignments.find((a) => a.slotId === slot.slotId);
     const player = assignment ? playerMap.get(assignment.playerId) || null : null;
-    let isEligible = true;
-    let eligibilityReason: string | undefined = undefined;
-
-    if (player) {
-      isEligible = isSlotCompatible(slot, player);
-      if (!isEligible) {
-        eligibilityReason = `Out of position: Requires ${slot.assignedPosition}, player is ${player.primaryPosition}`;
-      }
-    }
-
+    const isEligible = player ? isSlotCompatible(slot, player) : true;
     return {
       slot,
       player,
       isEligible,
-      eligibilityReason,
+      eligibilityReason: isEligible
+        ? undefined
+        : `Out of position: ${slotLabel(slot)} needs a ${slot.assignedPosition}, ${player!.name} plays ${player!.primaryPosition}${
+            player!.secondaryPosition ? `/${player!.secondaryPosition}` : ''
+          }`,
     };
   });
 
-  // Calculate live tactical formation stats
-  const activePlayers = pitchSlots.filter((ps) => ps.player !== null).map((ps) => ps.player!);
-  const gkPlayer = pitchSlots.find((ps) => ps.slot.isGoalkeeper)?.player;
-  const defPlayers = pitchSlots.filter((ps) => ps.slot.positionGroup === 'DEFENDER' && ps.player).map((ps) => ps.player!);
-  const midPlayers = pitchSlots.filter((ps) => ps.slot.positionGroup === 'MIDFIELDER' && ps.player).map((ps) => ps.player!);
-  const attPlayers = pitchSlots.filter((ps) => ps.slot.positionGroup === 'ATTACKER' && ps.player).map((ps) => ps.player!);
-
-  const currentStats = {
-    averageRating: activePlayers.length,
-    goalkeeperRating: gkPlayer ? 1 : 0,
-    defensiveRating: defPlayers.length,
-    midfieldRating: midPlayers.length,
-    attackingRating: attPlayers.length,
-  };
+  const hasGoalkeeper = pitchSlots.some((ps) => ps.slot.isGoalkeeper && ps.player);
+  const outOfPosition = pitchSlots.filter((ps) => ps.player && !ps.isEligible).length;
 
   // Validation errors check
   const validationErrors: string[] = [];
-  if (assignments.length !== 11) {
-    validationErrors.push(`11 players required (currently ${assignments.length} selected).`);
-  }
-  if (!gkPlayer) {
-    validationErrors.push('A goalkeeper is required.');
-  }
-  const ineligible = pitchSlots.filter((ps) => ps.player && !ps.isEligible);
-  if (ineligible.length > 0) {
-    validationErrors.push(`${ineligible.length} player(s) placed in incompatible positions.`);
-  }
-
+  if (assignments.length !== 11) validationErrors.push(`11 players required (currently ${assignments.length} selected).`);
+  if (!hasGoalkeeper) validationErrors.push('A goalkeeper is required.');
+  if (outOfPosition > 0) validationErrors.push(`${outOfPosition} player(s) placed in positions they cannot play.`);
   const isCurrentLineupValid = validationErrors.length === 0;
 
-  // Filtered bench list
-  const benchPlayers = allSquadPlayers
-    .filter((p) => {
-      const isAssigned = assignedPlayerIds.has(p.playerId);
-      const matchesSearch =
-        p.name.toLowerCase().includes(benchSearchTerm.toLowerCase()) ||
-        p.primaryPosition.toLowerCase().includes(benchSearchTerm.toLowerCase());
-      const matchesGroup =
-        benchFilterGroup === 'ALL' ||
-        p.positionGroup === benchFilterGroup ||
-        (benchFilterGroup === 'BENCH_ONLY' && !isAssigned);
+  // What is picked or dragged right now, and the player it means
+  const active: Pick | null = drag?.source ?? picked;
+  const activePlayer =
+    active?.from === 'bench'
+      ? playerMap.get(active.playerId) ?? null
+      : active?.from === 'slot'
+      ? pitchSlots.find((ps) => ps.slot.slotId === active.slotId)?.player ?? null
+      : null;
+  const pickedSlot = picked?.from === 'slot' ? pitchSlots.find((ps) => ps.slot.slotId === picked.slotId) ?? null : null;
 
-      return matchesSearch && matchesGroup;
-    })
-    .sort((a, b) => a.primaryPosition.localeCompare(b.primaryPosition) || a.name.localeCompare(b.name));
+  const slotHighlight = (slotId: string): SlotHighlight => {
+    if (picked?.from === 'slot' && picked.slotId === slotId && !drag) return 'picked';
+    if (!activePlayer) return 'none';
+    if (active?.from === 'slot' && active.slotId === slotId) return 'none';
+    const slot = currentConfig.slots.find((s) => s.slotId === slotId)!;
+    return isSlotCompatible(slot, activePlayer) ? 'suits' : 'unsuited';
+  };
+
+  // The bench: everyone not on the pitch. With a place picked, those who can play it come first.
+  const search = benchSearchTerm.trim().toLowerCase();
+  const positionRank = (p: SquadPlayerItem) => POSITION_ORDER.indexOf(p.primaryPosition);
+  const benchPlayers = Array.from(playerMap.values())
+    .filter((p) => !assignedPlayerIds.has(p.playerId))
+    .filter((p) => benchFilterGroup === 'ALL' || p.positionGroup === benchFilterGroup)
+    .filter(
+      (p) =>
+        !search ||
+        p.name.toLowerCase().includes(search) ||
+        p.primaryPosition.toLowerCase() === search ||
+        p.secondaryPosition?.toLowerCase() === search
+    )
+    .sort((a, b) => {
+      if (pickedSlot) {
+        const fit = Number(isSlotCompatible(pickedSlot.slot, b)) - Number(isSlotCompatible(pickedSlot.slot, a));
+        if (fit !== 0) return fit;
+      }
+      return positionRank(a) - positionRank(b) || a.name.localeCompare(b.name);
+    });
+  const benchTotal = playerMap.size - assignedPlayerIds.size;
+
+  const benchHighlight = (player: SquadPlayerItem) => {
+    if (picked?.from === 'bench' && picked.playerId === player.playerId && !drag) return 'picked' as const;
+    if (pickedSlot && !drag) return isSlotCompatible(pickedSlot.slot, player) ? ('suits' as const) : ('unsuited' as const);
+    return 'none' as const;
+  };
+
+  // The one-line hint over the pitch while something is picked
+  let hint: string | null = null;
+  if (drag) {
+    hint = drag.source.from === 'slot' ? 'Drop on a place to swap, or on the bench' : 'Drop on a place';
+  } else if (picked?.from === 'bench' && activePlayer) {
+    hint = `Tap a place for ${shortNameOf(activePlayer.name)}`;
+  } else if (pickedSlot?.player) {
+    hint = `Tap a place to move ${shortNameOf(pickedSlot.player.name)}, or a bench player to swap in`;
+  } else if (pickedSlot) {
+    hint = `Pick a bench player for ${slotLabel(pickedSlot.slot)}`;
+  }
+
+  const benchIsDropTarget = drag?.source.from === 'slot' && drag.over === 'bench';
+  const draggedPlayer = drag ? activePlayer : null;
+
+  const statusStyle =
+    lineupData.status === 'LOCKED'
+      ? 'bg-ink text-white'
+      : lineupData.status === 'SUBMITTED'
+      ? 'bg-arena-green text-white'
+      : 'bg-arena-surface text-ink';
 
   return (
     <div className="min-h-screen bg-canvas text-ink">
-      {/* Top Header */}
-      <header className="border-b border-arena-cardBorder/60 bg-arena-card/80 backdrop-blur-md sticky top-0 z-40 px-4 sm:px-8 py-3">
-        <div className="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-4">
-          <div className="flex items-center gap-3">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-6 space-y-4">
+        <header className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex items-center gap-3 min-w-0">
             <Link
               href={`/rooms/${code}/squad`}
-              className="p-2 rounded-lg bg-arena-surface hover:bg-arena-cardBorder text-arena-muted hover:text-ink transition-all"
+              className="p-2 rounded-full bg-arena-surface hover:bg-arena-cardBorder text-ink transition-colors"
               title="Return to Squad Headquarters"
+              aria-label="Return to Squad Headquarters"
             >
               <ArrowLeft className="w-4 h-4" />
             </Link>
-            <div>
-              <div className="flex items-center gap-2">
-                <span className="text-xs font-mono font-bold text-arena-cyan bg-arena-dark px-2 py-0.5 rounded-full border border-arena-cyan/30">
-                  #{code}
-                </span>
-                <h1 className="text-lg font-black font-display uppercase tracking-wider text-ink">
-                  {lineupData.teamName} • Tactical Pitch Builder
-                </h1>
-              </div>
-              <span className="text-[11px] text-arena-muted mt-0.5 block">
-                Visual Starting XI Formation, Drag & Drop Pitch, and Tactical Synergy
-              </span>
+            <div className="min-w-0">
+              <p className="text-[11px] text-arena-muted truncate">
+                <span className="font-mono font-bold">#{code}</span> · {lineupData.teamName}
+              </p>
+              <h1 className="font-display text-3xl sm:text-4xl uppercase leading-none tracking-wide">Final Eleven</h1>
             </div>
           </div>
-
-          {/* Quick status pill & toast */}
-          <div className="flex items-center gap-3">
-            {toastMessage && (
-              <div
-                className={`px-3 py-1.5 rounded-full text-xs font-bold flex items-center gap-1.5 shadow-md animate-fade-in ${
-                  toastMessage.type === 'success'
-                    ? 'bg-arena-green/20 border border-arena-green text-arena-green'
-                    : 'bg-arena-rose/20 border border-arena-rose text-arena-rose'
-                }`}
-              >
-                {toastMessage.type === 'success' ? <CheckCircle2 className="w-3.5 h-3.5" /> : <AlertTriangle className="w-3.5 h-3.5" />}
-                <span>{toastMessage.text}</span>
-              </div>
+          <div className="flex items-center gap-2">
+            {!canEdit && lineupData.status !== 'LOCKED' && (
+              <span className="text-[11px] text-arena-muted">View only</span>
             )}
-
-            <div className="bg-arena-dark/90 px-3 py-1 rounded-full border border-arena-cardBorder text-xs flex items-center gap-2">
-              <span className="text-arena-muted uppercase font-semibold text-[10px]">Formation:</span>
-              <span className="font-mono font-black text-arena-cyan">{currentConfig.code}</span>
-            </div>
+            <span
+              className={`px-3 py-1 rounded-full text-[11px] font-bold uppercase tracking-wider flex items-center gap-1.5 ${statusStyle}`}
+            >
+              {lineupData.status === 'LOCKED' && <Lock className="w-3 h-3" />}
+              {lineupData.status.toLowerCase()}
+            </span>
           </div>
-        </div>
-      </header>
+        </header>
 
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-6">
         <PhaseBannerView
           code={code}
           phase={phase}
@@ -442,183 +522,136 @@ export default function LineupPitchBuilderPage() {
         />
       </div>
 
-      {/* Main 3-Column Layout */}
-      <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 grid grid-cols-1 lg:grid-cols-12 gap-6">
-        {/* LEFT COLUMN: Squad & Bench Roster (3 Columns) */}
-        <aside className="lg:col-span-3 space-y-4">
-          <div className="bg-arena-card border border-arena-cardBorder rounded-2xl p-4 shadow-card-depth space-y-3">
-            <div className="flex items-center justify-between border-b border-arena-cardBorder pb-2">
-              <div className="flex items-center gap-1.5">
-                <Users className="w-4 h-4 text-arena-cyan" />
-                <h2 className="text-xs font-bold uppercase tracking-wider text-ink">
-                  Squad Roster ({allSquadPlayers.length})
-                </h2>
-              </div>
-              <span className="text-[10px] text-arena-muted font-mono font-bold">
-                {allSquadPlayers.length - assignments.length} on bench
-              </span>
-            </div>
-
-            {/* Selected slot indicator */}
-            {selectedSlot ? (
-              <div className="p-2.5 bg-arena-cyan/10 border border-arena-cyan/40 rounded-xl text-xs space-y-1">
-                <div className="flex items-center justify-between">
-                  <span className="text-arena-cyan font-bold uppercase text-[10px]">
-                    Selecting for: {selectedSlot.roleName} ({selectedSlot.assignedPosition})
-                  </span>
-                  <button
-                    onClick={() => setSelectedSlot(null)}
-                    className="text-arena-muted hover:text-ink"
-                  >
-                    <X className="w-3.5 h-3.5" />
-                  </button>
-                </div>
-                <p className="text-[10px] text-arena-muted">
-                  Click a player below to assign them to this pitch position.
-                </p>
-              </div>
-            ) : (
-              <p className="text-[11px] text-arena-muted">
-                Drag a player onto the pitch, or click any slot to select.
-              </p>
-            )}
-
-            {/* Bench Search & Group Filter */}
-            <div className="space-y-2">
-              <div className="relative">
-                <Search className="w-3.5 h-3.5 text-arena-muted absolute left-2.5 top-2.5" />
-                <input
-                  type="text"
-                  placeholder="Filter players..."
-                  value={benchSearchTerm}
-                  onChange={(e) => setBenchSearchTerm(e.target.value)}
-                  className="w-full pl-8 pr-3 py-1.5 bg-arena-dark border border-arena-cardBorder rounded-full text-ink text-xs focus:outline-none focus:border-arena-cyan"
-                />
-              </div>
-
-              <div className="flex items-center gap-1 overflow-x-auto pb-1 text-[10px]">
-                {['ALL', 'GOALKEEPER', 'DEFENDER', 'MIDFIELDER', 'ATTACKER'].map((grp) => (
-                  <button
-                    key={grp}
-                    onClick={() => setBenchFilterGroup(grp)}
-                    className={`py-1 px-2 rounded-full font-bold uppercase whitespace-nowrap transition-all ${
-                      benchFilterGroup === grp
-                        ? 'bg-arena-cyan text-arena-dark font-black'
-                        : 'bg-arena-surface text-arena-muted hover:text-ink'
-                    }`}
-                  >
-                    {grp === 'ALL' ? 'All' : grp.slice(0, 3)}
-                  </button>
-                ))}
-              </div>
-            </div>
-
-            {/* Draggable / Clickable Bench Roster */}
-            <div className="space-y-2 max-h-[520px] overflow-y-auto pr-1">
-              {benchPlayers.map((player) => {
-                const isAssigned = assignedPlayerIds.has(player.playerId);
-                const isCompatibleWithSelectedSlot =
-                  selectedSlot ? isSlotCompatible(selectedSlot, player) : true;
-
-                return (
-                  <div
-                    key={player.playerId}
-                    draggable={!isAssigned && lineupData.canEdit}
-                    onDragStart={(e) => {
-                      e.dataTransfer.setData('text/plain', player.playerId);
-                    }}
-                    onClick={() => {
-                      if (selectedSlot && lineupData.canEdit) {
-                        handleAssignPlayerToSlot(player.playerId, selectedSlot.slotId);
-                      }
-                    }}
-                    className={`p-2.5 rounded-xl border flex items-center justify-between transition-all group ${
-                      isAssigned
-                        ? 'bg-arena-dark/40 border-arena-cardBorder/40 opacity-60'
-                        : selectedSlot
-                        ? isCompatibleWithSelectedSlot
-                          ? 'bg-arena-cyan/10 border-arena-cyan/40 hover:bg-arena-cyan/20 cursor-pointer shadow-sm'
-                          : 'bg-arena-surface/60 border-arena-cardBorder/50 opacity-40 cursor-not-allowed'
-                        : 'bg-arena-surface/80 border-arena-cardBorder hover:border-arena-cyan cursor-grab active:cursor-grabbing'
-                    }`}
-                  >
-                    <div className="flex items-center gap-2">
-                      <GripVertical className="w-3.5 h-3.5 text-arena-muted opacity-40 group-hover:opacity-100 flex-shrink-0" />
-                      <div className="w-8 h-7 rounded-lg bg-arena-dark flex items-center justify-center font-black text-xs text-arena-cyan border border-arena-cardBorder">
-                        {player.primaryPosition}
-                      </div>
-                      <div>
-                        <span className="text-xs font-bold text-ink block leading-tight">
-                          {player.name}
-                        </span>
-                        <span className="text-[10px] text-arena-muted">
-                          {player.primaryPosition}
-                          {player.secondaryPosition ? ` • ${player.secondaryPosition}` : ''}
-                        </span>
-                      </div>
-                    </div>
-
-                    <div className="flex items-center gap-1.5">
-                      {isAssigned ? (
-                        <span className="text-[9px] font-bold text-arena-green uppercase bg-arena-green/10 px-1.5 py-0.5 rounded-full border border-arena-green/30">
-                          Fielded
-                        </span>
-                      ) : selectedSlot ? (
-                        <button
-                          type="button"
-                          className="px-2 py-0.5 rounded-full bg-arena-cyan text-arena-dark font-black text-[10px] uppercase shadow-cyan-glow"
-                        >
-                          Select
-                        </button>
-                      ) : (
-                        <span className="text-[10px] font-mono font-bold text-arena-muted">
-                          ${player.purchasePrice.toFixed(1)}M
-                        </span>
-                      )}
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-          </div>
-        </aside>
-
-        {/* CENTER COLUMN: Pitch & Formation (6 Columns) */}
-        <section className="lg:col-span-6 space-y-4">
-          {/* Formation Picker Dropdown */}
+      <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8">
+        {/* Formation and pitch */}
+        <section className="lg:col-span-7 space-y-4 min-w-0">
           <FormationSelector
             currentFormation={currentFormation}
             onSelectFormation={handleSelectFormation}
-            disabled={!lineupData.canEdit}
+            disabled={!canEdit}
           />
 
-          {/* Interactive Football Pitch */}
-          <FootballPitch
-            slots={pitchSlots}
-            selectedSlotId={selectedSlot?.slotId}
-            onSlotClick={(slot) => {
-              if (lineupData.canEdit) setSelectedSlot(slot);
-            }}
-            onRemovePlayer={(slotId) => {
-              if (lineupData.canEdit) handleRemovePlayerFromSlot(slotId);
-            }}
-            onDropPlayerOnSlot={(playerId, slotId) => {
-              if (lineupData.canEdit) handleAssignPlayerToSlot(playerId, slotId);
-            }}
-          />
+          <FootballPitch style={{ maxWidth: 'max(320px, calc((100dvh - 140px) / 1.38))' }}>
+            {/* Tapping the grass drops the pick */}
+            <div className="absolute inset-0" onClick={() => setPicked(null)} aria-hidden="true" />
+
+            {hint && (
+              <div className="absolute top-2 left-1/2 -translate-x-1/2 z-40 max-w-[92%] flex items-center gap-2 pl-3 pr-1 py-1 rounded-full bg-canvas text-ink text-[11px] font-semibold">
+                <span className="truncate">{hint}</span>
+                {!drag && (
+                  <button
+                    type="button"
+                    onClick={() => setPicked(null)}
+                    className="w-5 h-5 flex-none rounded-full bg-arena-surface hover:bg-arena-cardBorder flex items-center justify-center"
+                    aria-label="Cancel"
+                  >
+                    <Close className="w-3 h-3" />
+                  </button>
+                )}
+              </div>
+            )}
+
+            {pitchSlots.map((ps) => (
+              <PitchPlayerMarker
+                key={ps.slot.slotId}
+                slot={ps.slot}
+                player={ps.player}
+                isEligible={ps.isEligible}
+                eligibilityReason={ps.eligibilityReason}
+                highlight={slotHighlight(ps.slot.slotId)}
+                isDropTarget={Boolean(drag) && drag?.over === `slot:${ps.slot.slotId}`}
+                isDragSource={drag?.source.from === 'slot' && drag.source.slotId === ps.slot.slotId}
+                editable={canEdit}
+                onActivate={() => handleSlotTap(ps.slot.slotId)}
+                onRemove={() => sendToBench(ps.slot.slotId)}
+                dragProps={dragProps({ from: 'slot', slotId: ps.slot.slotId })}
+              />
+            ))}
+          </FootballPitch>
         </section>
 
-        {/* RIGHT COLUMN: Tactical Analytics & Submission (3 Columns) */}
-        <aside className="lg:col-span-3 space-y-4">
+        {/* Bench and lock */}
+        <aside className="lg:col-span-5 space-y-4 min-w-0">
+          <section
+            data-drop="bench"
+            className={`bg-arena-card border p-4 space-y-3 transition-colors ${
+              benchIsDropTarget ? 'border-ink bg-arena-surface' : 'border-arena-cardBorder'
+            }`}
+          >
+            <div className="flex items-baseline justify-between gap-3">
+              <h2 className="text-xs font-bold uppercase tracking-wider text-ink">
+                Bench <span className="text-arena-muted">{benchTotal}</span>
+              </h2>
+              <span className="text-[11px] text-arena-muted text-right">
+                {benchIsDropTarget
+                  ? 'Drop to send to the bench'
+                  : pickedSlot
+                  ? `Players who can play ${slotLabel(pickedSlot.slot)} come first`
+                  : canEdit
+                  ? 'Drag onto the pitch, or tap then tap a place'
+                  : ''}
+              </span>
+            </div>
+
+            <div className="flex flex-col sm:flex-row gap-2">
+              <div className="relative sm:w-44">
+                <Search className="w-3.5 h-3.5 text-arena-muted absolute left-3 top-1/2 -translate-y-1/2" />
+                <input
+                  type="text"
+                  placeholder="Name or position"
+                  value={benchSearchTerm}
+                  onChange={(e) => setBenchSearchTerm(e.target.value)}
+                  className="w-full pl-8 pr-3 py-1.5 bg-arena-surface border border-transparent rounded-full text-ink text-xs focus:outline-none focus:border-ink"
+                />
+              </div>
+              <ScrollStrip label="Filter the bench by line" className="flex-1 min-w-0" innerClassName="gap-1.5">
+                {BENCH_FILTERS.map((f) => (
+                  <button
+                    key={f.id}
+                    type="button"
+                    onClick={() => setBenchFilterGroup(f.id)}
+                    aria-pressed={benchFilterGroup === f.id}
+                    className={`flex-none px-3 py-1.5 rounded-full text-[11px] font-bold uppercase transition-colors ${
+                      benchFilterGroup === f.id ? 'bg-ink text-white' : 'bg-arena-surface text-arena-muted hover:text-ink'
+                    }`}
+                  >
+                    {f.label}
+                  </button>
+                ))}
+              </ScrollStrip>
+            </div>
+
+            {benchPlayers.length > 0 ? (
+              <div className="flex gap-2 overflow-x-auto no-scrollbar snap-x snap-mandatory -mx-4 px-4 pb-1 md:mx-0 md:px-0 md:grid md:grid-cols-5 lg:grid-cols-4 md:overflow-x-visible lg:max-h-[560px] lg:overflow-y-auto lg:pr-1">
+                {benchPlayers.map((player) => (
+                  <BenchPlayerCard
+                    key={player.playerId}
+                    player={player}
+                    highlight={benchHighlight(player)}
+                    isDragSource={drag?.source.from === 'bench' && drag.source.playerId === player.playerId}
+                    editable={canEdit}
+                    onActivate={() => handleBenchTap(player.playerId)}
+                    dragProps={dragProps({ from: 'bench', playerId: player.playerId })}
+                    className="flex-none w-[92px] snap-start md:w-auto"
+                  />
+                ))}
+              </div>
+            ) : (
+              <p className="py-8 text-center text-xs text-arena-muted">
+                {benchTotal === 0 ? 'Everyone in your squad is on the pitch.' : 'No bench player matches.'}
+              </p>
+            )}
+          </section>
+
           <LineupValidationPanel
-            stats={currentStats}
             assignedCount={assignments.length}
+            hasGoalkeeper={hasGoalkeeper}
+            outOfPosition={outOfPosition}
             status={lineupData.status}
             isValid={isCurrentLineupValid}
             errors={validationErrors}
-            warnings={[]}
             isCaptain={lineupData.isCaptain}
-            canEdit={lineupData.canEdit}
+            canEdit={canEdit}
             onAutoSuggest={handleAutoSuggest}
             onSaveDraft={handleSaveDraft}
             onSubmitFinal={handleSubmitFinal}
@@ -627,6 +660,29 @@ export default function LineupPitchBuilderPage() {
           />
         </aside>
       </main>
+
+      {/* The card under the pointer while dragging */}
+      {drag && draggedPlayer && (
+        <div
+          className="fixed z-[100] pointer-events-none"
+          style={{ left: drag.x, top: drag.y, transform: 'translate(-50%, -65%) rotate(-4deg)' }}
+        >
+          <div className="w-[64px] bg-canvas outline outline-2 outline-ink shadow-[0_10px_28px_rgba(0,0,0,0.35)]">
+            <div className="aspect-[5/6] overflow-hidden bg-arena-surface">
+              <PlayerPhoto
+                photoUrl={draggedPlayer.photoUrl}
+                name={draggedPlayer.name}
+                className="w-full h-full object-cover object-top"
+              >
+                <span className="w-full h-full flex items-center justify-center font-display text-xl text-arena-muted">
+                  {initialsOf(draggedPlayer.name)}
+                </span>
+              </PlayerPhoto>
+            </div>
+            <div className="px-0.5 py-[3px] text-[10px] font-bold text-center truncate">{shortNameOf(draggedPlayer.name)}</div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

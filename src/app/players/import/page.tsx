@@ -2,20 +2,7 @@
 
 import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
-import {
-  Upload,
-  FileText,
-  AlertTriangle,
-  CheckCircle,
-  XCircle,
-  ArrowLeft,
-  Loader2,
-  Database,
-  ShieldAlert,
-  Info,
-  RefreshCw,
-  PlusCircle,
-} from 'lucide-react';
+import { ArrowLeft, Check, Alert, Info, Spinner, Plus, Upload } from '@/components/icons';
 import { PlayerImportValidationReport } from '@/modules/players/types';
 
 export default function PlayerImportPage() {
@@ -173,7 +160,7 @@ export default function PlayerImportPage() {
   if (authLoading) {
     return (
       <div className="min-h-[60vh] flex items-center justify-center">
-        <Loader2 className="w-8 h-8 animate-spin text-arena-cyan" />
+        <Spinner className="w-8 h-8 animate-spin text-arena-cyan" />
       </div>
     );
   }
@@ -182,7 +169,7 @@ export default function PlayerImportPage() {
     return (
       <div className="max-w-3xl mx-auto px-4 py-16 text-center space-y-6">
         <div className="w-16 h-16 bg-arena-rose/10 border border-arena-rose/30 rounded-2xl flex items-center justify-center mx-auto text-arena-rose">
-          <ShieldAlert className="w-8 h-8" />
+          <Alert className="w-8 h-8" />
         </div>
         <h1 className="text-2xl font-black text-ink font-display uppercase tracking-wide">
           Administrator Access Required
@@ -216,9 +203,6 @@ export default function PlayerImportPage() {
             Back to Player Catalog
           </Link>
           <div className="flex items-center gap-3">
-            <div className="p-2 rounded-xl bg-arena-cyan/10 border border-arena-cyan/30 text-arena-cyan">
-              <Database className="w-6 h-6" />
-            </div>
             <div>
               <h1 className="text-2xl sm:text-3xl font-black text-ink font-display uppercase tracking-wide">
                 Player Database Management & Import
@@ -241,7 +225,7 @@ export default function PlayerImportPage() {
       {importSuccess && (
         <div className="p-6 rounded-2xl bg-arena-green/10 border border-arena-green/40 space-y-4">
           <div className="flex items-center gap-3 text-arena-green">
-            <CheckCircle className="w-6 h-6" />
+            <Check className="w-6 h-6" />
             <h3 className="text-lg font-bold">Import Completed Successfully!</h3>
           </div>
           <p className="text-sm text-arena-muted">
@@ -270,7 +254,7 @@ export default function PlayerImportPage() {
       {/* Error Alert */}
       {errorMessage && (
         <div className="p-4 rounded-xl bg-arena-rose/10 border border-arena-rose/40 flex items-start gap-3 text-arena-rose text-sm">
-          <AlertTriangle className="w-5 h-5 text-arena-rose shrink-0 mt-0.5" />
+          <Alert className="w-5 h-5 text-arena-rose shrink-0 mt-0.5" />
           <div className="flex-1">
             <p className="font-semibold text-arena-rose">Validation Error</p>
             <p className="text-xs text-arena-rose/90">{errorMessage}</p>
@@ -283,7 +267,6 @@ export default function PlayerImportPage() {
         <div className="p-6 rounded-2xl bg-arena-card border border-arena-cardBorder space-y-6">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-arena-cardBorder/60 pb-4">
             <div className="flex items-center gap-2">
-              <Upload className="w-5 h-5 text-arena-cyan" />
               <h2 className="text-base font-bold text-ink uppercase tracking-wider">
                 Upload File or Paste Data
               </h2>
@@ -323,7 +306,7 @@ export default function PlayerImportPage() {
                 className="flex flex-col items-center justify-center p-8 border-2 border-dashed border-arena-cardBorder hover:border-arena-cyan/60 rounded-2xl cursor-pointer bg-arena-surface/40 hover:bg-arena-surface/80 transition group"
               >
                 <div className="w-12 h-12 rounded-xl bg-arena-cyan/10 border border-arena-cyan/20 flex items-center justify-center text-arena-cyan mb-3 group-hover:scale-110 transition">
-                  <FileText className="w-6 h-6" />
+                  <Upload className="w-6 h-6" />
                 </div>
                 <p className="text-sm font-semibold text-ink mb-1">
                   {file ? file.name : 'Click to select or drag and drop a CSV or JSON file'}
@@ -388,12 +371,11 @@ export default function PlayerImportPage() {
             >
               {validating ? (
                 <>
-                  <Loader2 className="w-4 h-4 animate-spin" />
+                  <Spinner className="w-4 h-4 animate-spin" />
                   Validating...
                 </>
               ) : (
                 <>
-                  <RefreshCw className="w-4 h-4" />
                   Validate Player File
                 </>
               )}
@@ -423,12 +405,12 @@ export default function PlayerImportPage() {
               >
                 {importing ? (
                   <>
-                    <Loader2 className="w-4 h-4 animate-spin" />
+                    <Spinner className="w-4 h-4 animate-spin" />
                     Committing Import...
                   </>
                 ) : (
                   <>
-                    <PlusCircle className="w-4 h-4" />
+                    <Plus className="w-4 h-4" />
                     Confirm & Insert {report.newPlayers} Player(s)
                   </>
                 )}
@@ -474,7 +456,7 @@ export default function PlayerImportPage() {
                   : 'text-arena-muted hover:text-ink'
               }`}
             >
-              <CheckCircle className="w-3.5 h-3.5" />
+              <Check className="w-3.5 h-3.5" />
               Valid New Players ({report.newPlayers})
             </button>
             <button
@@ -496,7 +478,7 @@ export default function PlayerImportPage() {
                   : 'text-arena-muted hover:text-ink'
               }`}
             >
-              <XCircle className="w-3.5 h-3.5" />
+              <Alert className="w-3.5 h-3.5" />
               Validation Errors ({report.invalidRows})
             </button>
           </div>
@@ -616,7 +598,6 @@ export default function PlayerImportPage() {
       {/* Guide & Rules Reference Card */}
       <div className="p-6 rounded-2xl bg-arena-surface/60 border border-arena-cardBorder/60 space-y-4">
         <h3 className="text-sm font-bold text-ink uppercase tracking-wider flex items-center gap-2">
-          <Info className="w-4 h-4 text-arena-cyan" />
           Import Guidelines & Safeguards
         </h3>
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs text-arena-muted">

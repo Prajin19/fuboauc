@@ -1,152 +1,154 @@
 'use client';
 
 import React from 'react';
-import { PitchSlot, PlayerInSlot } from '@/modules/lineup/types';
+import { PitchSlot } from '@/modules/lineup/types';
 import { SquadPlayerItem } from '@/modules/squad/types';
-import { Shield, Plus, X, AlertTriangle } from 'lucide-react';
+import { slotLabel } from '@/modules/lineup/formation.service';
+import { Close, Alert, Plus } from '@/components/icons';
 import PlayerPhoto from '@/components/player-card/PlayerPhoto';
+import { initialsOf, positionTag, shortNameOf } from './position-style';
+
+/** How a place looks while a player or a place is picked (tapped or dragged). */
+export type SlotHighlight = 'none' | 'picked' | 'suits' | 'unsuited';
 
 interface PitchPlayerMarkerProps {
   slot: PitchSlot;
-  assignment?: PlayerInSlot;
-  isSelected?: boolean;
-  onSlotClick: (slot: PitchSlot) => void;
-  onRemovePlayer?: (slotId: string) => void;
-  onDragOver?: (e: React.DragEvent) => void;
-  onDrop?: (e: React.DragEvent, slotId: string) => void;
+  player: SquadPlayerItem | null;
+  isEligible: boolean;
+  eligibilityReason?: string;
+  highlight: SlotHighlight;
+  /** A dragged player is over this place. */
+  isDropTarget?: boolean;
+  /** This place's player is being dragged away. */
+  isDragSource?: boolean;
+  editable: boolean;
+  onActivate: () => void;
+  onRemove?: () => void;
+  dragProps?: React.HTMLAttributes<HTMLDivElement>;
 }
 
+/**
+ * One place in the formation: an empty outline with its position, or the player's card (photo,
+ * position tag, name), in the style of football game team sheets.
+ */
 export const PitchPlayerMarker: React.FC<PitchPlayerMarkerProps> = ({
   slot,
-  assignment,
-  isSelected,
-  onSlotClick,
-  onRemovePlayer,
-  onDragOver,
-  onDrop,
+  player,
+  isEligible,
+  eligibilityReason,
+  highlight,
+  isDropTarget,
+  isDragSource,
+  editable,
+  onActivate,
+  onRemove,
+  dragProps,
 }) => {
-  const player = assignment?.player;
-  const isOccupied = Boolean(player);
-  const isEligible = assignment?.isEligible ?? true;
+  const label = slotLabel(slot);
 
-  // Coordinate percentage placement
-  // X: 0 to 100% -> CSS left: X%
-  // Y: 0 (bottom/own goal) to 100% (top/opponent goal) -> CSS bottom: Y%
+  // X: 0 (left) to 100 (right); Y: 0 (own goal, bottom) to 100 (opponent goal, top).
   const style: React.CSSProperties = {
     left: `${slot.pitchCoordinateX}%`,
     bottom: `${slot.pitchCoordinateY}%`,
     transform: 'translate(-50%, 50%)',
   };
 
-  const categoryColor =
-    slot.positionGroup === 'GOALKEEPER'
-      ? 'border-arena-green text-arena-green'
-      : slot.positionGroup === 'DEFENDER'
-      ? 'border-ink text-ink'
-      : slot.positionGroup === 'MIDFIELDER'
-      ? 'border-arena-purple text-arena-purple'
-      : 'border-arena-gold text-arena-gold';
+  const lifted = highlight === 'picked' || isDropTarget;
+  const frame = isDropTarget
+    ? 'outline outline-2 outline-white outline-offset-2'
+    : highlight === 'picked'
+    ? 'outline outline-2 outline-white outline-offset-2'
+    : highlight === 'suits'
+    ? 'outline outline-2 outline-[#4ade80] outline-offset-2'
+    : '';
 
   return (
     <div
       style={style}
-      className="absolute z-20 group cursor-pointer select-none"
-      onClick={() => onSlotClick(slot)}
-      onDragOver={(e) => {
-        e.preventDefault();
-        onDragOver?.(e);
-      }}
-      onDrop={(e) => {
-        e.preventDefault();
-        onDrop?.(e, slot.slotId);
-      }}
+      className={`absolute z-20 transition-[opacity,transform] duration-200 ${
+        highlight === 'unsuited' && !isDropTarget ? 'opacity-40' : ''
+      } ${lifted ? 'z-30' : ''}`}
     >
-      {isOccupied && player ? (
-        <div className="flex flex-col items-center">
-          {/* Main Tactical Card / Pin */}
-          <div
-            className={`relative w-11 h-11 sm:w-14 sm:h-14 rounded-full border-2 bg-canvas flex items-center justify-center transition-all duration-200 group-hover:scale-110 ${
-              isSelected
-                ? 'ring-4 ring-white scale-110'
-                : ''
-            } ${
-              !isEligible
-                ? 'border-arena-rose ring-2 ring-arena-rose'
-                : categoryColor
-            }`}
-          >
-            {/* Player Avatar or Monogram */}
-            <PlayerPhoto
-              photoUrl={player.photoUrl}
-              name={player.name}
-              className="w-full h-full object-cover object-top rounded-full"
-            >
-              <span className="text-sm sm:text-base text-ink">
-                {player.name
-                  .split(' ')
-                  .map((n) => n[0])
-                  .slice(0, 2)
-                  .join('')}
-              </span>
-            </PlayerPhoto>
-
-            {/* Position Badge (Top Right) */}
-            <span className="absolute -top-1.5 -right-1.5 px-1 py-0.2 rounded-full bg-canvas text-[9px] font-mono font-bold text-ink border border-hairline">
-              {slot.assignedPosition}
-            </span>
-
-            {/* Role Badge (Bottom Left) */}
-            <span className="absolute -bottom-1 -left-1 px-1 py-0.2 rounded-full bg-canvas text-[9px] font-bold text-ink border border-hairline">
-              {player.primaryPosition}
-            </span>
-
-            {/* Incompatible Warning Icon */}
-            {!isEligible && (
-              <span
-                className="absolute -top-1 -left-1 w-4 h-4 rounded-full bg-arena-rose text-white flex items-center justify-center text-[10px]"
-                title={assignment?.eligibilityReason || 'Ineligible position'}
+      <div
+        role="button"
+        tabIndex={editable ? 0 : -1}
+        aria-label={player ? `${label}: ${player.name}` : `${label}: empty`}
+        aria-pressed={highlight === 'picked'}
+        data-drop={`slot:${slot.slotId}`}
+        onClick={onActivate}
+        onKeyDown={(e) => {
+          if (e.key === 'Enter' || e.key === ' ') {
+            e.preventDefault();
+            onActivate();
+          }
+        }}
+        {...(player && editable ? dragProps : {})}
+        className={`group relative flex flex-col items-center select-none [-webkit-touch-callout:none] transition-transform duration-200 ${
+          editable ? (player ? 'cursor-grab' : 'cursor-pointer') : 'cursor-default'
+        } ${lifted ? 'scale-110' : editable ? 'hover:scale-105' : ''} ${isDragSource ? 'opacity-30' : ''}`}
+      >
+        {player ? (
+          <div className={`w-[52px] sm:w-[62px] bg-canvas ${frame} ${!isEligible ? 'outline outline-2 outline-arena-rose' : ''}`}>
+            <div className="relative aspect-[5/6] overflow-hidden bg-arena-surface">
+              <PlayerPhoto
+                photoUrl={player.photoUrl}
+                name={player.name}
+                className="w-full h-full object-cover object-top pointer-events-none"
               >
-                <AlertTriangle className="w-2.5 h-2.5" />
+                <span className="w-full h-full flex items-center justify-center font-display text-xl text-arena-muted">
+                  {initialsOf(player.name)}
+                </span>
+              </PlayerPhoto>
+              <span className={`absolute top-0 left-0 px-1 text-[9px] sm:text-[10px] font-black leading-[14px] ${positionTag(label)}`}>
+                {label}
               </span>
-            )}
-
-            {/* Quick Remove Button on Hover */}
-            {onRemovePlayer && (
-              <button
-                type="button"
-                onClick={(e) => {
-                  e.stopPropagation();
-                  onRemovePlayer(slot.slotId);
-                }}
-                className="absolute -top-2 -right-2 w-5 h-5 rounded-full bg-arena-rose text-white hidden group-hover:flex items-center justify-center shadow hover:bg-white hover:text-arena-rose transition-all z-30"
-                title="Remove from pitch"
-              >
-                <X className="w-3 h-3" />
-              </button>
-            )}
+              {!isEligible && (
+                <span
+                  className="absolute bottom-0.5 right-0.5 w-4 h-4 rounded-full bg-arena-rose text-white flex items-center justify-center"
+                  title={eligibilityReason || 'Out of position'}
+                >
+                  <Alert className="w-2.5 h-2.5" />
+                </span>
+              )}
+            </div>
+            <div className="px-0.5 py-[3px] text-[9px] sm:text-[10px] font-bold text-ink text-center truncate leading-tight">
+              {shortNameOf(player.name)}
+            </div>
           </div>
-
-          {/* Player Name Pill */}
-          <div className="mt-1 px-2 py-0.5 rounded-full bg-canvas text-[10px] sm:text-[11px] font-bold text-ink max-w-[80px] sm:max-w-[100px] truncate text-center">
-            {player.name.split(' ').pop()}
-          </div>
-        </div>
-      ) : (
-        /* Empty Slot */
-        <div className="flex flex-col items-center">
+        ) : (
           <div
-            className={`w-10 h-10 sm:w-12 sm:h-12 rounded-full border-2 border-dashed border-white/50 bg-black/20 hover:border-white hover:bg-black/40 flex items-center justify-center text-white/70 hover:text-white transition-all duration-200 group-hover:scale-110 ${
-              isSelected ? 'border-white bg-black/40 ring-2 ring-white' : ''
+            className={`w-[52px] sm:w-[62px] aspect-[5/7] border-2 border-dashed flex flex-col items-center justify-center gap-1 transition-colors ${
+              isDropTarget || highlight === 'picked'
+                ? 'border-white bg-white/25 text-white'
+                : highlight === 'suits'
+                ? 'border-[#4ade80] bg-[#4ade80]/15 text-white'
+                : 'border-white/45 bg-black/15 text-white/80 group-hover:border-white group-hover:text-white'
             }`}
           >
             <Plus className="w-4 h-4" />
+            <span className={`px-1 text-[9px] sm:text-[10px] font-black leading-[14px] ${positionTag(label)}`}>{label}</span>
           </div>
+        )}
 
-          <div className="mt-1 px-1.5 py-0.5 rounded-full bg-black/40 text-[9px] font-mono font-bold text-white">
-            {slot.assignedPosition}
-          </div>
-        </div>
-      )}
+        {/* Send the player back to the bench (shown on the picked card, and on hover with a mouse). */}
+        {player && editable && onRemove && (
+          <button
+            type="button"
+            onClick={(e) => {
+              e.stopPropagation();
+              onRemove();
+            }}
+            onPointerDown={(e) => e.stopPropagation()}
+            className={`absolute -top-2 -right-2 w-5 h-5 rounded-full bg-ink text-white items-center justify-center hover:bg-arena-rose transition-colors z-10 ${
+              highlight === 'picked' ? 'flex' : 'hidden [@media(hover:hover)]:group-hover:flex'
+            }`}
+            title="Send to bench"
+            aria-label={`Send ${player.name} to the bench`}
+          >
+            <Close className="w-3 h-3" />
+          </button>
+        )}
+      </div>
     </div>
   );
 };

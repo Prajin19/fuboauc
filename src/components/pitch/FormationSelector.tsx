@@ -1,10 +1,11 @@
 'use client';
 
-import React, { useState } from 'react';
+import React from 'react';
 import { Formation } from '@prisma/client';
-import { FormationCategory, FormationConfig } from '@/modules/lineup/types';
-import { getAllFormations } from '@/modules/lineup/formation.service';
-import { Shield, ChevronDown, Check } from 'lucide-react';
+import { FormationConfig } from '@/modules/lineup/types';
+import { getAllFormations, slotLabel } from '@/modules/lineup/formation.service';
+import { ScrollStrip } from '@/components/common/ScrollStrip';
+import { GROUP_DOT, positionGroupOf } from './position-style';
 
 interface FormationSelectorProps {
   currentFormation: Formation;
@@ -12,94 +13,68 @@ interface FormationSelectorProps {
   disabled?: boolean;
 }
 
-export const FormationSelector: React.FC<FormationSelectorProps> = ({
-  currentFormation,
-  onSelectFormation,
-  disabled,
-}) => {
-  const [activeCategory, setActiveCategory] = useState<FormationCategory>('4-DEFENDER');
-  const [isOpen, setIsOpen] = useState<boolean>(false);
+/** A small diagram of a formation: one dot per place, coloured by line. */
+function FormationDiagram({ config }: { config: FormationConfig }) {
+  return (
+    <svg viewBox="0 0 100 138" className="w-full h-full" aria-hidden="true">
+      <rect x="0" y="0" width="100" height="138" fill="#0d2818" />
+      <rect x="6" y="6" width="88" height="126" fill="none" stroke="rgba(255,255,255,0.25)" strokeWidth="2" />
+      <line x1="6" y1="69" x2="94" y2="69" stroke="rgba(255,255,255,0.25)" strokeWidth="2" />
+      <rect x="28" y="108" width="44" height="24" fill="none" stroke="rgba(255,255,255,0.25)" strokeWidth="2" />
+      {config.slots.map((slot) => (
+        <circle
+          key={slot.slotId}
+          cx={6 + (slot.pitchCoordinateX / 100) * 88}
+          cy={6 + ((100 - slot.pitchCoordinateY) / 100) * 126}
+          r="6.5"
+          fill={GROUP_DOT[positionGroupOf(slotLabel(slot))]}
+        />
+      ))}
+    </svg>
+  );
+}
 
-  const allFormations = getAllFormations();
-  const currentConfig = allFormations.find((f) => f.id === currentFormation) || allFormations[0];
-  const filteredFormations = allFormations.filter((f) => f.category === activeCategory);
+/** The built-in formations as a row of tiles; picking one moves the players onto its places. */
+export const FormationSelector: React.FC<FormationSelectorProps> = ({ currentFormation, onSelectFormation, disabled }) => {
+  const formations = getAllFormations();
+  const current = formations.find((f) => f.id === currentFormation) || formations[0];
 
   return (
-    <div className="bg-arena-card border border-arena-cardBorder rounded-2xl p-4 shadow-card-depth space-y-3">
-      <div className="flex items-center justify-between">
-        <div className="flex items-center gap-2 text-ink">
-          <Shield className="w-4 h-4 text-arena-cyan" />
-          <span className="text-xs font-bold uppercase tracking-wider">
-            Tactical Formation
-          </span>
-        </div>
-
-        {/* Dropdown Toggle for Quick Selection */}
-        <button
-          type="button"
-          disabled={disabled}
-          onClick={() => setIsOpen(!isOpen)}
-          className="px-3 py-1.5 rounded-full bg-arena-surface border border-arena-cardBorder text-ink text-xs font-bold font-mono flex items-center gap-2 hover:border-arena-cyan transition-all disabled:opacity-50"
-        >
-          <span className="text-arena-cyan">{currentConfig.code}</span>
-          <span>{currentConfig.displayName}</span>
-          <ChevronDown className={`w-3.5 h-3.5 transition-transform ${isOpen ? 'rotate-180' : ''}`} />
-        </button>
+    <div className="space-y-2">
+      <div className="flex items-baseline justify-between gap-3">
+        <h2 className="text-xs font-bold uppercase tracking-wider text-ink">Formation</h2>
+        <p className="text-xs text-arena-muted truncate">
+          <span className="font-bold text-ink">{current.code}</span> {current.displayName.replace(current.code, '').trim()}
+        </p>
       </div>
 
-      {/* Category Pills (4-Def, 3-Def, 5-Def) */}
-      <div className="flex items-center gap-2 pt-1 border-t border-arena-cardBorder/60">
-        {(['4-DEFENDER', '3-DEFENDER', '5-DEFENDER'] as FormationCategory[]).map((cat) => (
-          <button
-            key={cat}
-            type="button"
-            onClick={() => setActiveCategory(cat)}
-            className={`flex-1 py-1 px-2 rounded-full text-[10px] font-bold uppercase transition-all ${
-              activeCategory === cat
-                ? 'bg-arena-cyan text-arena-dark font-black'
-                : 'bg-arena-surface/80 text-arena-muted hover:text-ink'
-            }`}
-          >
-            {cat.replace('-', ' ')}
-          </button>
-        ))}
-      </div>
-
-      {/* Formation Option Pills */}
-      <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
-        {filteredFormations.map((f) => {
-          const isSelected = f.id === currentFormation;
+      <ScrollStrip label="Formations" innerClassName="gap-2 py-1">
+        {formations.map((f) => {
+          const selected = f.id === currentFormation;
           return (
             <button
               key={f.id}
               type="button"
               disabled={disabled}
-              onClick={() => {
-                onSelectFormation(f.id);
-                setIsOpen(false);
-              }}
-              className={`p-2 rounded-xl border text-left transition-all relative flex flex-col justify-between ${
-                isSelected
-                  ? 'bg-arena-cyan/15 border-arena-cyan'
-                  : 'bg-arena-surface/60 border-arena-cardBorder/70 hover:border-ink/40 hover:bg-arena-surface'
-              } disabled:opacity-50`}
+              onClick={() => onSelectFormation(f.id)}
+              aria-pressed={selected}
+              title={f.displayName}
+              className={`flex-none w-[68px] p-1 border transition-all duration-150 disabled:cursor-not-allowed ${
+                selected
+                  ? 'bg-ink border-ink text-white'
+                  : 'bg-canvas border-arena-cardBorder text-ink hover:border-ink disabled:opacity-50'
+              }`}
             >
-              <div className="flex items-center justify-between">
-                <span className="text-xs font-mono font-black text-ink">{f.code}</span>
-                {isSelected && <Check className="w-3.5 h-3.5 text-arena-cyan" />}
-              </div>
-              <span className="text-[10px] text-arena-muted truncate mt-0.5">
-                {f.displayName.replace(f.code, '').trim()}
+              <span className="block w-full aspect-[100/138]">
+                <FormationDiagram config={f} />
               </span>
+              <span className="block mt-1 text-[11px] font-black tracking-wide">{f.code}</span>
             </button>
           );
         })}
-      </div>
+      </ScrollStrip>
 
-      {/* Tactical Description */}
-      <p className="text-[11px] text-arena-muted italic pt-1">
-        {currentConfig.description}
-      </p>
+      <p className="text-[11px] text-arena-muted">{current.description}</p>
     </div>
   );
 };

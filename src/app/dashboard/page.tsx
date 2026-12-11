@@ -3,20 +3,8 @@
 import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import {
-  Trophy,
-  Users,
-  PlusCircle,
-  Compass,
-  ArrowRight,
-  Shield,
-  Clock,
-  Sparkles,
-  DollarSign,
-  Activity,
-  KeyRound,
-  Loader2,
-} from 'lucide-react';
+import { ArrowRight, Alert, Spinner, Plus } from '@/components/icons';
+import { ScrollStrip } from '@/components/common/ScrollStrip';
 
 export default function DashboardPage() {
   const router = useRouter();
@@ -58,7 +46,7 @@ export default function DashboardPage() {
   if (loading) {
     return (
       <div className="min-h-[70vh] flex flex-col items-center justify-center space-y-4">
-        <Loader2 className="w-8 h-8 text-arena-cyan animate-spin" />
+        <Spinner className="w-8 h-8 text-arena-cyan animate-spin" />
         <span className="text-sm font-semibold text-arena-muted uppercase tracking-wider">
           Entering Auction Headquarters...
         </span>
@@ -69,7 +57,7 @@ export default function DashboardPage() {
   if (error || !dashboardData) {
     return (
       <div className="max-w-xl mx-auto my-16 p-8 bg-arena-card border border-arena-cardBorder rounded-2xl text-center">
-        <Trophy className="w-12 h-12 text-arena-rose mx-auto mb-4" />
+        <Alert className="w-12 h-12 text-arena-rose mx-auto mb-4" />
         <h2 className="text-xl font-bold text-ink mb-2">Access Error</h2>
         <p className="text-sm text-arena-muted mb-6">{error || 'Please log in to continue'}</p>
         <Link
@@ -116,20 +104,19 @@ export default function DashboardPage() {
             href="/rooms/create"
             className="flex-1 md:flex-none px-4 py-2.5 rounded-full bg-arena-green text-arena-dark font-black text-xs uppercase tracking-wider hover:opacity-80 transition-all shadow-green-glow flex items-center justify-center gap-1.5"
           >
-            <PlusCircle className="w-4 h-4" />
+            <Plus className="w-4 h-4" />
             <span>Create Room</span>
           </Link>
 
           {/* Join Private Room Code Form */}
           <form onSubmit={handleJoinByCode} className="flex-1 md:flex-none flex items-center">
             <div className="relative flex items-center">
-              <KeyRound className="w-4 h-4 text-arena-muted absolute left-3 pointer-events-none" />
               <input
                 type="text"
                 placeholder="ROOM CODE"
                 value={joinCode}
                 onChange={(e) => setJoinCode(e.target.value.toUpperCase())}
-                className="pl-9 pr-3 py-2 rounded-l-xl bg-arena-dark border border-arena-cardBorder text-xs text-ink uppercase font-mono w-32 focus:outline-none focus:border-arena-cyan"
+                className="pl-4 pr-3 py-2 rounded-l-xl bg-arena-dark border border-arena-cardBorder text-xs text-ink uppercase font-mono w-32 focus:outline-none focus:border-arena-cyan"
               />
               <button
                 type="submit"
@@ -147,7 +134,6 @@ export default function DashboardPage() {
         <div className="bg-arena-card border border-arena-cardBorder rounded-xl p-5">
           <div className="flex items-center justify-between text-arena-muted mb-2">
             <span className="text-xs uppercase font-bold tracking-wider">Rooms Joined</span>
-            <Trophy className="w-4 h-4 text-arena-cyan" />
           </div>
           <span className="text-2xl font-black text-ink font-display">{joinedRooms.length}</span>
         </div>
@@ -155,7 +141,6 @@ export default function DashboardPage() {
         <div className="bg-arena-card border border-arena-cardBorder rounded-xl p-5">
           <div className="flex items-center justify-between text-arena-muted mb-2">
             <span className="text-xs uppercase font-bold tracking-wider">Rooms Created</span>
-            <Sparkles className="w-4 h-4 text-arena-green" />
           </div>
           <span className="text-2xl font-black text-ink font-display">{createdRooms.length}</span>
         </div>
@@ -163,7 +148,6 @@ export default function DashboardPage() {
         <div className="bg-arena-card border border-arena-cardBorder rounded-xl p-5">
           <div className="flex items-center justify-between text-arena-muted mb-2">
             <span className="text-xs uppercase font-bold tracking-wider">My Teams</span>
-            <Users className="w-4 h-4 text-arena-gold" />
           </div>
           <span className="text-2xl font-black text-ink font-display">{teamMemberships.length}</span>
         </div>
@@ -171,7 +155,6 @@ export default function DashboardPage() {
         <div className="bg-arena-card border border-arena-cardBorder rounded-xl p-5">
           <div className="flex items-center justify-between text-arena-muted mb-2">
             <span className="text-xs uppercase font-bold tracking-wider">Public Arenas</span>
-            <Compass className="w-4 h-4 text-arena-rose" />
           </div>
           <span className="text-2xl font-black text-ink font-display">{availableRooms.length}</span>
         </div>
@@ -179,7 +162,7 @@ export default function DashboardPage() {
 
       {/* Tabs Section */}
       <div className="space-y-4">
-        <div className="flex items-center space-x-2 border-b border-arena-cardBorder pb-2 overflow-x-auto">
+        <ScrollStrip label="Arena lists" className="border-b border-arena-cardBorder" innerClassName="gap-2 pb-2">
           <button
             onClick={() => setActiveTab('available')}
             className={`px-4 py-2 rounded-full text-xs font-bold uppercase tracking-wider transition-all ${
@@ -220,14 +203,13 @@ export default function DashboardPage() {
           >
             Team Memberships ({teamMemberships.length})
           </button>
-        </div>
+        </ScrollStrip>
 
         {/* Tab 1: Available Public Rooms */}
         {activeTab === 'available' && (
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
             {availableRooms.length === 0 ? (
               <div className="col-span-full p-12 bg-arena-card border border-arena-cardBorder rounded-2xl text-center">
-                <Compass className="w-10 h-10 text-arena-muted mx-auto mb-3" />
                 <h3 className="text-base font-bold text-ink">No Public Rooms Open Yet</h3>
                 <p className="text-xs text-arena-muted mt-1 mb-4">
                   Be the pioneer and host the first auction room!
@@ -236,7 +218,7 @@ export default function DashboardPage() {
                   href="/rooms/create"
                   className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-arena-green text-arena-dark font-black text-xs uppercase"
                 >
-                  <PlusCircle className="w-4 h-4" />
+                  <Plus className="w-4 h-4" />
                   <span>Create An Arena Room</span>
                 </Link>
               </div>
@@ -285,7 +267,6 @@ export default function DashboardPage() {
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
             {joinedRooms.length === 0 ? (
               <div className="col-span-full p-12 bg-arena-card border border-arena-cardBorder rounded-2xl text-center">
-                <Trophy className="w-10 h-10 text-arena-muted mx-auto mb-3" />
                 <h3 className="text-base font-bold text-ink">You haven&apos;t joined any rooms</h3>
                 <p className="text-xs text-arena-muted mt-1">
                   Browse public rooms or join via invitation code above.
@@ -330,7 +311,6 @@ export default function DashboardPage() {
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
             {createdRooms.length === 0 ? (
               <div className="col-span-full p-12 bg-arena-card border border-arena-cardBorder rounded-2xl text-center">
-                <Sparkles className="w-10 h-10 text-arena-muted mx-auto mb-3" />
                 <h3 className="text-base font-bold text-ink">You haven&apos;t created any rooms</h3>
                 <p className="text-xs text-arena-muted mt-1 mb-4">
                   Set up your own custom purse, rounds, and auction rules!
@@ -339,7 +319,7 @@ export default function DashboardPage() {
                   href="/rooms/create"
                   className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-arena-green text-arena-dark font-black text-xs uppercase"
                 >
-                  <PlusCircle className="w-4 h-4" />
+                  <Plus className="w-4 h-4" />
                   <span>Create Arena Now</span>
                 </Link>
               </div>
@@ -382,7 +362,6 @@ export default function DashboardPage() {
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
             {teamMemberships.length === 0 ? (
               <div className="col-span-full p-12 bg-arena-card border border-arena-cardBorder rounded-2xl text-center">
-                <Users className="w-10 h-10 text-arena-muted mx-auto mb-3" />
                 <h3 className="text-base font-bold text-ink">No Team Assignments Yet</h3>
                 <p className="text-xs text-arena-muted mt-1">
                   Join a room to form an individual team or collaborate with friends.
@@ -436,7 +415,6 @@ export default function DashboardPage() {
       {recentActivity.length > 0 && (
         <div className="bg-arena-card border border-arena-cardBorder rounded-2xl p-6">
           <div className="flex items-center space-x-2 text-ink uppercase tracking-wider text-sm font-bold mb-4">
-            <Activity className="w-4 h-4 text-arena-cyan" />
             <span>Recent Auction Arena Activity</span>
           </div>
           <div className="space-y-3">

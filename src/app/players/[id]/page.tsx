@@ -3,16 +3,7 @@
 import React, { useEffect, useState } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import Link from 'next/link';
-import {
-  Trophy,
-  ArrowLeft,
-  Coins,
-  Shield,
-  Clock,
-  Sparkles,
-  Loader2,
-  AlertCircle,
-} from 'lucide-react';
+import { ArrowLeft, Alert, Spinner } from '@/components/icons';
 import PlayerCard from '@/components/player-card/PlayerCard';
 
 export default function PlayerDetailPage() {
@@ -42,7 +33,7 @@ export default function PlayerDetailPage() {
   if (loading) {
     return (
       <div className="min-h-[70vh] flex flex-col items-center justify-center space-y-3">
-        <Loader2 className="w-8 h-8 text-arena-cyan animate-spin" />
+        <Spinner className="w-8 h-8 text-arena-cyan animate-spin" />
         <span className="text-xs text-arena-muted uppercase tracking-wider font-semibold">
           Accessing Player Profile...
         </span>
@@ -53,7 +44,7 @@ export default function PlayerDetailPage() {
   if (error || !player) {
     return (
       <div className="max-w-md mx-auto my-16 p-8 bg-arena-card border border-arena-cardBorder rounded-2xl text-center">
-        <AlertCircle className="w-12 h-12 text-arena-rose mx-auto mb-3" />
+        <Alert className="w-12 h-12 text-arena-rose mx-auto mb-3" />
         <h2 className="text-xl font-bold text-ink uppercase font-display">Player Not Found</h2>
         <p className="text-xs text-arena-muted mt-2 mb-6">{error || 'Could not locate player profile'}</p>
         <Link

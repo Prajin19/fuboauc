@@ -2,21 +2,7 @@
 
 import React, { useState } from 'react';
 import { useRouter } from 'next/navigation';
-import {
-  Trophy,
-  Users,
-  Shield,
-  Coins,
-  Clock,
-  Repeat,
-  AlertCircle,
-  Loader2,
-  CheckCircle,
-  Sliders,
-  Globe,
-  Lock,
-  Zap,
-} from 'lucide-react';
+import { Check, Alert, Spinner } from '@/components/icons';
 import Link from 'next/link';
 
 // A cleared number field stays empty instead of 0, so typing 2 after clearing shows "2", not "02".
@@ -108,7 +94,6 @@ export default function CreateRoomPage() {
       {/* Page Header */}
       <div className="border-b border-arena-cardBorder/60 pb-6">
         <div className="flex items-center gap-2 mb-1">
-          <Trophy className="w-6 h-6 text-arena-cyan" />
           <h1 className="text-2xl sm:text-3xl font-black text-ink font-display uppercase tracking-wide">
             HOST A FOOTBALL AUCTION ARENA
           </h1>
@@ -120,7 +105,7 @@ export default function CreateRoomPage() {
 
       {error && (
         <div className="p-4 rounded-xl bg-arena-rose/10 border border-arena-rose/30 flex items-center gap-3 text-arena-rose text-xs font-semibold">
-          <AlertCircle className="w-5 h-5 shrink-0" />
+          <Alert className="w-5 h-5 shrink-0" />
           <span>{error}</span>
         </div>
       )}
@@ -129,7 +114,6 @@ export default function CreateRoomPage() {
         {/* Section 1: Room Identification & Visibility */}
         <div className="bg-arena-card border border-arena-cardBorder rounded-2xl p-6 sm:p-8 space-y-6 shadow-card-depth">
           <h2 className="text-lg font-black text-ink uppercase font-display flex items-center gap-2 border-b border-arena-cardBorder/60 pb-3">
-            <Globe className="w-5 h-5 text-arena-cyan" />
             <span>1. Arena Identity & Visibility</span>
           </h2>
 
@@ -175,7 +159,6 @@ export default function CreateRoomPage() {
                       : 'bg-arena-surface text-arena-muted border-arena-cardBorder hover:text-ink hover:bg-arena-cardBorder'
                   }`}
                 >
-                  <Globe className="w-4 h-4" />
                   <span>Public</span>
                 </button>
                 <button
@@ -187,7 +170,6 @@ export default function CreateRoomPage() {
                       : 'bg-arena-surface text-arena-muted border-arena-cardBorder hover:text-ink hover:bg-arena-cardBorder'
                   }`}
                 >
-                  <Lock className="w-4 h-4" />
                   <span>Private Code</span>
                 </button>
               </div>
@@ -207,7 +189,6 @@ export default function CreateRoomPage() {
                       : 'bg-arena-surface text-arena-muted border-arena-cardBorder hover:text-ink hover:bg-arena-cardBorder'
                   }`}
                 >
-                  <Shield className="w-4 h-4" />
                   <span>Solo (1/Team)</span>
                 </button>
                 <button
@@ -219,7 +200,6 @@ export default function CreateRoomPage() {
                       : 'bg-arena-surface text-arena-muted border-arena-cardBorder hover:text-ink hover:bg-arena-cardBorder'
                   }`}
                 >
-                  <Users className="w-4 h-4" />
                   <span>Collaborative</span>
                 </button>
               </div>
@@ -231,7 +211,6 @@ export default function CreateRoomPage() {
         <div className="bg-arena-card border border-arena-cardBorder rounded-2xl p-6 sm:p-8 space-y-4 shadow-card-depth">
           <div className="border-b border-arena-cardBorder/60 pb-3">
             <h2 className="text-lg font-black text-ink uppercase font-display flex items-center gap-2">
-              <Zap className="w-5 h-5 text-arena-cyan" />
               <span>Auction Economy Mode</span>
             </h2>
             <p className="text-xs text-arena-muted mt-1">
@@ -252,9 +231,6 @@ export default function CreateRoomPage() {
               <div>
                 <div className="flex items-center justify-between mb-2">
                   <div className="flex items-center gap-2">
-                    <div className="w-9 h-9 rounded-xl bg-arena-cyan/20 border border-arena-cyan/40 flex items-center justify-center text-arena-cyan font-black">
-                      ⚡
-                    </div>
                     <div>
                       <h3 className="text-base font-black uppercase tracking-wide text-ink">
                         Rush Auction
@@ -265,7 +241,7 @@ export default function CreateRoomPage() {
                     </div>
                   </div>
                   {auctionMode === 'RUSH' && (
-                    <CheckCircle className="w-5 h-5 text-arena-cyan flex-shrink-0" />
+                    <Check className="w-5 h-5 text-arena-cyan flex-shrink-0" />
                   )}
                 </div>
 
@@ -292,9 +268,6 @@ export default function CreateRoomPage() {
               <div>
                 <div className="flex items-center justify-between mb-2">
                   <div className="flex items-center gap-2">
-                    <div className="w-9 h-9 rounded-xl bg-arena-gold/20 border border-arena-gold/40 flex items-center justify-center text-arena-gold font-black">
-                      🛡️
-                    </div>
                     <div>
                       <h3 className="text-base font-black uppercase tracking-wide text-ink">
                         Financial Strategy
@@ -305,7 +278,7 @@ export default function CreateRoomPage() {
                     </div>
                   </div>
                   {auctionMode === 'FINANCIAL_STRATEGY' && (
-                    <CheckCircle className="w-5 h-5 text-arena-gold flex-shrink-0" />
+                    <Check className="w-5 h-5 text-arena-gold flex-shrink-0" />
                   )}
                 </div>
 
@@ -325,7 +298,6 @@ export default function CreateRoomPage() {
         {/* Section 2: Financial & Team Roster Structure */}
         <div className="bg-arena-card border border-arena-cardBorder rounded-2xl p-6 sm:p-8 space-y-6 shadow-card-depth">
           <h2 className="text-lg font-black text-ink uppercase font-display flex items-center gap-2 border-b border-arena-cardBorder/60 pb-3">
-            <Coins className="w-5 h-5 text-arena-gold" />
             <span>2. Team Purse & Roster Composition</span>
           </h2>
 
@@ -396,7 +368,6 @@ export default function CreateRoomPage() {
         {/* Section 3: Auction Engine & Bidding Rules */}
         <div className="bg-arena-card border border-arena-cardBorder rounded-2xl p-6 sm:p-8 space-y-6 shadow-card-depth">
           <h2 className="text-lg font-black text-ink uppercase font-display flex items-center gap-2 border-b border-arena-cardBorder/60 pb-3">
-            <Clock className="w-5 h-5 text-arena-rose" />
             <span>3. Auction Rounds & Real-Time Bidding</span>
           </h2>
 
@@ -467,7 +438,6 @@ export default function CreateRoomPage() {
         {/* Section 4: Trading & Tournament Formats */}
         <div className="bg-arena-card border border-arena-cardBorder rounded-2xl p-6 sm:p-8 space-y-6 shadow-card-depth">
           <h2 className="text-lg font-black text-ink uppercase font-display flex items-center gap-2 border-b border-arena-cardBorder/60 pb-3">
-            <Repeat className="w-5 h-5 text-arena-purple" />
             <span>4. Trading Phase & Tournament Simulation</span>
           </h2>
 
@@ -519,7 +489,7 @@ export default function CreateRoomPage() {
             disabled={loading || !name.trim()}
             className="px-8 py-3 rounded-full bg-arena-cyan text-arena-dark font-black text-xs uppercase tracking-wider hover:opacity-95 transition-all shadow-cyan-glow flex items-center gap-2 disabled:opacity-50"
           >
-            {loading ? <Loader2 className="w-4 h-4 animate-spin" /> : <Trophy className="w-4 h-4" />}
+            {loading && <Spinner className="w-4 h-4 animate-spin" />}
             <span>Initialize Arena</span>
           </button>
         </div>

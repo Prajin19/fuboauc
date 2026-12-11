@@ -2,17 +2,8 @@
 
 import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
-import {
-  Trophy,
-  Search,
-  Filter,
-  Users,
-  Shield,
-  Loader2,
-  SlidersHorizontal,
-  ArrowUpDown,
-  Upload,
-} from 'lucide-react';
+import { Spinner, Search, Upload, Close } from '@/components/icons';
+import { ScrollStrip } from '@/components/common/ScrollStrip';
 import PlayerCard from '@/components/player-card/PlayerCard';
 
 export default function PlayersCatalogPage() {
@@ -89,7 +80,6 @@ export default function PlayersCatalogPage() {
       <div className="border-b border-arena-cardBorder/60 pb-6 flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
           <div className="flex items-center gap-2 mb-1">
-            <Trophy className="w-6 h-6 text-arena-gold" />
             <h1 className="text-2xl sm:text-3xl font-black text-ink font-display uppercase tracking-wide">
               GLOBAL FOOTBALL PLAYER DATABASE
             </h1>
@@ -149,7 +139,7 @@ export default function PlayersCatalogPage() {
         </div>
 
         {/* Category Filter Pills */}
-        <div className="flex items-center gap-2 overflow-x-auto pb-1 pt-1">
+        <ScrollStrip label="Player categories" innerClassName="gap-2 py-1">
           {categories.map((cat) => (
             <button
               key={cat.id}
@@ -163,27 +153,26 @@ export default function PlayersCatalogPage() {
               {cat.label}
             </button>
           ))}
-        </div>
+        </ScrollStrip>
       </div>
 
       {/* Players Card Grid */}
       {loading ? (
         <div className="py-24 flex flex-col items-center justify-center space-y-3">
-          <Loader2 className="w-8 h-8 text-arena-cyan animate-spin" />
+          <Spinner className="w-8 h-8 text-arena-cyan animate-spin" />
           <span className="text-xs text-arena-muted uppercase tracking-wider font-semibold">
             Querying Football Scout Archives...
           </span>
         </div>
       ) : players.length === 0 ? (
         <div className="py-20 bg-arena-card border border-arena-cardBorder rounded-2xl text-center p-8">
-          <Users className="w-12 h-12 text-arena-muted mx-auto mb-3" />
           <h3 className="text-base font-bold text-ink uppercase">No Players Found</h3>
           <p className="text-xs text-arena-muted mt-1">
             Try adjusting your search criteria, category filters, or lowering the minimum rating.
           </p>
         </div>
       ) : (
-        <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4 justify-items-center">
+        <div className="grid grid-cols-[repeat(auto-fill,15rem)] gap-4 justify-center">
           {players.map((p) => (
             <PlayerCard
               key={p.id}
@@ -202,8 +191,9 @@ export default function PlayersCatalogPage() {
             <button
               onClick={() => setSelectedPlayer(null)}
               className="absolute top-4 right-4 text-arena-muted hover:text-ink text-lg p-2"
+              aria-label="Close"
             >
-              ✕
+              <Close className="w-5 h-5" />
             </button>
 
             <div className="flex flex-col sm:flex-row items-center sm:items-start gap-6 border-b border-arena-cardBorder/60 pb-6">

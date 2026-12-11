@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useEffect, useState } from 'react';
-import { Wifi, WifiOff, RefreshCw, CheckCircle2, AlertTriangle, Loader2 } from 'lucide-react';
+import { Check, Alert, Spinner, Retry } from '@/components/icons';
 
 export type ConnectionStatus = 'connected' | 'reconnecting' | 'disconnected' | 'restoring';
 
@@ -58,7 +58,7 @@ export default function ConnectionStatusBanner({
     >
       {status === 'reconnecting' && (
         <>
-          <Loader2 className="w-3.5 h-3.5 animate-spin text-arena-gold shrink-0" />
+          <Spinner className="w-3.5 h-3.5 animate-spin text-arena-gold shrink-0" />
           <span>
             Connection lost. Reconnecting...
             {reconnectAttempt > 0 && ` (Attempt ${reconnectAttempt}/${maxAttempts})`}
@@ -68,7 +68,7 @@ export default function ConnectionStatusBanner({
 
       {status === 'disconnected' && (
         <>
-          <WifiOff className="w-3.5 h-3.5 text-arena-rose shrink-0" />
+          <Alert className="w-3.5 h-3.5 text-arena-rose shrink-0" />
           <span>Connection lost. Network unavailable.</span>
           {onReconnect && (
             <button
@@ -76,7 +76,7 @@ export default function ConnectionStatusBanner({
               type="button"
               className="ml-1.5 px-2 py-0.5 rounded-full bg-arena-rose/80 hover:opacity-80 text-ink text-[11px] font-semibold flex items-center gap-1 transition-colors"
             >
-              <RefreshCw className="w-3 h-3" />
+              <Retry className="w-3 h-3" />
               Retry Now
             </button>
           )}
@@ -85,14 +85,14 @@ export default function ConnectionStatusBanner({
 
       {status === 'restoring' && (
         <>
-          <Loader2 className="w-3.5 h-3.5 animate-spin text-arena-cyan shrink-0" />
+          <Spinner className="w-3.5 h-3.5 animate-spin text-arena-cyan shrink-0" />
           <span>Reconnected. Synchronizing arena state...</span>
         </>
       )}
 
       {status === 'connected' && showConnectedBadge && (
         <>
-          <CheckCircle2 className="w-3.5 h-3.5 text-arena-green shrink-0" />
+          <Check className="w-3.5 h-3.5 text-arena-green shrink-0" />
           <span>Connected. Arena state up to date.</span>
         </>
       )}

@@ -4,28 +4,7 @@ import React, { useState, useEffect, useRef } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { getClientSocket } from '@/lib/socket-client';
-import {
-  ArrowLeftRight,
-  ArrowLeft,
-  Clock,
-  CheckCircle2,
-  XCircle,
-  RotateCcw,
-  Plus,
-  AlertCircle,
-  Loader2,
-  Users,
-  Check,
-  Send,
-  Sparkles,
-  History,
-  MessageSquare,
-  TrendingUp,
-  FileText,
-  Gavel,
-  ChevronRight,
-  Info,
-} from 'lucide-react';
+import { ArrowLeft, Check, Alert, Spinner, Clock, Send, Gavel, ArrowRight } from '@/components/icons';
 import {
   TradeOfferDto,
   TradingWindowSnapshot,
@@ -518,7 +497,7 @@ export default function TradingArenaPage() {
   if (loading) {
     return (
       <div className="min-h-screen bg-arena-dark flex flex-col items-center justify-center space-y-3">
-        <Loader2 className="w-8 h-8 text-arena-cyan animate-spin" />
+        <Spinner className="w-8 h-8 text-arena-cyan animate-spin" />
         <span className="text-xs text-arena-muted uppercase tracking-wider font-semibold">
           Synchronizing Transfer Market #{code}...
         </span>
@@ -542,9 +521,6 @@ export default function TradingArenaPage() {
           </Link>
           <div className="h-4 w-px bg-arena-cardBorder hidden sm:block" />
           <div className="flex items-center space-x-2.5">
-            <div className="w-8 h-8 rounded-lg bg-arena-cyan/15 border border-arena-cyan/30 flex items-center justify-center text-arena-cyan">
-              <ArrowLeftRight className="w-4 h-4" />
-            </div>
             <div>
               <h1 className="text-sm font-bold text-ink flex items-center gap-2">
                 <span>Transfer Market</span>
@@ -611,7 +587,6 @@ export default function TradingArenaPage() {
                 : 'text-arena-muted hover:text-ink hover:bg-arena-card'
             }`}
           >
-            <ArrowLeftRight className="w-4 h-4" />
             <span>Propose Exchange</span>
           </button>
           <button
@@ -622,7 +597,6 @@ export default function TradingArenaPage() {
                 : 'text-arena-muted hover:text-ink hover:bg-arena-card'
             }`}
           >
-            <History className="w-4 h-4" />
             <span>Negotiations & Proposals</span>
             {offers.filter((o) => o.status === 'PENDING' || o.status === 'COUNTERED').length > 0 && (
               <span className="w-4 h-4 rounded-full bg-arena-gold text-arena-dark text-[10px] font-extrabold flex items-center justify-center">
@@ -638,7 +612,6 @@ export default function TradingArenaPage() {
                 : 'text-arena-muted hover:text-ink hover:bg-arena-card'
             }`}
           >
-            <FileText className="w-4 h-4" />
             <span>Transfer Ledger ({transactions.length})</span>
           </button>
         </div>
@@ -648,7 +621,7 @@ export default function TradingArenaPage() {
           <div className="space-y-6">
             {!isWindowOpen && (
               <div className="p-4 rounded-2xl bg-arena-gold/10 border border-arena-gold/30 text-arena-gold text-xs sm:text-sm flex items-center gap-3">
-                <AlertCircle className="w-5 h-5 shrink-0 text-arena-gold" />
+                <Alert className="w-5 h-5 shrink-0 text-arena-gold" />
                 <span>
                   {windowSnapshot?.status === 'CLOSED'
                     ? 'Trading is closed. Offers that were still open were cancelled when it closed.'
@@ -672,7 +645,6 @@ export default function TradingArenaPage() {
                   <div className="bg-arena-cyan/10 border border-arena-cyan/40 rounded-2xl p-4 flex items-center justify-between gap-3">
                     <div>
                       <h3 className="text-sm font-bold text-ink flex items-center gap-2">
-                        <ArrowLeftRight className="w-4 h-4 text-arena-cyan" />
                         Counteroffer (Version #{counterModalOffer.currentVersionNumber + 1})
                       </h3>
                       <p className="text-xs text-arena-muted">
@@ -685,7 +657,7 @@ export default function TradingArenaPage() {
                       onClick={cancelCounter}
                       className="px-3 py-1.5 rounded-full text-xs text-arena-muted hover:text-ink flex items-center gap-1"
                     >
-                      <XCircle className="w-4 h-4" /> Cancel
+ Cancel
                     </button>
                   </div>
                 )}
@@ -867,7 +839,7 @@ export default function TradingArenaPage() {
                         }
                         className="px-6 py-2.5 rounded-full bg-arena-cyan hover:bg-arena-cyan/90 text-arena-dark font-extrabold text-xs sm:text-sm uppercase tracking-wider shadow-cyan-glow flex items-center gap-2 disabled:opacity-40 disabled:cursor-not-allowed transition-all"
                       >
-                        {actionLoading ? <Loader2 className="w-4 h-4 animate-spin" /> : <Send className="w-4 h-4" />}
+                        {actionLoading ? <Spinner className="w-4 h-4 animate-spin" /> : <Send className="w-4 h-4" />}
                         <span>
                           {counterModalOffer
                             ? `Submit Counteroffer (Version #${counterModalOffer.currentVersionNumber + 1})`
@@ -887,7 +859,6 @@ export default function TradingArenaPage() {
           <div className="space-y-4">
             {offers.length === 0 && (
               <div className="p-12 text-center text-arena-muted bg-arena-card border border-arena-cardBorder rounded-2xl space-y-2">
-                <ArrowLeftRight className="w-10 h-10 mx-auto text-arena-muted/40" />
                 <h3 className="text-sm font-bold text-ink">No Active Trade Negotiations</h3>
                 <p className="text-xs text-arena-muted">
                   Use the &quot;Propose Exchange&quot; tab to initiate player exchange talks with other managers.
@@ -908,7 +879,7 @@ export default function TradingArenaPage() {
                   <div className="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-arena-cardBorder">
                     <div className="flex items-center space-x-3">
                       <span className="text-xs font-extrabold text-ink">
-                        {offer.senderTeamName} ➔ {offer.receiverTeamName}
+                        {offer.senderTeamName} <ArrowRight className="w-3 h-3 inline -mt-0.5" /> {offer.receiverTeamName}
                       </span>
                       <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-arena-dark border border-arena-cardBorder text-arena-cyan">
                         Version #{offer.currentVersionNumber}
@@ -1036,7 +1007,6 @@ export default function TradingArenaPage() {
           <div className="space-y-4">
             {transactions.length === 0 && (
               <div className="p-12 text-center text-arena-muted bg-arena-card border border-arena-cardBorder rounded-2xl">
-                <FileText className="w-10 h-10 mx-auto text-arena-muted/40 mb-2" />
                 <h3 className="text-sm font-bold text-ink">No Completed Transfers Yet</h3>
                 <p className="text-xs text-arena-muted">
                   Executed player exchanges will be permanently recorded here with an immutable audit trail.
@@ -1051,7 +1021,7 @@ export default function TradingArenaPage() {
               >
                 <div className="flex items-center justify-between pb-2 border-b border-arena-cardBorder text-xs">
                   <div className="flex items-center space-x-2">
-                    <CheckCircle2 className="w-4 h-4 text-arena-green" />
+                    <Check className="w-4 h-4 text-arena-green" />
                     <span className="font-bold text-ink">
                       {tx.team1Name} ⇄ {tx.team2Name}
                     </span>
@@ -1077,7 +1047,7 @@ export default function TradingArenaPage() {
                         </span>
                       </div>
                       <span className="text-[10px] font-semibold text-arena-cyan">
-                        {tr.fromTeamName} ➔ {tr.toTeamName}
+                        {tr.fromTeamName} <ArrowRight className="w-3 h-3 inline -mt-0.5" /> {tr.toTeamName}
                       </span>
                     </div>
                   ))}

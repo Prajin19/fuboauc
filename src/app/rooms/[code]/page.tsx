@@ -3,30 +3,8 @@
 import React, { useEffect, useState, useRef } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import Link from 'next/link';
-import {
-  Trophy,
-  Users,
-  Shield,
-  Coins,
-  Clock,
-  Repeat,
-  Copy,
-  Check,
-  AlertCircle,
-  Loader2,
-  Lock,
-  Globe,
-  Settings,
-  PlusCircle,
-  LogOut,
-  RefreshCw,
-  Trash2,
-  UserCheck,
-  ChevronRight,
-  Flame,
-  MessageSquare,
-  ArrowLeftRight,
-} from 'lucide-react';
+import { ChevronRight, Check, Alert, Spinner, Lock, Plus, Copy, Trash, Retry, Close } from '@/components/icons';
+import { ScrollStrip } from '@/components/common/ScrollStrip';
 import RoomChatDrawer from '@/components/chat/RoomChatDrawer';
 import { getClientSocket } from '@/lib/socket-client';
 import ConnectionStatusBanner, { ConnectionStatus } from '@/components/common/ConnectionStatusBanner';
@@ -445,7 +423,7 @@ export default function RoomLobbyPage() {
   if (loading) {
     return (
       <div className="min-h-[75vh] flex flex-col items-center justify-center space-y-3">
-        <Loader2 className="w-8 h-8 text-arena-cyan animate-spin" />
+        <Spinner className="w-8 h-8 text-arena-cyan animate-spin" />
         <span className="text-xs text-arena-muted uppercase tracking-wider font-semibold">
           Synchronizing Room Lobby #{code}...
         </span>
@@ -456,7 +434,7 @@ export default function RoomLobbyPage() {
   if (error || !roomData) {
     return (
       <div className="max-w-md mx-auto my-16 p-8 bg-arena-card border border-arena-cardBorder rounded-2xl text-center">
-        <AlertCircle className="w-12 h-12 text-arena-rose mx-auto mb-3" />
+        <Alert className="w-12 h-12 text-arena-rose mx-auto mb-3" />
         <h2 className="text-xl font-bold text-ink uppercase font-display">Arena Unavailable</h2>
         <p className="text-xs text-arena-muted mt-2 mb-6">{error || 'Could not locate this room'}</p>
         <Link
@@ -514,13 +492,13 @@ export default function RoomLobbyPage() {
             <div className="flex items-center gap-3 mb-2 flex-wrap">
               <span className="flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-mono font-bold bg-arena-dark border border-arena-cyan/30 text-arena-cyan">
                 #{code}
-                <button onClick={handleCopyCode} title="Copy Code" className="hover:text-ink ml-1">
+                <button onClick={handleCopyCode} title="Copy Code" aria-label="Copy room code" className="hover:text-ink ml-1">
                   {copied ? <Check className="w-3.5 h-3.5 text-arena-green" /> : <Copy className="w-3.5 h-3.5" />}
                 </button>
               </span>
 
               <span className="flex items-center gap-1 px-2.5 py-1 rounded-full text-[10px] font-bold uppercase bg-arena-surface border border-arena-cardBorder text-arena-muted">
-                {visibility === 'PUBLIC' ? <Globe className="w-3 h-3 text-arena-cyan" /> : <Lock className="w-3 h-3 text-arena-rose" />}
+                {visibility === 'PUBLIC' ? null : <Lock className="w-3 h-3 text-arena-rose" />}
                 <span>{visibility}</span>
               </span>
 
@@ -555,7 +533,7 @@ export default function RoomLobbyPage() {
                 disabled={actionLoading || status !== 'WAITING'}
                 className="px-6 py-3 rounded-full bg-arena-cyan text-arena-dark font-black text-xs uppercase tracking-wider hover:opacity-80 transition-all shadow-cyan-glow flex items-center justify-center gap-2 disabled:opacity-50"
               >
-                {actionLoading ? <Loader2 className="w-4 h-4 animate-spin" /> : <UserCheck className="w-4 h-4" />}
+                {actionLoading && <Spinner className="w-4 h-4 animate-spin" />}
                 <span>{status === 'WAITING' ? 'Join Arena Room' : 'Registration Closed'}</span>
               </button>
             ) : userTeam ? (
@@ -579,7 +557,7 @@ export default function RoomLobbyPage() {
                 onClick={() => setShowCreateTeamModal(true)}
                 className="px-6 py-3 rounded-full bg-arena-green text-arena-dark font-black text-xs uppercase tracking-wider hover:opacity-80 transition-all shadow-green-glow flex items-center justify-center gap-2"
               >
-                <PlusCircle className="w-4 h-4" />
+                <Plus className="w-4 h-4" />
                 <span>Found A Franchise</span>
               </button>
             ) : null}
@@ -590,14 +568,12 @@ export default function RoomLobbyPage() {
                   href={`/rooms/${code}/squad`}
                   className="px-3.5 py-2.5 rounded-full bg-arena-surface hover:bg-arena-cardBorder border border-arena-cardBorder text-ink font-bold text-xs uppercase tracking-wider flex items-center gap-1.5 transition-all"
                 >
-                  <Users className="w-3.5 h-3.5 text-arena-cyan" />
                   <span>Squad HQ</span>
                 </Link>
                 <Link
                   href={`/rooms/${code}/lineup`}
                   className="px-3.5 py-2.5 rounded-full bg-arena-surface hover:bg-arena-cardBorder border border-arena-cardBorder text-ink font-bold text-xs uppercase tracking-wider flex items-center gap-1.5 transition-all"
                 >
-                  <Shield className="w-3.5 h-3.5 text-arena-gold" />
                   <span>Final XI Pitch</span>
                 </Link>
               </div>
@@ -609,21 +585,18 @@ export default function RoomLobbyPage() {
                   href={`/rooms/${code}/trading`}
                   className="px-3.5 py-2.5 rounded-full bg-arena-surface hover:bg-arena-cardBorder border border-arena-cyan/40 text-arena-cyan font-bold text-xs uppercase tracking-wider flex items-center gap-1.5 transition-all"
                 >
-                  <ArrowLeftRight className="w-3.5 h-3.5" />
                   <span>Transfer Market</span>
                 </Link>
                 <Link
                   href={`/rooms/${code}/tournament`}
                   className="px-3.5 py-2.5 rounded-full bg-arena-surface hover:bg-arena-cardBorder border border-arena-gold/40 text-arena-gold font-bold text-xs uppercase tracking-wider flex items-center gap-1.5 transition-all shadow-gold-glow/20"
                 >
-                  <Trophy className="w-3.5 h-3.5" />
                   <span>Tournament Arena</span>
                 </Link>
                 <button
                   onClick={() => setShowChatDrawer(true)}
                   className="px-3.5 py-2.5 rounded-full bg-arena-surface hover:bg-arena-cardBorder border border-arena-cyan/40 text-arena-cyan font-bold text-xs uppercase tracking-wider flex items-center gap-1.5 transition-all relative"
                 >
-                  <MessageSquare className="w-3.5 h-3.5" />
                   <span>Room Chat</span>
                   {chatUnreadCount > 0 && (
                     <span className="w-4 h-4 rounded-full bg-arena-cyan text-arena-dark text-[10px] font-extrabold flex items-center justify-center animate-pulse">
@@ -635,6 +608,7 @@ export default function RoomLobbyPage() {
                   href={`/rooms/${code}/chat`}
                   className="p-2.5 rounded-xl bg-arena-surface hover:bg-arena-cardBorder border border-arena-cardBorder text-arena-muted hover:text-ink text-xs transition-all hidden sm:flex"
                   title="Full Screen Chat"
+                  aria-label="Full Screen Chat"
                 >
                   <ChevronRight className="w-3.5 h-3.5" />
                 </Link>
@@ -646,7 +620,6 @@ export default function RoomLobbyPage() {
                 href={`/rooms/${code}/auction`}
                 className="px-6 py-3 rounded-full bg-arena-gold text-arena-dark font-black text-xs uppercase tracking-wider flex items-center justify-center gap-2 shadow-gold-glow hover:opacity-80 transition-all animate-pulse"
               >
-                <Flame className="w-4 h-4" />
                 <span>Enter Live Auction Arena</span>
               </Link>
             )}
@@ -690,7 +663,6 @@ export default function RoomLobbyPage() {
         <div className="bg-arena-card border border-arena-green/30 rounded-2xl p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div className="space-y-1">
             <h2 className="text-sm font-bold text-ink uppercase tracking-wider flex items-center gap-2">
-              <UserCheck className="w-4 h-4 text-arena-green" />
               <span>Ready To Start?</span>
             </h2>
             <p className="text-xs text-arena-muted max-w-xl">
@@ -725,7 +697,7 @@ export default function RoomLobbyPage() {
                       : 'bg-arena-green border-arena-green text-arena-dark shadow-green-glow hover:opacity-80'
                   }`}
                 >
-                  {myTeamReady ? 'Ready ✓' : "I'm Ready"}
+                  {myTeamReady ? <><Check className="w-4 h-4 inline -mt-0.5" /> Ready</> : "I'm Ready"}
                 </button>
               ) : (
                 <span className="text-[11px] text-arena-muted italic">Only franchise members vote</span>
@@ -736,7 +708,7 @@ export default function RoomLobbyPage() {
       )}
 
       {/* Tabs Navigation */}
-      <div className="border-b border-arena-cardBorder flex items-center gap-3 overflow-x-auto pb-1">
+      <ScrollStrip label="Room sections" className="border-b border-arena-cardBorder" innerClassName="gap-3 pb-1">
         <button
           onClick={() => setActiveTab('teams')}
           className={`px-4 py-2.5 rounded-full text-xs font-bold uppercase tracking-wider transition-all flex items-center gap-2 ${
@@ -745,7 +717,6 @@ export default function RoomLobbyPage() {
               : 'text-arena-muted hover:text-ink'
           }`}
         >
-          <Shield className="w-4 h-4" />
           <span>Franchises ({teams.length})</span>
         </button>
 
@@ -757,7 +728,6 @@ export default function RoomLobbyPage() {
               : 'text-arena-muted hover:text-ink'
           }`}
         >
-          <Users className="w-4 h-4" />
           <span>Participants ({members.length})</span>
         </button>
 
@@ -769,7 +739,6 @@ export default function RoomLobbyPage() {
               : 'text-arena-muted hover:text-ink'
           }`}
         >
-          <Clock className="w-4 h-4" />
           <span>Rules & Configuration</span>
         </button>
 
@@ -782,11 +751,10 @@ export default function RoomLobbyPage() {
                 : 'text-arena-gold/80 hover:text-arena-gold'
             }`}
           >
-            <Settings className="w-4 h-4" />
             <span>Admin Headquarters</span>
           </button>
         )}
-      </div>
+      </ScrollStrip>
 
       {/* TAB 1: Teams & Franchises */}
       {activeTab === 'teams' && (
@@ -804,7 +772,7 @@ export default function RoomLobbyPage() {
                 onClick={() => setShowCreateTeamModal(true)}
                 className="px-4 py-2 rounded-full bg-arena-green text-arena-dark font-black text-xs uppercase flex items-center gap-1.5 shadow-green-glow"
               >
-                <PlusCircle className="w-4 h-4" />
+                <Plus className="w-4 h-4" />
                 <span>Found Team</span>
               </button>
             )}
@@ -812,7 +780,6 @@ export default function RoomLobbyPage() {
 
           {teams.length === 0 ? (
             <div className="p-12 bg-arena-card border border-arena-cardBorder rounded-2xl text-center">
-              <Shield className="w-12 h-12 text-arena-muted mx-auto mb-3" />
               <h3 className="text-base font-bold text-ink">No Franchises Founded Yet</h3>
               <p className="text-xs text-arena-muted mt-1 mb-4">
                 Be the first manager to create a franchise in this arena!
@@ -970,7 +937,6 @@ export default function RoomLobbyPage() {
       {activeTab === 'rules' && settings && (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
           <div className="bg-arena-card border border-arena-cardBorder rounded-2xl p-6">
-            <Coins className="w-6 h-6 text-arena-gold mb-3" />
             <h3 className="text-base font-bold text-ink uppercase mb-1">Financial Structure</h3>
             <div className="space-y-2 text-xs text-arena-muted mt-3">
               <div className="flex justify-between"><span>Initial Team Purse:</span> <strong className="text-ink">${settings.initialPurse}M</strong></div>
@@ -980,7 +946,6 @@ export default function RoomLobbyPage() {
           </div>
 
           <div className="bg-arena-card border border-arena-cardBorder rounded-2xl p-6">
-            <Clock className="w-6 h-6 text-arena-rose mb-3" />
             <h3 className="text-base font-bold text-ink uppercase mb-1">Auction Timing</h3>
             <div className="space-y-2 text-xs text-arena-muted mt-3">
               <div className="flex justify-between"><span>Players Per Round:</span> <strong className="text-arena-cyan font-bold">{settings.playersPerRound} players</strong></div>
@@ -990,7 +955,6 @@ export default function RoomLobbyPage() {
           </div>
 
           <div className="bg-arena-card border border-arena-cardBorder rounded-2xl p-6">
-            <Repeat className="w-6 h-6 text-arena-purple mb-3" />
             <h3 className="text-base font-bold text-ink uppercase mb-1">Squad & Tournament</h3>
             <div className="space-y-2 text-xs text-arena-muted mt-3">
               <div className="flex justify-between"><span>Target Squad Capacity:</span> <strong className="text-ink">{settings.squadSize} players</strong></div>
@@ -1006,7 +970,6 @@ export default function RoomLobbyPage() {
         <div className="bg-arena-card border border-arena-cardBorder rounded-2xl p-6 sm:p-8 space-y-8">
           <div>
             <h2 className="text-xl font-black text-ink font-display uppercase tracking-wide flex items-center gap-2">
-              <Settings className="w-5 h-5 text-arena-gold" />
               <span>Room Administrator Controls</span>
             </h2>
             <p className="text-xs text-arena-muted mt-1">
@@ -1077,7 +1040,7 @@ export default function RoomLobbyPage() {
               disabled={actionLoading}
               className="px-4 py-2 rounded-full bg-arena-surface border border-arena-cardBorder text-ink text-xs font-bold uppercase flex items-center gap-2 hover:border-arena-cyan"
             >
-              <RefreshCw className="w-3.5 h-3.5" />
+              <Retry className="w-3.5 h-3.5" />
               <span>Regenerate Room Code</span>
             </button>
           </div>
@@ -1103,8 +1066,9 @@ export default function RoomLobbyPage() {
                       disabled={actionLoading}
                       className="p-2 text-arena-muted hover:text-arena-rose transition-colors rounded-full"
                       title="Remove participant"
+                      aria-label="Remove participant"
                     >
-                      <Trash2 className="w-4 h-4" />
+                      <Trash className="w-4 h-4" />
                     </button>
                   </div>
                 ))}
@@ -1123,7 +1087,7 @@ export default function RoomLobbyPage() {
               disabled={actionLoading}
               className="px-4 py-2 rounded-full bg-arena-rose/20 border border-arena-rose/50 text-arena-rose hover:bg-arena-rose hover:text-arena-dark text-xs font-bold uppercase flex items-center gap-2 transition-all disabled:opacity-50"
             >
-              <Trash2 className="w-3.5 h-3.5" />
+              <Trash className="w-3.5 h-3.5" />
               <span>Close Room</span>
             </button>
           </div>
@@ -1141,8 +1105,9 @@ export default function RoomLobbyPage() {
               <button
                 onClick={() => setShowCreateTeamModal(false)}
                 className="text-arena-muted hover:text-ink text-xs"
+                aria-label="Close"
               >
-                ✕
+                <Close className="w-4 h-4" />
               </button>
             </div>
 
@@ -1184,7 +1149,7 @@ export default function RoomLobbyPage() {
                   disabled={actionLoading || !newTeamName.trim()}
                   className="px-5 py-2.5 rounded-full bg-arena-green text-arena-dark font-black text-xs uppercase shadow-green-glow disabled:opacity-50"
                 >
-                  {actionLoading ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : 'Confirm Franchise'}
+                  {actionLoading ? <Spinner className="w-3.5 h-3.5 animate-spin" /> : 'Confirm Franchise'}
                 </button>
               </div>
             </form>

@@ -1,16 +1,6 @@
 import React from 'react';
 import Link from 'next/link';
-import {
-  Trophy,
-  Zap,
-  Users,
-  Repeat,
-  ShieldAlert,
-  Flame,
-  ArrowRight,
-  TrendingUp,
-  Award,
-} from 'lucide-react';
+import { ArrowRight, Gavel, Team, Trophy } from '@/components/icons';
 
 export default function HomePage() {
   return (
@@ -19,7 +9,6 @@ export default function HomePage() {
       <section className="bg-ink text-white">
         <div className="px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto pt-20 pb-24">
           <div className="inline-flex items-center space-x-2 px-4 py-1.5 rounded-full bg-canvas text-ink text-xs font-medium uppercase tracking-wider mb-8">
-            <Zap className="w-4 h-4" />
             <span>Real-Time Football Auction Simulator</span>
           </div>
 
@@ -81,9 +70,7 @@ export default function HomePage() {
 
           <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
             <div className="bg-arena-card border border-arena-cardBorder rounded-2xl p-7 relative hover:border-arena-cyan/50 transition-colors group">
-              <div className="w-12 h-12 rounded-xl bg-arena-cyan/10 border border-arena-cyan/30 flex items-center justify-center text-arena-cyan mb-6 group-hover:scale-110 transition-transform">
-                <Flame className="w-6 h-6" />
-              </div>
+              <Gavel className="w-9 h-9 text-ink mb-6" />
               <h3 className="text-xl font-bold text-ink mb-2 font-display">Live Auction Engine</h3>
               <p className="text-sm text-arena-muted leading-relaxed">
                 Fast-paced real-time bidding with server-synchronized countdowns, anti-sniping extensions, and atomic concurrency safety.
@@ -91,9 +78,7 @@ export default function HomePage() {
             </div>
 
             <div className="bg-arena-card border border-arena-cardBorder rounded-2xl p-7 relative hover:border-arena-green/50 transition-colors group">
-              <div className="w-12 h-12 rounded-xl bg-arena-green/10 border border-arena-green/30 flex items-center justify-center text-arena-green mb-6 group-hover:scale-110 transition-transform">
-                <Users className="w-6 h-6" />
-              </div>
+              <Team className="w-9 h-9 text-ink mb-6" />
               <h3 className="text-xl font-bold text-ink mb-2 font-display">Collaborative Squads</h3>
               <p className="text-sm text-arena-muted leading-relaxed">
                 Play solo or team up with friends. Form collaborative franchises, elect captains, and coordinate bidding in real time.
@@ -101,9 +86,7 @@ export default function HomePage() {
             </div>
 
             <div className="bg-arena-card border border-arena-cardBorder rounded-2xl p-7 relative hover:border-arena-gold/50 transition-colors group">
-              <div className="w-12 h-12 rounded-xl bg-arena-gold/10 border border-arena-gold/30 flex items-center justify-center text-arena-gold mb-6 group-hover:scale-110 transition-transform">
-                <Trophy className="w-6 h-6" />
-              </div>
+              <Trophy className="w-9 h-9 text-ink mb-6" />
               <h3 className="text-xl font-bold text-ink mb-2 font-display">Simulated Tournaments</h3>
               <p className="text-sm text-arena-muted leading-relaxed">
                 Pick your final 11 on the tactical pitch, test chemistry and attributes in full league and knockout tournaments with match reports.

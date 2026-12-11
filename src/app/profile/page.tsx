@@ -2,7 +2,7 @@
 
 import React, { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { User, AlertCircle, CheckCircle2, Loader2, Save } from 'lucide-react';
+import { Check, Alert, Spinner } from '@/components/icons';
 
 export default function ProfilePage() {
   const router = useRouter();
@@ -64,7 +64,7 @@ export default function ProfilePage() {
   if (loading) {
     return (
       <div className="min-h-[60vh] flex items-center justify-center">
-        <Loader2 className="w-8 h-8 text-arena-cyan animate-spin" />
+        <Spinner className="w-8 h-8 text-arena-cyan animate-spin" />
       </div>
     );
   }
@@ -93,9 +93,9 @@ export default function ProfilePage() {
             }`}
           >
             {message.type === 'success' ? (
-              <CheckCircle2 className="w-4 h-4 shrink-0" />
+              <Check className="w-4 h-4 shrink-0" />
             ) : (
-              <AlertCircle className="w-4 h-4 shrink-0" />
+              <Alert className="w-4 h-4 shrink-0" />
             )}
             <span>{message.text}</span>
           </div>
@@ -146,7 +146,7 @@ export default function ProfilePage() {
             disabled={saving}
             className="w-full py-3 rounded-full bg-arena-cyan text-arena-dark font-black text-xs uppercase tracking-wider hover:opacity-80 transition-all shadow-cyan-glow flex items-center justify-center gap-2 disabled:opacity-50"
           >
-            {saving ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
+            {saving && <Spinner className="w-4 h-4 animate-spin" />}
             <span>Save Profile</span>
           </button>
         </form>

@@ -8,17 +8,7 @@ import React, {
   useRef,
   useEffect,
 } from 'react';
-import {
-  CheckCircle2,
-  AlertCircle,
-  AlertTriangle,
-  Info,
-  X,
-  Play,
-  RotateCcw,
-  Trash2,
-  ShieldAlert,
-} from 'lucide-react';
+import { Close, Check, Alert, Info, Trash, Play } from '@/components/icons';
 
 export type NotificationType = 'success' | 'error' | 'warning' | 'info';
 
@@ -233,19 +223,19 @@ export function NotificationProvider({ children }: { children: React.ReactNode }
             success: {
               border: 'border-arena-green/50 bg-canvas',
               badge: 'bg-arena-green/20 text-arena-green border-arena-green/40',
-              icon: <CheckCircle2 className="w-5 h-5 text-arena-green shrink-0" />,
+              icon: <Check className="w-5 h-5 text-arena-green shrink-0" />,
               progress: 'bg-arena-green',
             },
             error: {
               border: 'border-arena-rose/50 bg-canvas',
               badge: 'bg-arena-rose/20 text-arena-rose border-arena-rose/40',
-              icon: <AlertCircle className="w-5 h-5 text-arena-rose shrink-0" />,
+              icon: <Alert className="w-5 h-5 text-arena-rose shrink-0" />,
               progress: 'bg-arena-rose',
             },
             warning: {
               border: 'border-arena-gold/50 bg-canvas',
               badge: 'bg-arena-gold/20 text-arena-gold border-arena-gold/40',
-              icon: <AlertTriangle className="w-5 h-5 text-arena-gold shrink-0" />,
+              icon: <Alert className="w-5 h-5 text-arena-gold shrink-0" />,
               progress: 'bg-arena-gold',
             },
             info: {
@@ -280,7 +270,7 @@ export function NotificationProvider({ children }: { children: React.ReactNode }
                   className="text-arena-muted hover:text-ink transition-colors p-1 rounded-full hover:bg-ink/5 shrink-0"
                   aria-label="Dismiss notification"
                 >
-                  <X className="w-3.5 h-3.5" />
+                  <Close className="w-3.5 h-3.5" />
                 </button>
               </div>
 
@@ -314,11 +304,11 @@ export function NotificationProvider({ children }: { children: React.ReactNode }
             <div className="flex items-center gap-3.5 mb-4">
               {confirmDialog.options.variant === 'destructive' ? (
                 <div className="w-10 h-10 rounded-xl bg-arena-rose/20 border border-arena-rose/40 flex items-center justify-center text-arena-rose shrink-0">
-                  <Trash2 className="w-5 h-5" />
+                  <Trash className="w-5 h-5" />
                 </div>
               ) : confirmDialog.options.variant === 'warning' ? (
                 <div className="w-10 h-10 rounded-xl bg-arena-gold/20 border border-arena-gold/40 flex items-center justify-center text-arena-gold shrink-0">
-                  <AlertTriangle className="w-5 h-5" />
+                  <Alert className="w-5 h-5" />
                 </div>
               ) : (
                 <div className="w-10 h-10 rounded-xl bg-arena-green/20 border border-arena-green/40 flex items-center justify-center text-arena-green shrink-0">

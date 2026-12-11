@@ -6,18 +6,7 @@ import Link from 'next/link';
 import { getClientSocket } from '@/lib/socket-client';
 import { useRoomPhase } from '@/components/common/PhaseBanner';
 import { resolveRoomMembers, RawRoomMember } from '@/modules/chat/chat-member.helper';
-import {
-  MessageSquare,
-  Send,
-  Loader2,
-  Users,
-  Shield,
-  ArrowLeft,
-  Gavel,
-  CheckCircle2,
-  AlertCircle,
-  Sparkles,
-} from 'lucide-react';
+import { ArrowLeft, Alert, Spinner, Send, Chat } from '@/components/icons';
 
 interface RoomMessage {
   id: string;
@@ -258,9 +247,6 @@ export default function RoomChatFullPage() {
           </Link>
           <div className="h-4 w-px bg-arena-cardBorder hidden sm:block" />
           <div className="flex items-center space-x-2.5">
-            <div className="w-8 h-8 rounded-lg bg-arena-cyan/15 border border-arena-cyan/30 flex items-center justify-center text-arena-cyan">
-              <MessageSquare className="w-4 h-4" />
-            </div>
             <div>
               <h1 className="text-sm font-bold text-ink flex items-center gap-2">
                 <span>{roomName || 'Room Chat'}</span>
@@ -281,14 +267,12 @@ export default function RoomChatFullPage() {
             href={`/rooms/${code}/auction`}
             className="px-3 py-1.5 rounded-full bg-arena-cardBorder/60 hover:bg-arena-cardBorder text-arena-cyan text-xs font-bold flex items-center gap-1.5 transition-colors border border-arena-cardBorder"
           >
-            <Gavel className="w-3.5 h-3.5" />
             <span>Auction Arena</span>
           </Link>
           <Link
             href={`/rooms/${code}/squad`}
             className="px-3 py-1.5 rounded-full bg-arena-cardBorder/60 hover:bg-arena-cardBorder text-arena-gold text-xs font-bold flex items-center gap-1.5 transition-colors border border-arena-cardBorder hidden sm:flex"
           >
-            <Shield className="w-3.5 h-3.5" />
             <span>Squad HQ</span>
           </Link>
         </div>
@@ -302,23 +286,20 @@ export default function RoomChatFullPage() {
           <div className="flex-1 overflow-y-auto p-4 sm:p-6 space-y-4 bg-arena-dark/30">
             {loading && (
               <div className="flex flex-col items-center justify-center h-64 space-y-3 text-arena-muted">
-                <Loader2 className="w-8 h-8 animate-spin text-arena-cyan" />
+                <Spinner className="w-8 h-8 animate-spin text-arena-cyan" />
                 <span className="text-sm">Connecting to room broadcast...</span>
               </div>
             )}
 
             {!loading && error && (
               <div className="p-4 rounded-xl bg-arena-rose/10 border border-arena-rose/30 text-arena-rose text-sm flex items-center gap-2">
-                <AlertCircle className="w-5 h-5 shrink-0" />
+                <Alert className="w-5 h-5 shrink-0" />
                 <span>{error}</span>
               </div>
             )}
 
             {!loading && messages.length === 0 && !error && (
               <div className="flex flex-col items-center justify-center h-80 text-center text-arena-muted px-4">
-                <div className="w-14 h-14 rounded-2xl bg-arena-card border border-arena-cardBorder flex items-center justify-center mb-3 text-arena-cyan">
-                  <Sparkles className="w-7 h-7" />
-                </div>
                 <h3 className="text-base font-bold text-ink">The Floor is Open</h3>
                 <p className="text-xs sm:text-sm text-arena-muted max-w-md mt-1">
                   Exchange tactical banter, discuss bidding strategies, or scout rival managers before the auction starts.
@@ -392,7 +373,7 @@ export default function RoomChatFullPage() {
                   disabled={!inputValue.trim() || sending}
                   className="px-5 rounded-full bg-arena-cyan hover:bg-arena-cyan/90 disabled:opacity-40 disabled:cursor-not-allowed text-arena-dark font-bold text-sm flex items-center justify-center gap-2 transition-all shadow-cyan-glow shrink-0"
                 >
-                  {sending ? <Loader2 className="w-4 h-4 animate-spin" /> : <Send className="w-4 h-4" />}
+                  {sending ? <Spinner className="w-4 h-4 animate-spin" /> : <Send className="w-4 h-4" />}
                   <span className="hidden sm:inline">Send</span>
                 </button>
               </div>
@@ -408,7 +389,6 @@ export default function RoomChatFullPage() {
         <div className="w-80 bg-arena-card border border-arena-cardBorder rounded-2xl flex flex-col overflow-hidden hidden lg:flex shadow-xl">
           <div className="p-4 border-b border-arena-cardBorder bg-arena-dark/70 flex items-center justify-between">
             <div className="flex items-center space-x-2">
-              <Users className="w-4 h-4 text-arena-cyan" />
               <h2 className="text-sm font-bold text-ink uppercase tracking-wider">
                 Room Managers
               </h2>
@@ -459,8 +439,9 @@ export default function RoomChatFullPage() {
                         href={`/messages?user=${member.resolvedId}`}
                         className="p-1.5 rounded-lg text-arena-muted hover:text-arena-cyan hover:bg-arena-cyan/10 transition-colors"
                         title="Direct Message"
+                        aria-label="Direct Message"
                       >
-                        <MessageSquare className="w-4 h-4" />
+                        <Chat className="w-4 h-4" />
                       </Link>
                     )}
                   </div>

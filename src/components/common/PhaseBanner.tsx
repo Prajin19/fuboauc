@@ -3,7 +3,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { Timer } from 'lucide-react';
+import { Clock } from '@/components/icons';
 import { getClientSocket } from '@/lib/socket-client';
 import { useNotification } from '@/components/common/NotificationContext';
 import type { RoomPhase, RoomPhaseState } from '@/modules/rooms/room-phase.service';
@@ -136,7 +136,7 @@ export function PhaseBannerView({ code, phase, remainingSeconds, pagePhases = []
       <div className="flex items-center gap-3">
         {remainingSeconds !== null && (
           <span className="flex items-center gap-1 font-mono font-bold text-ink" title="Time left in this phase">
-            <Timer className="h-3.5 w-3.5 text-arena-gold" />
+            <Clock className="h-3.5 w-3.5 text-arena-gold" />
             {formatClock(remainingSeconds)}
           </span>
         )}

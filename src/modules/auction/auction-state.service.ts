@@ -2152,15 +2152,19 @@ export async function getAuctionSnapshot(roomId: string, currentUserId?: string)
     auctionMode: room.settings.auctionMode,
   };
 
-  // Remaining lots in current round
+  // Lots in the current round: all of them, and those still to come
   let remainingLotsInRound = 0;
+  let lotsInRound = 0;
   if (currentLot) {
-    remainingLotsInRound = await prisma.auctionLot.count({
-      where: {
-        roundId: currentLot.roundId,
-        status: LotStatus.UPCOMING,
-      },
-    });
+    [remainingLotsInRound, lotsInRound] = await Promise.all([
+      prisma.auctionLot.count({
+        where: {
+          roundId: currentLot.roundId,
+          status: LotStatus.UPCOMING,
+        },
+      }),
+      prisma.auctionLot.count({ where: { roundId: currentLot.roundId } }),
+    ]);
   }
 
   // Eligible unsold players count (players who were not purchased by any team in this room)
@@ -2250,6 +2254,7 @@ export async function getAuctionSnapshot(roomId: string, currentUserId?: string)
     adminId: room.adminId,
     eligibleUnsoldCount,
     remainingLotsInRound,
+    lotsInRound,
     canResumeUnsold,
     endedBecauseNoTeamCanAfford: Boolean((adminEndEvent?.details as any)?.noTeamCanAfford),
     isCurrentUserAdmin,

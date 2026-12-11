@@ -3,25 +3,8 @@
 import React, { useEffect, useState, useMemo } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import Link from 'next/link';
-import {
-  Trophy,
-  Calendar,
-  CheckCircle2,
-  AlertCircle,
-  Clock,
-  ChevronRight,
-  Flame,
-  ArrowLeft,
-  Users,
-  Star,
-  Activity,
-  Award,
-  Layers,
-  BarChart2,
-  FileText,
-  X,
-  Sparkles,
-} from 'lucide-react';
+import { ArrowLeft, Close, Alert, Ball, Boot, Star, Trophy, Glove, Card, Clock } from '@/components/icons';
+import { ScrollStrip } from '@/components/common/ScrollStrip';
 import { getSocketClient } from '@/lib/socket-client';
 import { PhaseBannerView, useRoomPhase } from '@/components/common/PhaseBanner';
 import {
@@ -185,7 +168,6 @@ export default function TournamentArenaPage() {
             <div>
               <div className="flex items-center gap-3 mb-2">
                 <h1 className="text-2xl md:text-3xl font-black font-display tracking-tight text-ink flex items-center gap-2">
-                  <Trophy className="w-7 h-7 text-arena-gold" />
                   <span>Tournament Arena</span>
                 </h1>
                 <span
@@ -236,7 +218,7 @@ export default function TournamentArenaPage() {
         {/* Error Alert */}
         {error && (
           <div className="p-4 rounded-xl bg-arena-red/10 border border-arena-red/30 text-arena-red text-sm flex items-center gap-3">
-            <AlertCircle className="w-5 h-5 flex-shrink-0" />
+            <Alert className="w-5 h-5 flex-shrink-0" />
             <span>{error}</span>
           </div>
         )}
@@ -245,38 +227,35 @@ export default function TournamentArenaPage() {
         <div className="flex items-center gap-2 border-b border-arena-cardBorder">
           <button
             onClick={() => setActiveTab('standings')}
-            className={`px-5 py-3 rounded-t-xl text-xs font-black uppercase tracking-wider flex items-center gap-2 transition-all ${
+            className={`px-3 sm:px-5 py-3 rounded-t-xl text-xs font-black uppercase tracking-wider flex items-center gap-2 transition-all ${
               activeTab === 'standings'
                 ? 'bg-arena-card text-arena-gold border-t-2 border-arena-gold'
                 : 'text-arena-muted hover:text-ink'
             }`}
           >
-            <BarChart2 className="w-4 h-4" />
             <span>Standings & Stats</span>
           </button>
 
           <button
             onClick={() => setActiveTab('fixtures')}
-            className={`px-5 py-3 rounded-t-xl text-xs font-black uppercase tracking-wider flex items-center gap-2 transition-all ${
+            className={`px-3 sm:px-5 py-3 rounded-t-xl text-xs font-black uppercase tracking-wider flex items-center gap-2 transition-all ${
               activeTab === 'fixtures'
                 ? 'bg-arena-card text-arena-gold border-t-2 border-arena-gold'
                 : 'text-arena-muted hover:text-ink'
             }`}
           >
-            <Calendar className="w-4 h-4" />
             <span>Fixtures & Results ({snapshot?.matches.length ?? 0})</span>
           </button>
 
           {(snapshot?.format === 'KNOCKOUT' || snapshot?.format === 'LEAGUE_PLAYOFF') && (
             <button
               onClick={() => setActiveTab('bracket')}
-              className={`px-5 py-3 rounded-t-xl text-xs font-black uppercase tracking-wider flex items-center gap-2 transition-all ${
+              className={`px-3 sm:px-5 py-3 rounded-t-xl text-xs font-black uppercase tracking-wider flex items-center gap-2 transition-all ${
                 activeTab === 'bracket'
                   ? 'bg-arena-card text-arena-gold border-t-2 border-arena-gold'
                   : 'text-arena-muted hover:text-ink'
               }`}
             >
-              <Layers className="w-4 h-4" />
               <span>Knockout Bracket</span>
             </button>
           )}
@@ -289,7 +268,6 @@ export default function TournamentArenaPage() {
             <div className="bg-arena-card border border-arena-cardBorder rounded-2xl overflow-hidden shadow-lg">
               <div className="p-4 border-b border-arena-cardBorder/60 flex items-center justify-between">
                 <div className="flex items-center gap-2">
-                  <Trophy className="w-4 h-4 text-arena-gold" />
                   <h3 className="text-xs font-black uppercase tracking-wider text-ink">
                     Official League Table
                   </h3>
@@ -409,7 +387,7 @@ export default function TournamentArenaPage() {
               {/* Golden Boot */}
               <div className="bg-arena-card border border-arena-cardBorder rounded-2xl p-5 space-y-4">
                 <div className="flex items-center gap-2 border-b border-arena-cardBorder/60 pb-3">
-                  <Award className="w-4 h-4 text-arena-gold" />
+                  <Ball className="w-4 h-4 text-arena-gold" />
                   <h4 className="text-xs font-black uppercase tracking-wider text-ink">
                     Golden Boot (Top Scorers)
                   </h4>
@@ -433,7 +411,7 @@ export default function TournamentArenaPage() {
                           </div>
                         </div>
                         <span className="text-sm font-black text-arena-gold font-mono">
-                          {s.count} ⚽
+                          {s.count}
                         </span>
                       </div>
                     ))}
@@ -446,7 +424,7 @@ export default function TournamentArenaPage() {
               {/* Top Playmakers */}
               <div className="bg-arena-card border border-arena-cardBorder rounded-2xl p-5 space-y-4">
                 <div className="flex items-center gap-2 border-b border-arena-cardBorder/60 pb-3">
-                  <Activity className="w-4 h-4 text-arena-cyan" />
+                  <Boot className="w-4 h-4 text-arena-cyan" />
                   <h4 className="text-xs font-black uppercase tracking-wider text-ink">
                     Top Playmakers (Assists)
                   </h4>
@@ -470,7 +448,7 @@ export default function TournamentArenaPage() {
                           </div>
                         </div>
                         <span className="text-sm font-black text-arena-cyan font-mono">
-                          {a.count} 👟
+                          {a.count}
                         </span>
                       </div>
                     ))}
@@ -507,7 +485,7 @@ export default function TournamentArenaPage() {
                           </div>
                         </div>
                         <span className="text-sm font-black text-arena-gold font-mono">
-                          {m.count} ⭐
+                          {m.count}
                         </span>
                       </div>
                     ))}
@@ -525,7 +503,7 @@ export default function TournamentArenaPage() {
           <div className="space-y-5">
             {/* Round Filter Tabs */}
             {uniqueRounds.length > 0 && (
-              <div className="flex items-center gap-2 overflow-x-auto pb-2">
+              <ScrollStrip label="Rounds" innerClassName="gap-2 pb-2">
                 <button
                   onClick={() => setSelectedRoundFilter('all')}
                   className={`px-3 py-1.5 rounded-full text-xs font-bold uppercase tracking-wider transition-all ${
@@ -549,7 +527,7 @@ export default function TournamentArenaPage() {
                     Round {r}
                   </button>
                 ))}
-              </div>
+              </ScrollStrip>
             )}
 
             {/* Matches List */}
@@ -734,7 +712,7 @@ export default function TournamentArenaPage() {
           <div className="mt-6 p-4 rounded-xl bg-arena-gold/20 border border-arena-gold/40 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div className="flex items-center gap-3">
               <div className="w-12 h-12 rounded-xl bg-arena-gold/20 border border-arena-gold flex items-center justify-center text-arena-gold shadow-gold-glow">
-                <Trophy className="w-6 h-6 animate-bounce" />
+                <Trophy className="w-6 h-6" />
               </div>
               <div>
                 <span className="text-[10px] uppercase font-extrabold tracking-widest text-arena-gold block">
@@ -749,7 +727,6 @@ export default function TournamentArenaPage() {
               onClick={() => setShowTrophyModal(true)}
               className="px-4 py-2.5 rounded-full bg-arena-gold text-arena-dark font-black text-xs uppercase tracking-wider hover:opacity-80 transition-all shadow-gold-glow flex items-center justify-center gap-1.5"
             >
-              <Sparkles className="w-4 h-4" />
               <span>Celebration Ceremony</span>
             </button>
           </div>
@@ -762,9 +739,10 @@ export default function TournamentArenaPage() {
           <div className="bg-arena-card border border-arena-cardBorder rounded-2xl max-w-2xl w-full max-h-[90vh] overflow-y-auto p-6 space-y-6 relative shadow-2xl">
             <button
               onClick={() => setSelectedMatch(null)}
+                aria-label="Close"
               className="absolute top-4 right-4 p-2 rounded-full bg-arena-surface hover:bg-arena-cardBorder text-arena-muted hover:text-ink"
             >
-              <X className="w-5 h-5" />
+              <Close className="w-5 h-5" />
             </button>
 
             {/* Scoreboard Header */}
@@ -859,16 +837,18 @@ export default function TournamentArenaPage() {
                     <span className="font-mono font-bold text-arena-gold w-8 flex-shrink-0">
                       {ev.minute}&apos;
                     </span>
-                    <span className="flex-shrink-0">
-                      {ev.eventType === 'GOAL' || ev.eventType === 'PENALTY_GOAL'
-                        ? '⚽'
-                        : ev.eventType === 'SAVE'
-                        ? '🧤'
-                        : ev.eventType === 'YELLOW_CARD'
-                        ? '🟨'
-                        : ev.eventType === 'RED_CARD'
-                        ? '🟥'
-                        : '⏱️'}
+                    <span className="flex-shrink-0 text-ink">
+                      {ev.eventType === 'GOAL' || ev.eventType === 'PENALTY_GOAL' ? (
+                        <Ball className="w-4 h-4" />
+                      ) : ev.eventType === 'SAVE' ? (
+                        <Glove className="w-4 h-4" />
+                      ) : ev.eventType === 'YELLOW_CARD' ? (
+                        <Card className="w-4 h-4 text-[#f5c400]" />
+                      ) : ev.eventType === 'RED_CARD' ? (
+                        <Card className="w-4 h-4 text-arena-rose" />
+                      ) : (
+                        <Clock className="w-4 h-4 text-arena-muted" />
+                      )}
                     </span>
                     <div className="flex-1">
                       <span className="text-ink">{ev.description}</span>
@@ -882,7 +862,6 @@ export default function TournamentArenaPage() {
             {selectedMatch.reportText && (
               <div className="p-4 rounded-xl bg-arena-surface/40 border border-arena-cardBorder/60 space-y-2">
                 <div className="flex items-center gap-1.5 text-arena-gold text-xs font-bold uppercase tracking-wider">
-                  <FileText className="w-3.5 h-3.5" />
                   <span>Official Match Report</span>
                 </div>
                 <p className="text-xs text-arena-muted leading-relaxed whitespace-pre-line">
@@ -900,9 +879,10 @@ export default function TournamentArenaPage() {
           <div className="bg-arena-card border-2 border-arena-gold rounded-3xl max-w-lg w-full p-8 text-center space-y-6 relative shadow-gold-glow">
             <button
               onClick={() => setShowTrophyModal(false)}
+              aria-label="Close"
               className="absolute top-4 right-4 p-2 rounded-full bg-arena-surface text-arena-muted hover:text-ink"
             >
-              <X className="w-5 h-5" />
+              <Close className="w-5 h-5" />
             </button>
 
             <div className="w-24 h-24 rounded-full bg-arena-gold/20 border-2 border-arena-gold mx-auto flex items-center justify-center text-arena-gold shadow-gold-glow animate-bounce">

@@ -4,22 +4,7 @@ import React, { useState, useEffect, useRef, Suspense } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import Link from 'next/link';
 import { getClientSocket } from '@/lib/socket-client';
-import {
-  MessageSquare,
-  Search,
-  Send,
-  Loader2,
-  User,
-  Check,
-  CheckCheck,
-  PlusCircle,
-  X,
-  Sparkles,
-  ArrowLeft,
-  Circle,
-  Shield,
-  Clock,
-} from 'lucide-react';
+import { ArrowLeft, Close, Check, CheckDouble, Spinner, Plus, Search, Send } from '@/components/icons';
 
 interface UserSummary {
   id: string;
@@ -428,9 +413,6 @@ function MessagesContent() {
           </Link>
           <div className="h-4 w-px bg-arena-cardBorder hidden sm:block" />
           <div className="flex items-center space-x-2.5">
-            <div className="w-8 h-8 rounded-lg bg-arena-cyan/15 border border-arena-cyan/30 flex items-center justify-center text-arena-cyan">
-              <MessageSquare className="w-4 h-4" />
-            </div>
             <div>
               <h1 className="text-sm font-bold text-ink flex items-center gap-2">
                 <span>Tactical Hotline</span>
@@ -450,7 +432,7 @@ function MessagesContent() {
             onClick={() => setShowSearchModal(true)}
             className="px-3.5 py-1.5 rounded-full bg-arena-cyan hover:bg-arena-cyan/90 text-arena-dark font-bold text-xs flex items-center gap-1.5 transition-all shadow-cyan-glow"
           >
-            <PlusCircle className="w-4 h-4" />
+            <Plus className="w-4 h-4" />
             <span>New Chat</span>
           </button>
         </div>
@@ -473,14 +455,13 @@ function MessagesContent() {
           <div className="flex-1 overflow-y-auto p-2 space-y-1">
             {loadingConversations && (
               <div className="flex flex-col items-center justify-center h-48 space-y-2 text-arena-muted">
-                <Loader2 className="w-6 h-6 animate-spin text-arena-cyan" />
+                <Spinner className="w-6 h-6 animate-spin text-arena-cyan" />
                 <span className="text-xs">Loading conversations...</span>
               </div>
             )}
 
             {!loadingConversations && conversations.length === 0 && (
               <div className="p-6 text-center text-arena-muted space-y-2">
-                <MessageSquare className="w-8 h-8 mx-auto text-arena-muted/40" />
                 <p className="text-xs font-semibold text-ink">No active chats</p>
                 <p className="text-[11px] text-arena-muted">
                   Click &quot;New Chat&quot; to reach out to any manager in the Arena.
@@ -585,16 +566,13 @@ function MessagesContent() {
               <div className="flex-1 overflow-y-auto p-4 sm:p-6 space-y-4 bg-arena-dark/30">
                 {loadingMessages && (
                   <div className="flex flex-col items-center justify-center h-48 space-y-2 text-arena-muted">
-                    <Loader2 className="w-6 h-6 animate-spin text-arena-cyan" />
+                    <Spinner className="w-6 h-6 animate-spin text-arena-cyan" />
                     <span className="text-xs">Loading message history...</span>
                   </div>
                 )}
 
                 {!loadingMessages && messages.length === 0 && (
                   <div className="flex flex-col items-center justify-center h-64 text-center text-arena-muted px-4">
-                    <div className="w-12 h-12 rounded-2xl bg-arena-card border border-arena-cardBorder flex items-center justify-center mb-3 text-arena-cyan">
-                      <Sparkles className="w-6 h-6" />
-                    </div>
                     <h3 className="text-sm font-bold text-ink">Direct Channel Established</h3>
                     <p className="text-xs text-arena-muted mt-1 max-w-sm">
                       Send your initial trade inquiry or strategic proposal to {activeOtherUser.username}.
@@ -628,7 +606,7 @@ function MessagesContent() {
                         {isMe && (
                           <span title={msg.readAt ? 'Read' : 'Delivered'}>
                             {msg.readAt ? (
-                              <CheckCheck className="w-3.5 h-3.5 text-arena-cyan" />
+                              <CheckDouble className="w-3.5 h-3.5 text-arena-cyan" />
                             ) : (
                               <Check className="w-3.5 h-3.5 text-arena-muted" />
                             )}
@@ -672,7 +650,7 @@ function MessagesContent() {
                       disabled={!inputValue.trim() || sending}
                       className="px-5 rounded-full bg-arena-cyan hover:bg-arena-cyan/90 disabled:opacity-40 disabled:cursor-not-allowed text-arena-dark font-bold text-xs sm:text-sm flex items-center justify-center gap-2 transition-all shadow-cyan-glow shrink-0"
                     >
-                      {sending ? <Loader2 className="w-4 h-4 animate-spin" /> : <Send className="w-4 h-4" />}
+                      {sending ? <Spinner className="w-4 h-4 animate-spin" /> : <Send className="w-4 h-4" />}
                       <span className="hidden sm:inline">Send</span>
                     </button>
                   </div>
@@ -685,9 +663,6 @@ function MessagesContent() {
             </>
           ) : (
             <div className="flex-1 flex flex-col items-center justify-center text-center p-8 text-arena-muted space-y-4">
-              <div className="w-16 h-16 rounded-3xl bg-arena-card border border-arena-cardBorder flex items-center justify-center text-arena-cyan">
-                <MessageSquare className="w-8 h-8" />
-              </div>
               <div>
                 <h3 className="text-base font-bold text-ink">No Conversation Selected</h3>
                 <p className="text-xs text-arena-muted max-w-sm mt-1">
@@ -711,14 +686,14 @@ function MessagesContent() {
           <div className="w-full max-w-md bg-arena-card border border-arena-cardBorder rounded-2xl p-5 shadow-2xl space-y-4 animate-in zoom-in-95 duration-150">
             <div className="flex items-center justify-between">
               <h3 className="text-sm font-bold text-ink flex items-center gap-2">
-                <Search className="w-4 h-4 text-arena-cyan" />
                 Find a Manager
               </h3>
               <button
                 onClick={() => setShowSearchModal(false)}
+                aria-label="Close"
                 className="text-arena-muted hover:text-ink p-1 rounded-full"
               >
-                <X className="w-4 h-4" />
+                <Close className="w-4 h-4" />
               </button>
             </div>
 
@@ -737,7 +712,7 @@ function MessagesContent() {
             <div className="max-h-60 overflow-y-auto space-y-1">
               {searching && (
                 <div className="p-4 text-center text-xs text-arena-muted flex items-center justify-center gap-2">
-                  <Loader2 className="w-4 h-4 animate-spin text-arena-cyan" />
+                  <Spinner className="w-4 h-4 animate-spin text-arena-cyan" />
                   <span>Searching arena database...</span>
                 </div>
               )}
@@ -785,7 +760,7 @@ export default function PrivateMessagingPage() {
     <Suspense
       fallback={
         <div className="min-h-screen bg-arena-dark flex items-center justify-center space-y-3">
-          <Loader2 className="w-8 h-8 animate-spin text-arena-cyan" />
+          <Spinner className="w-8 h-8 animate-spin text-arena-cyan" />
         </div>
       }
     >

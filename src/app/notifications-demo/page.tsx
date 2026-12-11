@@ -2,7 +2,7 @@
 
 import React, { useState } from 'react';
 import { useNotification, useConfirm } from '@/components/common/NotificationContext';
-import { Play, CheckCircle2, AlertCircle, AlertTriangle, Info, Bell, Shield, ArrowLeft } from 'lucide-react';
+import { ArrowLeft, Check, Alert, Info, Play } from '@/components/icons';
 import Link from 'next/link';
 
 export default function NotificationDemoPage() {
@@ -88,9 +88,6 @@ export default function NotificationDemoPage() {
         {/* Header */}
         <div className="flex items-center justify-between border-b border-arena-cardBorder/60 pb-6">
           <div className="flex items-center gap-3">
-            <div className="w-12 h-12 rounded-2xl bg-arena-cyan/20 border border-arena-cyan/40 flex items-center justify-center text-arena-cyan shadow-cyan-glow">
-              <Bell className="w-6 h-6" />
-            </div>
             <div>
               <h1 className="text-2xl font-black font-display uppercase tracking-wider text-ink">
                 Notification & Dialog Showcase
@@ -111,7 +108,6 @@ export default function NotificationDemoPage() {
         {/* Section 1: Confirmation Modals */}
         <div className="bg-arena-card border border-arena-cardBorder rounded-2xl p-6 space-y-4">
           <div className="flex items-center gap-2 text-arena-gold font-bold uppercase tracking-wider text-xs">
-            <Shield className="w-4 h-4" />
             <span>Interactive Branded Confirmation Dialogs</span>
           </div>
           <p className="text-xs text-arena-muted">
@@ -169,7 +165,7 @@ export default function NotificationDemoPage() {
               className="p-4 rounded-xl border border-arena-green/40 bg-arena-green/10 hover:bg-arena-green/20 text-left transition-all"
             >
               <div className="flex items-center gap-2 text-arena-green font-black text-xs uppercase mb-1">
-                <CheckCircle2 className="w-4 h-4" /> SUCCESS
+                <Check className="w-4 h-4" /> SUCCESS
               </div>
               <p className="text-[11px] text-arena-muted">Auction resumed, bid accepted, player sold, trade accepted</p>
             </button>
@@ -185,7 +181,7 @@ export default function NotificationDemoPage() {
               className="p-4 rounded-xl border border-arena-rose/40 bg-arena-rose/10 hover:bg-arena-rose/20 text-left transition-all"
             >
               <div className="flex items-center gap-2 text-arena-rose font-black text-xs uppercase mb-1">
-                <AlertCircle className="w-4 h-4" /> ERROR
+                <Alert className="w-4 h-4" /> ERROR
               </div>
               <p className="text-[11px] text-arena-muted">Bid rejected, authorization failure, validation error</p>
             </button>
@@ -201,7 +197,7 @@ export default function NotificationDemoPage() {
               className="p-4 rounded-xl border border-arena-gold/40 bg-arena-gold/10 hover:bg-arena-gold/20 text-left transition-all"
             >
               <div className="flex items-center gap-2 text-arena-gold font-black text-xs uppercase mb-1">
-                <AlertTriangle className="w-4 h-4" /> WARNING
+                <Alert className="w-4 h-4" /> WARNING
               </div>
               <p className="text-[11px] text-arena-muted">Anti-sniping trigger, expiration warnings, squad limits</p>
             </button>
@@ -233,7 +229,7 @@ export default function NotificationDemoPage() {
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             {/* Success Preview */}
             <div className="rounded-xl border border-arena-green/50 bg-canvas p-4 flex items-start gap-3">
-              <CheckCircle2 className="w-5 h-5 text-arena-green shrink-0" />
+              <Check className="w-5 h-5 text-arena-green shrink-0" />
               <div>
                 <h4 className="text-xs font-black uppercase tracking-wider text-ink">
                   Auction Resumed
@@ -246,7 +242,7 @@ export default function NotificationDemoPage() {
 
             {/* Error Preview */}
             <div className="rounded-xl border border-arena-rose/50 bg-canvas p-4 flex items-start gap-3">
-              <AlertCircle className="w-5 h-5 text-arena-rose shrink-0" />
+              <Alert className="w-5 h-5 text-arena-rose shrink-0" />
               <div>
                 <h4 className="text-xs font-black uppercase tracking-wider text-ink">
                   Bid Rejected
@@ -259,7 +255,7 @@ export default function NotificationDemoPage() {
 
             {/* Warning Preview */}
             <div className="rounded-xl border border-arena-gold/50 bg-canvas p-4 flex items-start gap-3">
-              <AlertTriangle className="w-5 h-5 text-arena-gold shrink-0" />
+              <Alert className="w-5 h-5 text-arena-gold shrink-0" />
               <div>
                 <h4 className="text-xs font-black uppercase tracking-wider text-ink">
                   Anti-Sniping Triggered

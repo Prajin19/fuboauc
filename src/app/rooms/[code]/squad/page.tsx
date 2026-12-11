@@ -3,22 +3,7 @@
 import React, { useState, useEffect } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import Link from 'next/link';
-import {
-  Users,
-  Shield,
-  DollarSign,
-  TrendingUp,
-  Search,
-  Filter,
-  ArrowUpDown,
-  ArrowLeft,
-  Flame,
-  Award,
-  AlertCircle,
-  ExternalLink,
-  ChevronRight,
-  Layers,
-} from 'lucide-react';
+import { ArrowLeft, ChevronRight, Alert, Search } from '@/components/icons';
 import { TeamSquadDetails, SquadPlayerItem } from '@/modules/squad/types';
 import { useRoomPhase } from '@/components/common/PhaseBanner';
 import PlayerPhoto from '@/components/player-card/PlayerPhoto';
@@ -101,7 +86,7 @@ export default function SquadDashboardPage() {
     return (
       <div className="min-h-screen bg-arena-dark flex items-center justify-center p-4">
         <div className="max-w-md w-full bg-arena-card border border-arena-cardBorder rounded-2xl p-8 text-center shadow-card-depth">
-          <AlertCircle className="w-12 h-12 text-arena-rose mx-auto mb-4" />
+          <Alert className="w-12 h-12 text-arena-rose mx-auto mb-4" />
           <h2 className="text-xl font-bold text-ink uppercase font-display">Squad Unavailable</h2>
           <p className="text-xs text-arena-muted my-4">{error || 'Could not locate team squad.'}</p>
           <Link
@@ -147,6 +132,7 @@ export default function SquadDashboardPage() {
               href={`/rooms/${code}`}
               className="p-2 rounded-lg bg-arena-surface hover:bg-arena-cardBorder text-arena-muted hover:text-ink transition-all"
               title="Return to Room Lobby"
+              aria-label="Return to Room Lobby"
             >
               <ArrowLeft className="w-4 h-4" />
             </Link>
@@ -170,7 +156,6 @@ export default function SquadDashboardPage() {
             href={`/rooms/${code}/lineup`}
             className="px-6 py-2.5 rounded-full bg-arena-cyan text-arena-dark font-black text-xs uppercase tracking-wider hover:opacity-80 transition-all shadow-cyan-glow flex items-center gap-2"
           >
-            <Shield className="w-4 h-4" />
             <span>Open Pitch Builder (Final XI)</span>
             <ChevronRight className="w-4 h-4" />
           </Link>
@@ -228,7 +213,7 @@ export default function SquadDashboardPage() {
         {validation && validation.warnings.length > 0 && (
           <div className="p-4 bg-arena-gold/10 border border-arena-gold/40 rounded-2xl text-arena-gold text-xs space-y-1">
             <div className="flex items-center gap-1.5 font-bold uppercase tracking-wider text-[11px]">
-              <AlertCircle className="w-4 h-4" />
+              <Alert className="w-4 h-4" />
               <span>Squad Composition Advisory:</span>
             </div>
             <ul className="list-disc list-inside space-y-0.5 text-[11px] opacity-90 pl-1">
@@ -287,7 +272,6 @@ export default function SquadDashboardPage() {
             <section className="space-y-4">
               <div className="flex items-center justify-between border-b border-arena-cardBorder pb-2">
                 <div className="flex items-center gap-2">
-                  <Shield className="w-5 h-5 text-arena-cyan" />
                   <h2 className="text-base font-black uppercase tracking-wider text-ink">
                     Goalkeepers ({playersByGroup.GOALKEEPER.length})
                   </h2>
@@ -304,7 +288,6 @@ export default function SquadDashboardPage() {
             <section className="space-y-4">
               <div className="flex items-center justify-between border-b border-arena-cardBorder pb-2">
                 <div className="flex items-center gap-2">
-                  <Shield className="w-5 h-5 text-arena-cyan" />
                   <h2 className="text-base font-black uppercase tracking-wider text-ink">
                     Defenders ({playersByGroup.DEFENDER.length})
                   </h2>
@@ -321,7 +304,6 @@ export default function SquadDashboardPage() {
             <section className="space-y-4">
               <div className="flex items-center justify-between border-b border-arena-cardBorder pb-2">
                 <div className="flex items-center gap-2">
-                  <Shield className="w-5 h-5 text-arena-cyan" />
                   <h2 className="text-base font-black uppercase tracking-wider text-ink">
                     Midfielders ({playersByGroup.MIDFIELDER.length})
                   </h2>
@@ -338,7 +320,6 @@ export default function SquadDashboardPage() {
             <section className="space-y-4">
               <div className="flex items-center justify-between border-b border-arena-cardBorder pb-2">
                 <div className="flex items-center gap-2">
-                  <Shield className="w-5 h-5 text-arena-cyan" />
                   <h2 className="text-base font-black uppercase tracking-wider text-ink">
                     Attackers ({playersByGroup.ATTACKER.length})
                   </h2>

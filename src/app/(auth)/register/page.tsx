@@ -4,7 +4,7 @@ import React, { useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { resetClientSocket } from '@/lib/socket-client';
-import { Trophy, AlertCircle, Loader2 } from 'lucide-react';
+import { Mark, Alert, Spinner } from '@/components/icons';
 
 export default function RegisterPage() {
   const router = useRouter();
@@ -48,7 +48,7 @@ export default function RegisterPage() {
       <div className="max-w-md w-full bg-arena-card border border-arena-cardBorder rounded-2xl p-8 shadow-card-depth relative">
         <div className="w-12 h-12 rounded-xl bg-arena-cyan flex items-center justify-center p-[2px] mb-6 shadow-cyan-glow mx-auto">
           <div className="w-full h-full bg-arena-dark rounded-[10px] flex items-center justify-center">
-            <Trophy className="w-6 h-6 text-arena-cyan" />
+            <Mark className="w-6 h-6 text-arena-cyan" />
           </div>
         </div>
 
@@ -61,7 +61,7 @@ export default function RegisterPage() {
 
         {error && (
           <div className="mt-6 p-3 rounded-lg bg-arena-rose/10 border border-arena-rose/30 flex items-center gap-2 text-arena-rose text-xs">
-            <AlertCircle className="w-4 h-4 shrink-0" />
+            <Alert className="w-4 h-4 shrink-0" />
             <span>{error}</span>
           </div>
         )}
@@ -127,7 +127,7 @@ export default function RegisterPage() {
             disabled={loading}
             className="w-full mt-2 py-3 px-4 rounded-full bg-arena-cyan text-arena-dark font-black text-sm uppercase tracking-wider hover:opacity-95 transition-all shadow-cyan-glow flex items-center justify-center gap-2 disabled:opacity-50"
           >
-            {loading ? <Loader2 className="w-4 h-4 animate-spin" /> : <span>Register & Enter</span>}
+            {loading ? <Spinner className="w-4 h-4 animate-spin" /> : <span>Register & Enter</span>}
           </button>
         </form>
 

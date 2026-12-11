@@ -174,6 +174,8 @@ export interface AuctionSnapshot {
   adminId: string;
   eligibleUnsoldCount?: number;
   remainingLotsInRound?: number;
+  /** All lots of the current round, whatever their status (0 when no lot is current). */
+  lotsInRound?: number;
   isCurrentUserAdmin?: boolean;
   canResumeUnsold?: boolean;
   /** The auction ended because no team could afford any of the players left. */

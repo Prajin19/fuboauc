@@ -1,33 +1,18 @@
 'use client';
 
 import React from 'react';
-import { PitchSlot, PlayerInSlot } from '@/modules/lineup/types';
-import { PitchPlayerMarker } from './PitchPlayerMarker';
 
 interface FootballPitchProps {
-  slots: PlayerInSlot[];
-  selectedSlotId?: string | null;
-  onSlotClick: (slot: PitchSlot) => void;
-  onRemovePlayer?: (slotId: string) => void;
-  onDropPlayerOnSlot?: (playerId: string, slotId: string) => void;
+  /** The formation's places (absolutely positioned) and any overlays. */
+  children?: React.ReactNode;
+  className?: string;
+  style?: React.CSSProperties;
 }
 
-export const FootballPitch: React.FC<FootballPitchProps> = ({
-  slots,
-  selectedSlotId,
-  onSlotClick,
-  onRemovePlayer,
-  onDropPlayerOnSlot,
-}) => {
-  const handleDrop = (e: React.DragEvent, slotId: string) => {
-    const playerId = e.dataTransfer.getData('text/plain');
-    if (playerId && onDropPlayerOnSlot) {
-      onDropPlayerOnSlot(playerId, slotId);
-    }
-  };
-
+/** A vertical pitch, own goal at the bottom; its children are laid over the markings. */
+export const FootballPitch: React.FC<FootballPitchProps> = ({ children, className = '', style }) => {
   return (
-    <div className="relative w-full max-w-2xl mx-auto aspect-[1/1.38] overflow-hidden bg-[#0d2818] select-none">
+    <div className={`relative w-full mx-auto aspect-[1/1.38] bg-[#0d2818] select-none ${className}`} style={style}>
       {/* Stadium Grass Striping (Mowing Lines) */}
       <div className="absolute inset-0 flex flex-col pointer-events-none opacity-40">
         {Array.from({ length: 10 }).map((_, i) => (
@@ -176,20 +161,7 @@ export const FootballPitch: React.FC<FootballPitchProps> = ({
         <path d="M 96 130 A 4 4 0 0 0 92 134" fill="none" stroke="rgba(255,255,255,0.25)" strokeWidth="0.8" />
       </svg>
 
-      {/* Render All 11 Formation Slots */}
-      <div className="absolute inset-0">
-        {slots.map((item) => (
-          <PitchPlayerMarker
-            key={item.slot.slotId}
-            slot={item.slot}
-            assignment={item}
-            isSelected={selectedSlotId === item.slot.slotId}
-            onSlotClick={onSlotClick}
-            onRemovePlayer={onRemovePlayer}
-            onDrop={handleDrop}
-          />
-        ))}
-      </div>
+      <div className="absolute inset-0">{children}</div>
     </div>
   );
 };

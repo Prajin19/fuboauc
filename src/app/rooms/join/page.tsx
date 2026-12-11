@@ -2,7 +2,7 @@
 
 import React, { useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { KeyRound, ArrowRight, AlertCircle, Loader2, ShieldCheck } from 'lucide-react';
+import { Mark, Alert, Spinner } from '@/components/icons';
 import Link from 'next/link';
 
 export default function JoinRoomPage() {
@@ -42,7 +42,7 @@ export default function JoinRoomPage() {
       <div className="max-w-md w-full bg-arena-card border border-arena-cardBorder rounded-2xl p-8 shadow-card-depth relative">
         <div className="w-12 h-12 rounded-xl bg-arena-cyan flex items-center justify-center p-[2px] mb-6 shadow-cyan-glow mx-auto">
           <div className="w-full h-full bg-arena-dark rounded-[10px] flex items-center justify-center">
-            <KeyRound className="w-6 h-6 text-arena-cyan" />
+            <Mark className="w-6 h-6 text-arena-cyan" />
           </div>
         </div>
 
@@ -55,7 +55,7 @@ export default function JoinRoomPage() {
 
         {error && (
           <div className="mt-6 p-3 rounded-lg bg-arena-rose/10 border border-arena-rose/30 flex items-center gap-2 text-arena-rose text-xs">
-            <AlertCircle className="w-4 h-4 shrink-0" />
+            <Alert className="w-4 h-4 shrink-0" />
             <span>{error}</span>
           </div>
         )}
@@ -81,7 +81,7 @@ export default function JoinRoomPage() {
             disabled={loading || !code.trim()}
             className="w-full py-3 px-4 rounded-full bg-arena-cyan text-arena-dark font-black text-xs uppercase tracking-wider hover:opacity-80 transition-all shadow-cyan-glow flex items-center justify-center gap-2 disabled:opacity-50"
           >
-            {loading ? <Loader2 className="w-4 h-4 animate-spin" /> : <span>Verify & Join Room</span>}
+            {loading ? <Spinner className="w-4 h-4 animate-spin" /> : <span>Verify & Join Room</span>}
           </button>
         </form>
 

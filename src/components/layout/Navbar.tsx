@@ -3,7 +3,7 @@
 import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useRouter, usePathname } from 'next/navigation';
-import { Trophy, Shield, User, LogOut, Compass, PlusCircle, LayoutDashboard, MessageSquare } from 'lucide-react';
+import { Mark, LogOut, Chat } from '@/components/icons';
 import { getClientSocket, resetClientSocket } from '@/lib/socket-client';
 
 export default function Navbar() {
@@ -98,7 +98,7 @@ export default function Navbar() {
         {/* Brand Logo */}
         <Link href="/" className="flex items-center space-x-3 group">
           <div className="w-10 h-10 bg-ink flex items-center justify-center">
-            <Trophy className="w-5 h-5 text-white" />
+            <Mark className="w-6 h-6 text-white" />
           </div>
           <div>
             <span className="text-xl sm:text-2xl leading-none tracking-wide text-ink uppercase font-display block whitespace-nowrap">
@@ -118,7 +118,6 @@ export default function Navbar() {
               pathname === '/dashboard' ? 'border-ink text-ink' : 'border-transparent text-arena-muted hover:text-ink'
             }`}
           >
-            <LayoutDashboard className="w-4 h-4" />
             <span>Dashboard</span>
           </Link>
           <Link
@@ -127,7 +126,6 @@ export default function Navbar() {
               pathname === '/players' ? 'border-ink text-ink' : 'border-transparent text-arena-muted hover:text-ink'
             }`}
           >
-            <Shield className="w-4 h-4" />
             <span>Players</span>
           </Link>
           <Link
@@ -136,7 +134,6 @@ export default function Navbar() {
               pathname?.startsWith('/rooms/browse') ? 'border-ink text-ink' : 'border-transparent text-arena-muted hover:text-ink'
             }`}
           >
-            <Compass className="w-4 h-4" />
             <span>Public Rooms</span>
           </Link>
           <Link
@@ -145,7 +142,6 @@ export default function Navbar() {
               pathname === '/rooms/create' ? 'border-ink text-ink' : 'border-transparent text-arena-muted hover:text-ink'
             }`}
           >
-            <PlusCircle className="w-4 h-4" />
             <span>Create Room</span>
           </Link>
           <Link
@@ -154,7 +150,6 @@ export default function Navbar() {
               pathname?.startsWith('/messages') ? 'border-ink text-ink' : 'border-transparent text-arena-muted hover:text-ink'
             }`}
           >
-            <MessageSquare className="w-4 h-4" />
             <span>Messages</span>
             {unreadCount > 0 && (
               <span className="w-4 h-4 rounded-full bg-arena-cyan text-arena-dark text-[10px] font-extrabold flex items-center justify-center shadow-cyan-glow animate-pulse">
@@ -172,8 +167,9 @@ export default function Navbar() {
                 href="/messages"
                 className="relative p-2 text-arena-muted hover:text-arena-cyan hover:bg-arena-card border border-transparent hover:border-arena-cardBorder transition-colors rounded-lg md:hidden"
                 title="Messages"
+                aria-label="Messages"
               >
-                <MessageSquare className="w-4 h-4" />
+                <Chat className="w-4 h-4" />
                 {unreadCount > 0 && (
                   <span className="absolute -top-0.5 -right-0.5 w-4 h-4 rounded-full bg-arena-cyan text-arena-dark text-[9px] font-extrabold flex items-center justify-center">
                     {unreadCount > 9 ? '9+' : unreadCount}
@@ -182,19 +178,21 @@ export default function Navbar() {
               </Link>
               <Link
                 href="/profile"
-                className="flex items-center space-x-2 bg-arena-card border border-arena-cardBorder px-3 py-1.5 rounded-full hover:border-arena-cyan transition-colors"
+                className="flex items-center space-x-2 bg-arena-card border border-arena-cardBorder p-1 sm:px-3 sm:py-1.5 rounded-full hover:border-arena-cyan transition-colors"
+                aria-label={`Profile: ${currentUser.username}`}
               >
                 <div className="w-7 h-7 rounded-full bg-arena-cyan/30 flex items-center justify-center text-xs font-bold text-arena-cyan">
                   {currentUser.username.substring(0, 2).toUpperCase()}
                 </div>
-                <span className="text-xs font-semibold text-ink max-w-[100px] truncate">
+                <span className="hidden sm:block text-xs font-semibold text-ink max-w-[100px] truncate">
                   {currentUser.username}
                 </span>
               </Link>
               <button
                 onClick={handleLogout}
                 className="p-2 text-arena-muted hover:text-arena-rose transition-colors rounded-full hover:bg-arena-surface"
-                title="Logout"
+                title="Log out"
+                aria-label="Log out"
               >
                 <LogOut className="w-4 h-4" />
               </button>

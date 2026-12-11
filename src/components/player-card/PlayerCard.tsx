@@ -2,7 +2,6 @@
 
 import React from 'react';
 import { PlayerCategory, PlayerPosition } from '@prisma/client';
-import { Trophy, Shield, Zap, Sparkles, Coins } from 'lucide-react';
 import PlayerPhoto from './PlayerPhoto';
 
 interface PlayerCardProps {
@@ -196,7 +195,6 @@ export default function PlayerCard({
       {showPrice && player.basePrice && (
         <div className="pt-2 border-t border-arena-cardBorder/60 flex items-center justify-between text-xs">
           <span className="text-[10px] uppercase text-arena-muted font-semibold flex items-center gap-1">
-            <Coins className="w-3 h-3 text-arena-gold" />
             <span>Base Price</span>
           </span>
           <span className="font-black text-arena-green text-sm">
