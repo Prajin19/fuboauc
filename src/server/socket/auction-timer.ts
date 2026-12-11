@@ -56,6 +56,12 @@ if (!globalForTimers.__activeAuctionTimers) {
 
 const activeTimers = globalForTimers.__activeAuctionTimers;
 
+// Rooms showing a closed lot's result before announceLotClosed moves to the next lot. Shared like
+// the timers: a state request during that pause must not advance the auction early.
+const globalForResultPauses = globalThis as unknown as { __auctionResultPauses: Set<string> | undefined };
+if (!globalForResultPauses.__auctionResultPauses) globalForResultPauses.__auctionResultPauses = new Set<string>();
+const resultPauses = globalForResultPauses.__auctionResultPauses;
+
 // ---------------------------------------------------------------------------
 // Automatic lot-close failure handling (M2)
 // ---------------------------------------------------------------------------
@@ -368,7 +374,9 @@ export async function announceLotClosed(io: SocketIOServer, roomId: string, fina
   }
 
   // 2. Wait 3.5 seconds transition buffer for UI feedback before moving to next lot
+  resultPauses.add(roomId);
   setTimeout(async () => {
+    resultPauses.delete(roomId);
     try {
       const advanceResult = await advanceAuction(roomId);
 
@@ -514,6 +522,9 @@ export async function recoverAndSyncAuction(
         }
       }
     }
+
+    // A closed lot's result is on screen; announceLotClosed moves on when its pause ends.
+    if (resultPauses.has(roomId)) return;
 
     // Case 2: LOT_SOLD, LOT_UNSOLD, READY, ROUND_ACTIVE, or just finalized above -> advance to next lot
     const currentAuction = await prisma.auction.findUnique({ where: { roomId } });

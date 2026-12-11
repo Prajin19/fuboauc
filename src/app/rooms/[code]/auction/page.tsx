@@ -1121,14 +1121,14 @@ export default function LiveAuctionArenaPage() {
                 </div>
               </div>
 
-              {/* Sale result, shown until the next player comes up */}
+              {/* Sale result, covering the whole card until the next player comes up */}
               {currentLot?.status === 'SOLD' && currentLot.currentWinningTeamName && (
-                <div className="mt-8 px-4 py-3 bg-arena-green text-arena-dark text-center font-bold">
+                <div className="absolute inset-0 z-20 flex items-center justify-center p-8 bg-arena-green text-arena-dark text-center font-display uppercase text-3xl sm:text-5xl leading-tight">
                   {currentLotPlayer.name} is sold to {currentLot.currentWinningTeamName} for ${currentLot.currentPrice.toFixed(2)}M
                 </div>
               )}
               {currentLot?.status === 'UNSOLD' && (
-                <div className="mt-8 px-4 py-3 bg-arena-rose text-arena-dark text-center font-bold">
+                <div className="absolute inset-0 z-20 flex items-center justify-center p-8 bg-arena-rose text-arena-dark text-center font-display uppercase text-3xl sm:text-5xl leading-tight">
                   {currentLotPlayer.name} is unsold
                 </div>
               )}
