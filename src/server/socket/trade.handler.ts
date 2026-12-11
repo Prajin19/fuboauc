@@ -11,6 +11,7 @@ import { acceptTradeOffer } from '@/modules/trading/trade-execution.service';
 import { TradeExecutionAbortedError } from '@/modules/trading/trade-validation.service';
 import { getSocketUser, isRoomMember } from './socket-auth';
 import { announceAcceptResult, announceOffer, announceTradeExpired } from './trade-broadcast';
+import { castTradingSkipVote, evaluateTradingVotes, noteLeftRoom } from './trading-votes';
 
 export function registerTradeHandlers(io: SocketIOServer, socket: Socket) {
   // Identity from the verified handshake + active session only; payload tokens are ignored.
@@ -34,6 +35,7 @@ export function registerTradeHandlers(io: SocketIOServer, socket: Socket) {
       }
       socket.join(`room_trading:${room.id}`);
       socket.emit('trade:joined', { roomId: room.id });
+      void evaluateTradingVotes(io, room.id); // the Skip Trading counts, with this team online
     } catch (err: any) {
       socket.emit('trade:error', { message: err.message || 'Failed to join trading room' });
     }
@@ -45,7 +47,40 @@ export function registerTradeHandlers(io: SocketIOServer, socket: Socket) {
   socket.on('trade:leave-room', async (data: { roomId: string }) => {
     try {
       socket.leave(`room_trading:${data.roomId}`);
+      if (typeof data?.roomId === 'string') noteLeftRoom(io, data.roomId, authenticateUser().userId);
     } catch {}
+  });
+
+  // Closing every page of the room takes the team offline for the Skip Trading votes (after a grace period).
+  let roomsOnDisconnect: string[] = [];
+  socket.on('disconnecting', () => {
+    roomsOnDisconnect = Array.from(socket.rooms)
+      .map((r) => (r.startsWith('room_trading:') ? r.slice('room_trading:'.length) : /^room:[^:]+$/.test(r) ? r.slice('room:'.length) : null))
+      .filter((r): r is string => Boolean(r));
+  });
+  socket.on('disconnect', () => {
+    try {
+      const { userId } = authenticateUser();
+      for (const roomId of Array.from(new Set(roomsOnDisconnect))) noteLeftRoom(io, roomId, userId);
+    } catch {}
+  });
+
+  /**
+   * A team member votes to skip the rest of trading (vote: false withdraws the team's vote).
+   * Trading ends at once when every team online has voted.
+   */
+  socket.on('trade:vote-skip', async (data: { roomId: string; vote?: boolean }) => {
+    try {
+      const { userId } = authenticateUser();
+      // The channel is joined only after the room membership check.
+      if (!data?.roomId || !socket.rooms.has(`room_trading:${data.roomId}`)) {
+        socket.emit('trade:error', { message: 'Open the transfer market before voting.' });
+        return;
+      }
+      await castTradingSkipVote(io, data.roomId, userId, data.vote !== false);
+    } catch (err: any) {
+      socket.emit('trade:error', { message: err.message || 'Failed to record vote.' });
+    }
   });
 
   /**

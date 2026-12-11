@@ -15,7 +15,8 @@ import { isTeamReadyForTournament } from '../tournament/readiness.service';
  *                       more) is ready, or AUCTION_START_SECONDS after the room was marked
  *                       ready (by the admin, or on its own when every franchise slot filled)
  *   AUCTION          -> ends on full squads or a unanimous "Stop Auction" vote
- *   TRADING          -> opens automatically after the auction; ends when its timer runs out
+ *   TRADING          -> opens automatically after the auction; ends when its timer runs out,
+ *                       or earlier when every team online votes to skip the rest of it
  *   SQUAD_SUBMISSION -> teams lock their final eleven; ends when all have, or on its timer
  *                       (fewer than two teams able to field a legal eleven: DONE, no tournament)
  *   SIMULATION       -> the tournament is played automatically, one match at a time

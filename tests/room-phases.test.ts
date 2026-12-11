@@ -8,6 +8,7 @@ import { initSocketServer, waitForDatabase } from '../src/server/socket';
 import { stopLotTimer } from '../src/server/socket/auction-timer';
 import { driveRoomPhase, phaseTimings, startAuctionNow, stopRoomPhaseTimer } from '../src/server/socket/phase-driver';
 import { evaluateAuctionVotes, refreshLobby } from '../src/server/socket/auction-votes';
+import { TradingSkipStatus, tradingVoteTimings } from '../src/server/socket/trading-votes';
 import { placeBid } from '../src/modules/auction/bidding.service';
 import { leaveTeam } from '../src/modules/teams/service';
 import { PATCH as roomRoute } from '../src/app/api/rooms/[code]/route';
@@ -1500,6 +1501,154 @@ describe('trading is never opened, reopened or closed by hand (a)', () => {
     expect((await getRoomPhase(arena.roomId)).phase).toBe('SQUAD_SUBMISSION');
     stopRoomPhaseTimer(arena.roomId);
   }, 90_000);
+});
+
+// ------------------------------------------------------------------------------- Skip Trading votes
+
+describe('Skip Trading: trading ends early once every team online votes', () => {
+  /** Each team's captain with the room's trading page open. */
+  async function onTradingPage(roomId: string, teams: PhaseTeam[]) {
+    const clients: ClientSocketType[] = [];
+    for (const t of teams) {
+      const c = await connect(await tokenFor(t.captain));
+      const joined = waitFor(c, 'trade:joined');
+      c.emit('trade:join-room', { roomId });
+      await joined;
+      clients.push(c);
+    }
+    return clients;
+  }
+  const votesWhere = (c: ClientSocketType, match: (s: TradingSkipStatus) => boolean, ms?: number) =>
+    waitFor<TradingSkipStatus>(c, 'trade:skip-votes', match, ms);
+  const windowStatus = async (roomId: string) => (await prisma.tradingWindow.findUniqueOrThrow({ where: { roomId } })).status;
+
+  it('closes the window at once, expires open offers and starts squad submission', async () => {
+    const r = await postAuctionRoom(['fifteen', 'fifteen'], { tradingDurationMinutes: 30 });
+    const [a, b] = r.teams;
+    await driveRoomPhase(io, r.roomId); // trading opens, its 30-minute timer armed
+    const offer = await createTradeProposal(b.captain.id, r.roomId, b.id, {
+      receiverTeamId: a.id,
+      offeredPlayerIds: [b.extras[0]],
+      requestedPlayerIds: [a.extras[0]],
+    });
+    const [ca, cb] = await onTradingPage(r.roomId, [a, b]);
+
+    const one = votesWhere(cb, (s) => s.yes === 1);
+    ca.emit('trade:vote-skip', { roomId: r.roomId });
+    expect(await one).toMatchObject({ yes: 1, needed: 2, teamIds: [a.id], ended: false });
+    expect(await windowStatus(r.roomId)).toBe(TradingWindowStatus.OPEN);
+
+    const ended = votesWhere(ca, (s) => s.ended);
+    const closed = waitFor<any>(ca, 'trade:window-updated', (s) => s.status === 'CLOSED');
+    const phase = waitFor<any>(ca, 'room:phase', (s) => s.phase === 'SQUAD_SUBMISSION');
+    const before = Date.now();
+    cb.emit('trade:vote-skip', { roomId: r.roomId });
+    expect(await ended).toMatchObject({ yes: 2, needed: 2, ended: true });
+    await closed;
+    // The ten minutes to lock elevens start now, not when the trading timer would have run out.
+    const endsAt = Date.parse((await phase).phaseEndsAt);
+    expect(endsAt).toBeGreaterThanOrEqual(before + SQUAD_SUBMISSION_MINUTES * 60_000 - 1000);
+    expect(endsAt).toBeLessThanOrEqual(Date.now() + SQUAD_SUBMISSION_MINUTES * 60_000 + 1000);
+    expect(await windowStatus(r.roomId)).toBe(TradingWindowStatus.CLOSED);
+    expect((await getRoomPhase(r.roomId)).phase).toBe('SQUAD_SUBMISSION');
+    expect((await prisma.tradeOffer.findUniqueOrThrow({ where: { id: offer.id } })).status).toBe(TradeStatus.EXPIRED);
+    stopRoomPhaseTimer(r.roomId);
+  }, 60_000);
+
+  it('a team can withdraw its vote, and proposing or countering an offer withdraws it', async () => {
+    const r = await postAuctionRoom(['fifteen', 'fifteen']);
+    const [a, b] = r.teams;
+    await advanceRoomPhase(r.roomId);
+    const [ca, cb] = await onTradingPage(r.roomId, [a, b]);
+
+    let next = votesWhere(cb, (s) => s.yes === 1);
+    ca.emit('trade:vote-skip', { roomId: r.roomId });
+    await next;
+    next = votesWhere(cb, (s) => s.yes === 0);
+    ca.emit('trade:vote-skip', { roomId: r.roomId, vote: false });
+    await next;
+
+    // A votes again, then proposes a trade (REST): it wants to trade after all.
+    next = votesWhere(cb, (s) => s.yes === 1);
+    ca.emit('trade:vote-skip', { roomId: r.roomId });
+    await next;
+    next = votesWhere(cb, (s) => s.yes === 0);
+    const res = await offersRoute(
+      request(`/api/rooms/${r.code}/trading/offers`, await tokenFor(a.captain), 'POST', {
+        senderTeamId: a.id,
+        receiverTeamId: b.id,
+        offeredPlayerIds: [a.extras[0]],
+        requestedPlayerIds: [b.extras[0]],
+      }),
+      { params: { code: r.code } }
+    );
+    expect(res.status).toBe(200);
+    const { offer } = await res.json();
+    await next;
+
+    // B votes: not enough on its own. Then B counters (socket): its vote goes too.
+    next = votesWhere(ca, (s) => s.yes === 1);
+    cb.emit('trade:vote-skip', { roomId: r.roomId });
+    expect(await next).toMatchObject({ yes: 1, needed: 2, teamIds: [b.id], ended: false });
+    next = votesWhere(ca, (s) => s.yes === 0);
+    cb.emit('trade:counter', { tradeOfferId: offer.id, offeredPlayerIds: [b.extras[1]], requestedPlayerIds: [a.extras[1]] });
+    await next;
+    expect(await windowStatus(r.roomId)).toBe(TradingWindowStatus.OPEN);
+  }, 60_000);
+
+  it('a team that never opened the room does not count; one that just left counts for a grace period', async () => {
+    tradingVoteTimings.offlineGraceMs = 800;
+    try {
+      const r = await postAuctionRoom(['eleven', 'eleven', 'eleven']);
+      const [a, b] = r.teams; // the third team never opens a page of the room
+      await advanceRoomPhase(r.roomId);
+      const [ca, cb] = await onTradingPage(r.roomId, [a, b]);
+
+      const one = votesWhere(ca, (s) => s.yes === 1);
+      ca.emit('trade:vote-skip', { roomId: r.roomId });
+      expect(await one).toMatchObject({ yes: 1, needed: 2, ended: false });
+
+      // B closes its page: it still counts for a moment, then A alone decides.
+      const ended = votesWhere(ca, (s) => s.ended, 10_000);
+      cb.disconnect();
+      await new Promise((res) => setTimeout(res, 300));
+      expect(await windowStatus(r.roomId)).toBe(TradingWindowStatus.OPEN);
+      expect(await ended).toMatchObject({ yes: 1, needed: 1, ended: true });
+      expect(await windowStatus(r.roomId)).toBe(TradingWindowStatus.CLOSED);
+      stopRoomPhaseTimer(r.roomId);
+    } finally {
+      tradingVoteTimings.offlineGraceMs = 10_000;
+    }
+  }, 60_000);
+
+  it('only a team in the room, from the trading page, while trading is open', async () => {
+    const r = await postAuctionRoom(['eleven', 'eleven']);
+    const [a] = r.teams;
+    await advanceRoomPhase(r.roomId);
+
+    const ca = await connect(await tokenFor(a.captain));
+    let refused = waitFor<any>(ca, 'trade:error');
+    ca.emit('trade:vote-skip', { roomId: r.roomId }); // trading page not open
+    expect((await refused).message).toMatch(/Open the transfer market/);
+
+    const [admin] = await onTradingPage(r.roomId, [{ ...a, captain: r.admin }]); // the admin has no team
+    refused = waitFor<any>(admin, 'trade:error');
+    admin.emit('trade:vote-skip', { roomId: r.roomId });
+    expect((await refused).message).toMatch(/Only members of a team/);
+
+    await toSquadSubmissionFromTrading(r.roomId);
+    const [late] = await onTradingPage(r.roomId, [a]);
+    refused = waitFor<any>(late, 'trade:error');
+    late.emit('trade:vote-skip', { roomId: r.roomId });
+    expect((await refused).message).toMatch(/Trading is not open/);
+    stopRoomPhaseTimer(r.roomId);
+  }, 60_000);
+
+  /** Trading (already open) closed by its timer. */
+  async function toSquadSubmissionFromTrading(roomId: string) {
+    await prisma.tradingWindow.update({ where: { roomId }, data: { closesAt: new Date(Date.now() - 1000) } });
+    expect((await advanceRoomPhase(roomId)).entered).toEqual(['SQUAD_SUBMISSION']);
+  }
 });
 
 // ------------------------------------------------------------------------------- (b) no trading after close

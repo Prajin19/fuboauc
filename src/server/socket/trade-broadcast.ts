@@ -1,6 +1,7 @@
 import type { Server as SocketIOServer } from 'socket.io';
 import type { TradeOfferDto, TradeTransactionDto } from '@/modules/trading/types';
 import type { TradingWindowSnapshot } from '@/modules/trading/types';
+import { onTradeOfferMade } from './trading-votes';
 
 /**
  * Room-wide trade announcements on the `room_trading:<roomId>` channel. Shared by the
@@ -24,6 +25,8 @@ function channelOf(roomId: string) {
 
 export function announceOffer(io: SocketIOServer | null, event: OfferEvent, offer: TradeOfferDto): void {
   io?.to(channelOf(offer.roomId)).emit(event, neutralOffer(offer));
+  // The team that proposed these terms wants to trade: its Skip Trading vote is withdrawn.
+  if (event === 'trade:new-offer' || event === 'trade:counteroffer') onTradeOfferMade(io, offer.roomId, offer.proposingTeamId);
 }
 
 export function announceAcceptResult(

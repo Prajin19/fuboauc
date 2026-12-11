@@ -4,7 +4,7 @@ import React, { useState, useEffect, useRef } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { getClientSocket } from '@/lib/socket-client';
-import { ArrowLeft, Check, Alert, Spinner, Clock, Send, Gavel, ArrowRight } from '@/components/icons';
+import { ArrowLeft, Check, Alert, Spinner, Clock, Send, Gavel, ArrowRight, Skip } from '@/components/icons';
 import {
   TradeOfferDto,
   TradingWindowSnapshot,
@@ -13,6 +13,7 @@ import {
 } from '@/modules/trading/types';
 import { useNotification, useConfirm } from '@/components/common/NotificationContext';
 import PhaseBanner from '@/components/common/PhaseBanner';
+import type { TradingSkipStatus } from '@/server/socket/trading-votes';
 
 export default function TradingArenaPage() {
   const params = useParams();
@@ -53,6 +54,9 @@ export default function TradingArenaPage() {
 
   // Countdown timer state
   const [remainingSecs, setRemainingSecs] = useState<number>(0);
+
+  // Skip Trading vote counts (sent on join, on every vote and when a team comes or goes)
+  const [skipVotes, setSkipVotes] = useState<TradingSkipStatus | null>(null);
 
   // 1. Initial Data Fetch
   useEffect(() => {
@@ -193,6 +197,15 @@ export default function TradingArenaPage() {
       notify.info('Market Status', `Transfer Market is now ${snap.status}.`);
     });
 
+    socket.on('trade:skip-votes', (status: TradingSkipStatus) => {
+      if (status.roomId !== roomData.id) return;
+      setSkipVotes(status);
+      if (status.ended) {
+        markOwnAction('window'); // this notice replaces the generic "market closed" one
+        notify.success('Trading Skipped', 'Every team online skipped the rest of trading. Lock your final eleven now.');
+      }
+    });
+
     socket.on('trade:new-offer', (newOffer: TradeOfferDto) => {
       applyBroadcastOffer(newOffer);
       if (userTeam?.id && newOffer.receiverTeamId === userTeam.id) {
@@ -279,6 +292,7 @@ export default function TradingArenaPage() {
     return () => {
       socket.off('connect', joinChannel);
       socket.off('trade:window-updated');
+      socket.off('trade:skip-votes');
       socket.off('trade:new-offer');
       socket.off('trade:counteroffer');
       socket.off('trade:accepted');
@@ -506,6 +520,12 @@ export default function TradingArenaPage() {
   }
 
   const isWindowOpen = windowSnapshot?.status === 'OPEN';
+  const skipCounted = Boolean(userTeam?.id && skipVotes?.teamIds.includes(userTeam.id));
+
+  // Skip Trading is a team vote: trading ends once every team online has voted (vote=false withdraws).
+  const handleSkipVote = (vote: boolean) => {
+    if (roomData?.id) getClientSocket().emit('trade:vote-skip', { roomId: roomData.id, vote });
+  };
 
   return (
     <div className="min-h-screen bg-arena-dark text-ink flex flex-col">
@@ -576,6 +596,31 @@ export default function TradingArenaPage() {
       {/* Main Container */}
       <div className="max-w-7xl w-full mx-auto p-4 sm:p-6 space-y-6 flex-1 flex flex-col">
         <PhaseBanner code={code} roomId={roomData?.id} pagePhases={['TRADING']} />
+
+        {isWindowOpen && (
+          <div className="bg-arena-card border border-arena-cardBorder rounded-xl px-4 py-2.5 text-xs flex flex-wrap items-center justify-between gap-3">
+            <span className="text-arena-muted">
+              Done trading? When every team online presses Skip Trading, the market closes now instead of when the timer
+              runs out, and teams lock their final eleven. Proposing or countering an offer withdraws your team&apos;s vote.
+            </span>
+            <button
+              type="button"
+              onClick={() => handleSkipVote(!skipCounted)}
+              disabled={!userTeam}
+              title={skipCounted ? "Click again to withdraw your team's vote." : undefined}
+              className={`px-3 py-1.5 rounded-full font-bold uppercase tracking-wider flex items-center gap-1.5 border transition-all disabled:opacity-50 shrink-0 ${
+                skipCounted
+                  ? 'bg-arena-cyan/20 border-arena-cyan text-arena-cyan'
+                  : 'bg-arena-dark border-arena-cardBorder text-ink hover:border-arena-cyan'
+              }`}
+            >
+              <Skip className="w-3.5 h-3.5" />
+              <span>Skip Trading</span>
+              {skipCounted && <Check className="w-3.5 h-3.5" />}
+              <span className="font-mono">{skipVotes ? `${skipVotes.yes}/${skipVotes.needed}` : '–'}</span>
+            </button>
+          </div>
+        )}
 
         {/* Navigation Tabs */}
         <div className="flex items-center space-x-2 border-b border-arena-cardBorder pb-3">

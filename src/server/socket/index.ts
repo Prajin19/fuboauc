@@ -8,6 +8,7 @@ import { registerTournamentHandlers } from './tournament.handler';
 import { restoreActiveAuctions, setAuctionLifecycleHooks } from './auction-timer';
 import { clearAuctionVotes, evaluateAuctionVotes, refreshLobby } from './auction-votes';
 import { driveRoomPhase, restoreRoomPhases } from './phase-driver';
+import { evaluateTradingVotes, noteLeftRoom } from './trading-votes';
 import {
   socketAuthMiddleware,
   registerSessionRevalidation,
@@ -80,6 +81,8 @@ export function initSocketServer(httpServer: NetServer): SocketIOServer {
         // Before the auction: the Ready count for this page, and the start countdown for a
         // room that filled up before it had one.
         void refreshLobby(io!, roomId);
+        // During trading: this team is online for the Skip Trading votes.
+        void evaluateTradingVotes(io!, roomId);
       } catch (err: any) {
         socket.emit('room:error', { message: err.message || 'Failed to join room channel.' });
       }
@@ -87,7 +90,11 @@ export function initSocketServer(httpServer: NetServer): SocketIOServer {
 
     // Leave room channel
     socket.on('leave_room', (roomId: string) => {
-      if (typeof roomId === 'string') socket.leave(`room:${roomId}`);
+      if (typeof roomId !== 'string') return;
+      socket.leave(`room:${roomId}`);
+      try {
+        noteLeftRoom(io!, roomId, getSocketUser(socket).userId);
+      } catch {}
     });
 
     // Private user channel joining is handled (own channel only) in chat.handler.ts.

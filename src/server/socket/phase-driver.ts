@@ -2,7 +2,7 @@ import { Server as SocketIOServer } from 'socket.io';
 import { prisma } from '@/lib/prisma';
 import { RoomStatus, TournamentStatus } from '@prisma/client';
 import { advanceRoomPhase, getRoomPhase, RoomPhase, RoomPhaseState } from '@/modules/rooms/room-phase.service';
-import { getTradingWindowSnapshot } from '@/modules/trading/trading-window.service';
+import { closeTradingWindowEarly, getTradingWindowSnapshot } from '@/modules/trading/trading-window.service';
 import { getTournamentSnapshot } from '@/modules/tournament/tournament-lifecycle.service';
 import { simulateNextScheduledMatch } from '@/modules/simulation/match-simulator.service';
 import { getAuctionSnapshot, startAuction } from '@/modules/auction/auction-state.service';
@@ -121,6 +121,28 @@ export async function startAuctionNow(io: SocketIOServer | null, roomId: string)
   // The new phase reaches every page, and the start countdown is cleared.
   if (started) await driveRoomPhase(io, roomId);
   return started;
+}
+
+/**
+ * TRADING -> SQUAD_SUBMISSION before the trading timer runs out, once: every team online voted
+ * to skip the rest of trading. Closes the window as its timer would (pending offers expire),
+ * tells every page, and arms the squad-submission deadline. Resolves to whether this call ended it.
+ */
+export async function endTradingNow(io: SocketIOServer | null, roomId: string): Promise<boolean> {
+  const ended = await serialized(roomId, async () => {
+    try {
+      if ((await getRoomPhase(roomId)).phase !== 'TRADING') return false;
+      if (!(await closeTradingWindowEarly(roomId))) return false;
+      if (io) await announce(io, roomId, await getRoomPhase(roomId), ['SQUAD_SUBMISSION']);
+      return true;
+    } catch (err) {
+      console.error(`[RoomPhase] Could not end trading early for room ${roomId}:`, err);
+      return false;
+    }
+  });
+  // Arms the squad-submission deadline in place of the trading timer.
+  if (ended) await driveRoomPhase(io, roomId);
+  return ended;
 }
 
 async function announce(io: SocketIOServer, roomId: string, state: RoomPhaseState, entered: RoomPhase[]) {

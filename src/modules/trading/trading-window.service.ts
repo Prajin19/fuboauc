@@ -42,8 +42,8 @@ export async function getOrCreateTradingWindow(roomId: string) {
 
 /**
  * Trading is never controlled by hand: it opens when the auction ends and closes when its
- * timer runs out (the automatic room phases). Requests to open, pause, resume or close it
- * get this answer.
+ * timer runs out, or earlier when every team online votes to skip the rest of it (the
+ * automatic room phases). Requests to open, pause, resume or close it get this answer.
  */
 export const TRADING_IS_AUTOMATIC =
   'Trading opens automatically when the auction ends and closes when its timer runs out. It cannot be opened, paused, resumed or closed by hand.';
@@ -85,11 +85,24 @@ export async function openTradingWindowForPhase(roomId: string, auctionCompleted
  * Automatic phases: closes an open trading window whose time is up and expires the offers
  * still pending. Only the call that actually closes it returns true.
  */
-export async function closeTradingWindowForPhase(roomId: string): Promise<boolean> {
+export function closeTradingWindowForPhase(roomId: string): Promise<boolean> {
+  return closeWindow(roomId, { onlyWhenDue: true });
+}
+
+/**
+ * Every team online voted to skip the rest of trading: closes the open window now, before its
+ * time is up, exactly as when it runs out (pending offers expire, squad submission starts).
+ * Only the call that actually closes it returns true.
+ */
+export function closeTradingWindowEarly(roomId: string): Promise<boolean> {
+  return closeWindow(roomId, { onlyWhenDue: false });
+}
+
+async function closeWindow(roomId: string, { onlyWhenDue }: { onlyWhenDue: boolean }): Promise<boolean> {
   const now = new Date();
   return prisma.$transaction(async (tx) => {
     const closed = await tx.tradingWindow.updateMany({
-      where: { roomId, status: TradingWindowStatus.OPEN, closesAt: { lte: now } },
+      where: { roomId, status: TradingWindowStatus.OPEN, ...(onlyWhenDue ? { closesAt: { lte: now } } : {}) },
       data: { status: TradingWindowStatus.CLOSED, closesAt: now, remainingSeconds: 0, version: { increment: 1 } },
     });
     if (closed.count === 0) return false;
