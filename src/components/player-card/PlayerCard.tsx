@@ -97,111 +97,101 @@ export default function PlayerCard({
   return (
     <div
       onClick={onClick}
-      className={`relative rounded-2xl border ${style.gradient} ${style.border} transition-all duration-300 flex flex-col justify-between overflow-hidden cursor-pointer select-none group ${
-        isSmall ? 'p-3 w-44' : isLarge ? 'p-6 w-80' : 'p-4 w-60'
+      className={`relative bg-arena-surface notch lift flex flex-col overflow-hidden cursor-pointer select-none group ${
+        isSmall ? 'w-44' : isLarge ? 'w-80' : 'w-60'
       }`}
     >
-      {/* Top Banner: Position, Role & Nationality */}
-      <div className="flex items-start justify-between">
-        <div>
-          <div className="flex items-baseline gap-1.5">
-            <span
-              className={`font-black font-display uppercase tracking-tight leading-none ${
-                isSmall ? 'text-xl' : isLarge ? 'text-3xl' : 'text-2xl'
-              } ${style.textColor}`}
-            >
-              {player.primaryPosition}
-            </span>
-            {player.secondaryPosition && (
-              <span className="text-[10px] uppercase font-bold text-arena-muted">
-                / {player.secondaryPosition}
+      {/* Portrait: photo, position like a shirt number, nationality and status */}
+      <div className={`relative bg-pitch-2 overflow-hidden flex items-center justify-center ${isSmall ? 'h-36' : isLarge ? 'h-72' : 'h-52'}`}>
+        <PlayerPhoto
+          photoUrl={player.photoUrl}
+          name={player.name}
+          className="w-full h-full object-cover object-top transition-transform duration-500 group-hover:scale-105"
+        >
+          <span className={`font-display text-white/25 ${isSmall ? 'text-4xl' : isLarge ? 'text-7xl' : 'text-6xl'}`}>{initials}</span>
+        </PlayerPhoto>
+
+        {/* Top Banner: Position, Role & Nationality */}
+        <div className="absolute top-2 left-3 right-3 flex items-start justify-between">
+          <div>
+            <div className="flex items-baseline gap-1.5">
+              <span
+                className={`font-display leading-none text-white drop-shadow-[0_1px_0_rgba(0,0,0,.45)] ${
+                  isSmall ? 'text-3xl' : isLarge ? 'text-5xl' : 'text-4xl'
+                }`}
+              >
+                {player.primaryPosition}
               </span>
-            )}
+              {player.secondaryPosition && (
+                <span className="font-cond text-[11px] uppercase font-bold text-white/80">
+                  / {player.secondaryPosition}
+                </span>
+              )}
+            </div>
           </div>
-          <span className="text-[10px] uppercase font-bold text-arena-muted tracking-wider block mt-0.5">
-            {player.nationality}
+
+          <span className={`px-2 py-0.5 rounded-full text-[10px] uppercase tracking-[0.12em] font-cond ${style.badge}`}>
+            {player.careerStatus || style.tag}
           </span>
         </div>
-
-        <span
-          className={`px-2 py-0.5 rounded-full text-[9px] uppercase tracking-wider ${style.badge}`}
-        >
-          {player.careerStatus || style.tag}
+        <span className="absolute bottom-0 left-0 px-2 py-1 bg-ink font-cond text-[10px] font-bold uppercase tracking-[0.14em] text-white">
+          {player.nationality}
         </span>
       </div>
 
-      {/* Center Image / Fallback Avatar */}
-      <div className="my-3 flex items-center justify-center relative">
-        <div
-          className={`rounded-2xl bg-arena-surface/80 border border-arena-cardBorder/60 flex items-center justify-center font-display font-black text-ink shadow-inner group-hover:scale-105 transition-transform ${
-            isSmall ? 'w-16 h-16 text-xl' : isLarge ? 'w-28 h-28 text-4xl' : 'w-20 h-20 text-2xl'
-          }`}
-        >
-          <PlayerPhoto
-            photoUrl={player.photoUrl}
-            name={player.name}
-            className="w-full h-full object-cover object-top rounded-2xl"
-          >
-            <span className={style.textColor}>{initials}</span>
-          </PlayerPhoto>
-        </div>
-      </div>
-
-      {/* Player Name */}
-      <div className="text-center mb-2">
+      <div className={`flex-1 flex flex-col ${isSmall ? 'px-2.5 py-2.5' : 'px-3.5 py-3'}`}>
+        {/* Player Name */}
         <h4
-          className={`font-black text-ink font-display uppercase tracking-wide truncate ${
-            isSmall ? 'text-sm' : isLarge ? 'text-lg' : 'text-base'
+          className={`font-display leading-[0.95] tracking-wide text-ink truncate group-hover:text-arena-green transition-colors ${
+            isSmall ? 'text-lg' : isLarge ? 'text-3xl' : 'text-2xl'
           }`}
         >
           {player.name}
         </h4>
         {player.activeYears ? (
-          <span className="text-[10px] text-arena-muted block">
+          <span className="text-[11px] text-arena-muted block mt-0.5">
             {player.activeYears}
           </span>
         ) : player.age ? (
-          <span className="text-[10px] text-arena-muted block">
+          <span className="text-[11px] text-arena-muted block mt-0.5">
             Age: <strong className="text-ink">{player.age}</strong>
           </span>
         ) : null}
-      </div>
 
-      {/* Scouting Highlights Block */}
-      {!isSmall && (
-        <div className="p-2.5 bg-arena-dark/70 rounded-xl border border-arena-cardBorder/40 text-center mb-2.5 space-y-1">
-          <div className="flex items-center justify-around text-xs">
+        {/* Scouting Highlights Block */}
+        {!isSmall && (
+          <dl className="grid grid-cols-3 border-t border-hairline-soft mt-3 pt-2 font-cond">
             <div>
-              <span className="text-[9px] uppercase text-arena-muted block">Role</span>
-              <span className="text-[11px] font-bold text-ink">{style.tag}</span>
+              <dt className="text-[10px] uppercase tracking-[0.1em] font-semibold text-arena-muted">Role</dt>
+              <dd className={`text-xs font-bold ${style.textColor}`}>{style.tag}</dd>
             </div>
             {player.age && (
-              <div className="border-l border-arena-cardBorder/60 pl-3">
-                <span className="text-[9px] uppercase text-arena-muted block">Age</span>
-                <span className="text-[11px] font-bold text-ink">{player.age} yrs</span>
+              <div>
+                <dt className="text-[10px] uppercase tracking-[0.1em] font-semibold text-arena-muted">Age</dt>
+                <dd className="text-xs font-bold text-ink">{player.age} yrs</dd>
               </div>
             )}
-            <div className="border-l border-arena-cardBorder/60 pl-3">
-              <span className="text-[9px] uppercase text-arena-muted block">Status</span>
-              <span className="text-[11px] font-bold text-arena-cyan">
+            <div>
+              <dt className="text-[10px] uppercase tracking-[0.1em] font-semibold text-arena-muted">Status</dt>
+              <dd className="text-xs font-bold text-ink">
                 {player.careerStatus || 'Pro'}
-              </span>
+              </dd>
             </div>
-          </div>
-        </div>
-      )}
+          </dl>
+        )}
 
-      {/* Base Auction Price Footer */}
-      {showPrice && player.basePrice && (
-        <div className="pt-2 border-t border-arena-cardBorder/60 flex items-center justify-between text-xs">
-          <span className="text-[10px] uppercase text-arena-muted font-semibold flex items-center gap-1">
-            <span>Base Price</span>
-          </span>
-          <span className="font-black text-arena-green text-sm">
-            ${player.basePrice.toFixed(1)}M
-          </span>
-        </div>
-      )}
+        {/* Base Auction Price Footer */}
+        {showPrice && player.basePrice && (
+          <div className="mt-auto pt-2 flex items-end justify-between">
+            <span className="font-cond text-[10px] uppercase tracking-[0.1em] text-arena-muted font-semibold">
+              Base Price
+            </span>
+            <span className={`font-display leading-none text-arena-green ${isSmall ? 'text-xl' : 'text-2xl'}`}>
+              ${player.basePrice.toFixed(1)}M
+            </span>
+          </div>
+        )}
+      </div>
     </div>
   );
 }

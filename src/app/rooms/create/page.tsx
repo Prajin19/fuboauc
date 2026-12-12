@@ -92,9 +92,13 @@ export default function CreateRoomPage() {
   return (
     <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-10 space-y-8">
       {/* Page Header */}
-      <div className="border-b border-arena-cardBorder/60 pb-6">
+      <div className="border-b-2 border-ink pb-5">
+        <p className="kicker flex items-center gap-2 mb-3">
+          <span className="inline-block w-6 h-[3px] bg-arena-green" />
+          New room
+        </p>
         <div className="flex items-center gap-2 mb-1">
-          <h1 className="text-2xl sm:text-3xl font-black text-ink font-display uppercase tracking-wide">
+          <h1 className="font-display text-5xl sm:text-6xl leading-[0.88] tracking-wide text-ink">
             HOST A FOOTBALL AUCTION ARENA
           </h1>
         </div>
@@ -104,7 +108,7 @@ export default function CreateRoomPage() {
       </div>
 
       {error && (
-        <div className="p-4 rounded-xl bg-arena-rose/10 border border-arena-rose/30 flex items-center gap-3 text-arena-rose text-xs font-semibold">
+        <div className="p-4 border-l-4 border-arena-rose bg-arena-rose/5 flex items-center gap-3 text-arena-rose text-xs font-semibold">
           <Alert className="w-5 h-5 shrink-0" />
           <span>{error}</span>
         </div>
@@ -119,7 +123,7 @@ export default function CreateRoomPage() {
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
             <div className="md:col-span-2">
-              <label className="block text-xs font-semibold text-arena-muted uppercase tracking-wider mb-1.5">
+              <label className="block text-xs font-semibold text-arena-muted uppercase tracking-[0.12em] font-cond mb-1.5">
                 Arena Name *
               </label>
               <input
@@ -133,7 +137,7 @@ export default function CreateRoomPage() {
             </div>
 
             <div className="md:col-span-2">
-              <label className="block text-xs font-semibold text-arena-muted uppercase tracking-wider mb-1.5">
+              <label className="block text-xs font-semibold text-arena-muted uppercase tracking-[0.12em] font-cond mb-1.5">
                 Description / Rules Summary
               </label>
               <textarea
@@ -146,14 +150,14 @@ export default function CreateRoomPage() {
             </div>
 
             <div>
-              <label className="block text-xs font-semibold text-arena-muted uppercase tracking-wider mb-1.5">
+              <label className="block text-xs font-semibold text-arena-muted uppercase tracking-[0.12em] font-cond mb-1.5">
                 Room Visibility
               </label>
               <div className="grid grid-cols-2 gap-3">
                 <button
                   type="button"
                   onClick={() => setVisibility('PUBLIC')}
-                  className={`p-3 rounded-xl border text-xs font-bold uppercase tracking-wider flex items-center justify-center gap-2 transition-all active:scale-95 ${
+                  className={`p-3 rounded-xl border text-xs font-bold uppercase tracking-[0.12em] font-cond flex items-center justify-center gap-2 transition-all active:scale-95 ${
                     visibility === 'PUBLIC'
                       ? 'bg-arena-cyan text-arena-dark border-arena-cyan shadow-cyan-glow'
                       : 'bg-arena-surface text-arena-muted border-arena-cardBorder hover:text-ink hover:bg-arena-cardBorder'
@@ -164,7 +168,7 @@ export default function CreateRoomPage() {
                 <button
                   type="button"
                   onClick={() => setVisibility('PRIVATE')}
-                  className={`p-3 rounded-xl border text-xs font-bold uppercase tracking-wider flex items-center justify-center gap-2 transition-all active:scale-95 ${
+                  className={`p-3 rounded-xl border text-xs font-bold uppercase tracking-[0.12em] font-cond flex items-center justify-center gap-2 transition-all active:scale-95 ${
                     visibility === 'PRIVATE'
                       ? 'bg-arena-cyan text-arena-dark border-arena-cyan shadow-cyan-glow'
                       : 'bg-arena-surface text-arena-muted border-arena-cardBorder hover:text-ink hover:bg-arena-cardBorder'
@@ -176,14 +180,14 @@ export default function CreateRoomPage() {
             </div>
 
             <div>
-              <label className="block text-xs font-semibold text-arena-muted uppercase tracking-wider mb-1.5">
+              <label className="block text-xs font-semibold text-arena-muted uppercase tracking-[0.12em] font-cond mb-1.5">
                 Participation Mode
               </label>
               <div className="grid grid-cols-2 gap-3">
                 <button
                   type="button"
                   onClick={() => setMaxMembersPerTeam(1)}
-                  className={`p-3 rounded-xl border text-xs font-bold uppercase tracking-wider flex items-center justify-center gap-2 transition-all active:scale-95 ${
+                  className={`p-3 rounded-xl border text-xs font-bold uppercase tracking-[0.12em] font-cond flex items-center justify-center gap-2 transition-all active:scale-95 ${
                     maxMembersPerTeam === 1
                       ? 'bg-arena-green text-arena-dark border-arena-green shadow-green-glow'
                       : 'bg-arena-surface text-arena-muted border-arena-cardBorder hover:text-ink hover:bg-arena-cardBorder'
@@ -194,7 +198,7 @@ export default function CreateRoomPage() {
                 <button
                   type="button"
                   onClick={() => setMaxMembersPerTeam(3)}
-                  className={`p-3 rounded-xl border text-xs font-bold uppercase tracking-wider flex items-center justify-center gap-2 transition-all active:scale-95 ${
+                  className={`p-3 rounded-xl border text-xs font-bold uppercase tracking-[0.12em] font-cond flex items-center justify-center gap-2 transition-all active:scale-95 ${
                     Number(maxMembersPerTeam) > 1
                       ? 'bg-arena-green text-arena-dark border-arena-green shadow-green-glow'
                       : 'bg-arena-surface text-arena-muted border-arena-cardBorder hover:text-ink hover:bg-arena-cardBorder'
@@ -232,10 +236,10 @@ export default function CreateRoomPage() {
                 <div className="flex items-center justify-between mb-2">
                   <div className="flex items-center gap-2">
                     <div>
-                      <h3 className="text-base font-black uppercase tracking-wide text-ink">
+                      <h3 className="text-base font-black uppercase tracking-[0.1em] font-cond text-ink">
                         Rush Auction
                       </h3>
-                      <span className="text-[10px] font-mono text-arena-cyan font-bold uppercase">
+                      <span className="text-[11px] font-cond text-arena-cyan font-bold uppercase">
                         Default Selection
                       </span>
                     </div>
@@ -250,7 +254,7 @@ export default function CreateRoomPage() {
                 </p>
               </div>
 
-              <div className="mt-4 pt-3 border-t border-arena-cardBorder/60 flex items-center justify-between text-[11px] font-mono">
+              <div className="mt-4 pt-3 border-t border-arena-cardBorder/60 flex items-center justify-between text-[11px] font-cond">
                 <span className="text-arena-muted">Protected Reserve:</span>
                 <span className="font-bold text-arena-cyan">11-Player Minimum</span>
               </div>
@@ -269,10 +273,10 @@ export default function CreateRoomPage() {
                 <div className="flex items-center justify-between mb-2">
                   <div className="flex items-center gap-2">
                     <div>
-                      <h3 className="text-base font-black uppercase tracking-wide text-ink">
+                      <h3 className="text-base font-black uppercase tracking-[0.1em] font-cond text-ink">
                         Financial Strategy
                       </h3>
-                      <span className="text-[10px] font-mono text-arena-gold font-bold uppercase">
+                      <span className="text-[11px] font-cond text-arena-gold font-bold uppercase">
                         Squad Safeguard
                       </span>
                     </div>
@@ -287,7 +291,7 @@ export default function CreateRoomPage() {
                 </p>
               </div>
 
-              <div className="mt-4 pt-3 border-t border-arena-cardBorder/60 flex items-center justify-between text-[11px] font-mono">
+              <div className="mt-4 pt-3 border-t border-arena-cardBorder/60 flex items-center justify-between text-[11px] font-cond">
                 <span className="text-arena-muted">Protected Reserve:</span>
                 <span className="font-bold text-arena-gold">Full 15-Player Squad</span>
               </div>
@@ -303,7 +307,7 @@ export default function CreateRoomPage() {
 
           <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-5">
             <div>
-              <label className="block text-xs font-semibold text-arena-muted uppercase tracking-wider mb-1.5">
+              <label className="block text-xs font-semibold text-arena-muted uppercase tracking-[0.12em] font-cond mb-1.5">
                 Max Teams
               </label>
               <input
@@ -318,7 +322,7 @@ export default function CreateRoomPage() {
             </div>
 
             <div>
-              <label className="block text-xs font-semibold text-arena-muted uppercase tracking-wider mb-1.5">
+              <label className="block text-xs font-semibold text-arena-muted uppercase tracking-[0.12em] font-cond mb-1.5">
                 Max Members/Team
               </label>
               <input
@@ -333,7 +337,7 @@ export default function CreateRoomPage() {
             </div>
 
             <div>
-              <label className="block text-xs font-semibold text-arena-muted uppercase tracking-wider mb-1.5">
+              <label className="block text-xs font-semibold text-arena-muted uppercase tracking-[0.12em] font-cond mb-1.5">
                 Initial Purse ($M)
               </label>
               <input
@@ -349,7 +353,7 @@ export default function CreateRoomPage() {
             </div>
 
             <div>
-              <label className="block text-xs font-semibold text-arena-muted uppercase tracking-wider mb-1.5">
+              <label className="block text-xs font-semibold text-arena-muted uppercase tracking-[0.12em] font-cond mb-1.5">
                 Target Squad Size
               </label>
               <input
@@ -373,7 +377,7 @@ export default function CreateRoomPage() {
 
           <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-5">
             <div>
-              <label className="block text-xs font-semibold text-arena-muted uppercase tracking-wider mb-1.5">
+              <label className="block text-xs font-semibold text-arena-muted uppercase tracking-[0.12em] font-cond mb-1.5">
                 Players Per Round
               </label>
               <input
@@ -388,7 +392,7 @@ export default function CreateRoomPage() {
             </div>
 
             <div>
-              <label className="block text-xs font-semibold text-arena-muted uppercase tracking-wider mb-1.5">
+              <label className="block text-xs font-semibold text-arena-muted uppercase tracking-[0.12em] font-cond mb-1.5">
                 Bid Countdown (Sec)
               </label>
               <input
@@ -403,7 +407,7 @@ export default function CreateRoomPage() {
             </div>
 
             <div>
-              <label className="block text-xs font-semibold text-arena-muted uppercase tracking-wider mb-1.5">
+              <label className="block text-xs font-semibold text-arena-muted uppercase tracking-[0.12em] font-cond mb-1.5">
                 Bid Increment ($M)
               </label>
               <input
@@ -419,7 +423,7 @@ export default function CreateRoomPage() {
             </div>
 
             <div>
-              <label className="block text-xs font-semibold text-arena-muted uppercase tracking-wider mb-1.5">
+              <label className="block text-xs font-semibold text-arena-muted uppercase tracking-[0.12em] font-cond mb-1.5">
                 Anti-Sniping Buffer (Sec)
               </label>
               <input
@@ -443,7 +447,7 @@ export default function CreateRoomPage() {
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
             <div>
-              <label className="block text-xs font-semibold text-arena-muted uppercase tracking-wider mb-1.5">
+              <label className="block text-xs font-semibold text-arena-muted uppercase tracking-[0.12em] font-cond mb-1.5">
                 Post-Auction Trading Window (Minutes)
               </label>
               <input
@@ -460,7 +464,7 @@ export default function CreateRoomPage() {
             </div>
 
             <div>
-              <label className="block text-xs font-semibold text-arena-muted uppercase tracking-wider mb-1.5">
+              <label className="block text-xs font-semibold text-arena-muted uppercase tracking-[0.12em] font-cond mb-1.5">
                 Tournament Structure
               </label>
               <select
@@ -480,14 +484,14 @@ export default function CreateRoomPage() {
         <div className="flex items-center justify-end gap-4 pt-4">
           <Link
             href="/dashboard"
-            className="px-6 py-3 rounded-full bg-arena-surface border border-arena-cardBorder hover:border-arena-muted text-ink text-xs font-bold uppercase tracking-wider transition-colors"
+            className="px-6 py-3 rounded-full bg-arena-surface border border-arena-cardBorder hover:border-arena-muted text-ink text-xs font-bold uppercase tracking-[0.12em] font-cond transition-colors"
           >
             Cancel
           </Link>
           <button
             type="submit"
             disabled={loading || !name.trim()}
-            className="px-8 py-3 rounded-full bg-arena-cyan text-arena-dark font-black text-xs uppercase tracking-wider hover:opacity-95 transition-all shadow-cyan-glow flex items-center gap-2 disabled:opacity-50"
+            className="px-8 py-3 rounded-full bg-arena-cyan text-arena-dark font-black text-xs uppercase tracking-[0.12em] font-cond hover:opacity-95 transition-all shadow-cyan-glow flex items-center gap-2 disabled:opacity-50"
           >
             {loading && <Spinner className="w-4 h-4 animate-spin" />}
             <span>Initialize Arena</span>

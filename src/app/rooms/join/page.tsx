@@ -4,6 +4,7 @@ import React, { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { Mark, Alert, Spinner } from '@/components/icons';
 import Link from 'next/link';
+import { AuthSide } from '@/components/ui/AuthSide';
 
 export default function JoinRoomPage() {
   const router = useRouter();
@@ -38,23 +39,25 @@ export default function JoinRoomPage() {
   };
 
   return (
-    <div className="min-h-[75vh] flex items-center justify-center px-4 py-12">
-      <div className="max-w-md w-full bg-arena-card border border-arena-cardBorder rounded-2xl p-8 shadow-card-depth relative">
-        <div className="w-12 h-12 rounded-xl bg-arena-cyan flex items-center justify-center p-[2px] mb-6 shadow-cyan-glow mx-auto">
-          <div className="w-full h-full bg-arena-dark rounded-[10px] flex items-center justify-center">
-            <Mark className="w-6 h-6 text-arena-cyan" />
+    <div className="min-h-[75vh] grid lg:grid-cols-2">
+      <AuthSide kicker="Private room" title={<>Your code,<br />your seat at<br />the table</>} facts={['Six characters from the room administrator.', 'Join, found a franchise, and ready up.', 'The auction starts when every team is ready.']} />
+      <div className="flex items-center justify-center px-4 py-12">
+      <div className="max-w-md w-full relative border-t-4 border-ink pt-8 animate-rise">
+        <div className="w-10 h-10 bg-arena-green flex items-center justify-center mb-6 notch lg:hidden" style={{ ['--notch' as string]: '10px' }}>
+          <div className="flex items-center justify-center">
+            <Mark className="w-6 h-6 text-white" />
           </div>
         </div>
 
-        <h2 className="text-2xl font-black text-ink text-center uppercase font-display tracking-wide">
+        <h2 className="font-display text-5xl leading-[0.9] tracking-wide text-ink">
           JOIN PRIVATE ARENA
         </h2>
-        <p className="text-xs text-arena-muted text-center mt-1">
+        <p className="text-sm text-arena-muted mt-2">
           Enter the 6-character room invitation code provided by the administrator
         </p>
 
         {error && (
-          <div className="mt-6 p-3 rounded-lg bg-arena-rose/10 border border-arena-rose/30 flex items-center gap-2 text-arena-rose text-xs">
+          <div className="mt-6 p-3 border-l-4 border-arena-rose bg-arena-rose/5 flex items-center gap-2 text-arena-rose text-xs">
             <Alert className="w-4 h-4 shrink-0" />
             <span>{error}</span>
           </div>
@@ -62,7 +65,7 @@ export default function JoinRoomPage() {
 
         <form onSubmit={handleJoin} className="mt-6 space-y-4">
           <div>
-            <label className="block text-xs font-semibold text-arena-muted uppercase tracking-wider mb-1.5">
+            <label className="block text-xs font-semibold text-arena-muted uppercase tracking-[0.12em] font-cond mb-1.5">
               Room Invitation Code
             </label>
             <input
@@ -72,14 +75,14 @@ export default function JoinRoomPage() {
               value={code}
               onChange={(e) => setCode(e.target.value.toUpperCase())}
               placeholder="e.g. 7X9K2P"
-              className="w-full px-4 py-3 text-center text-xl font-mono font-bold tracking-widest rounded-full bg-arena-surface border border-arena-cardBorder text-arena-cyan focus:outline-none focus:border-arena-cyan transition-colors uppercase"
+              className="w-full px-4 py-3 text-center text-xl font-cond font-bold tracking-widest rounded-full bg-arena-surface border border-arena-cardBorder text-arena-cyan focus:outline-none focus:border-ink transition-colors uppercase"
             />
           </div>
 
           <button
             type="submit"
             disabled={loading || !code.trim()}
-            className="w-full py-3 px-4 rounded-full bg-arena-cyan text-arena-dark font-black text-xs uppercase tracking-wider hover:opacity-80 transition-all shadow-cyan-glow flex items-center justify-center gap-2 disabled:opacity-50"
+            className="w-full py-3 px-4 rounded-full bg-arena-green text-white font-bold text-base uppercase tracking-[0.12em] font-cond hover:bg-[#00925a] transition-colors press flex items-center justify-center gap-2 disabled:opacity-50"
           >
             {loading ? <Spinner className="w-4 h-4 animate-spin" /> : <span>Verify & Join Room</span>}
           </button>
@@ -87,10 +90,11 @@ export default function JoinRoomPage() {
 
         <div className="mt-6 pt-6 border-t border-arena-cardBorder/60 flex items-center justify-between text-xs text-arena-muted">
           <span>Looking for public games?</span>
-          <Link href="/rooms/browse" className="text-arena-cyan hover:underline font-bold">
+          <Link href="/rooms/browse" className="text-arena-green hover:underline font-bold">
             Browse Directory
           </Link>
         </div>
+      </div>
       </div>
     </div>
   );

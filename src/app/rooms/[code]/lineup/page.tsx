@@ -496,7 +496,7 @@ export default function LineupPitchBuilderPage() {
             </Link>
             <div className="min-w-0">
               <p className="text-[11px] text-arena-muted truncate">
-                <span className="font-mono font-bold">#{code}</span> · {lineupData.teamName}
+                <span className="font-cond font-bold">#{code}</span> · {lineupData.teamName}
               </p>
               <h1 className="font-display text-3xl sm:text-4xl uppercase leading-none tracking-wide">Final Eleven</h1>
             </div>
@@ -506,7 +506,7 @@ export default function LineupPitchBuilderPage() {
               <span className="text-[11px] text-arena-muted">View only</span>
             )}
             <span
-              className={`px-3 py-1 rounded-full text-[11px] font-bold uppercase tracking-wider flex items-center gap-1.5 ${statusStyle}`}
+              className={`px-3 py-1 rounded-full text-[11px] font-bold uppercase tracking-[0.12em] font-cond flex items-center gap-1.5 ${statusStyle}`}
             >
               {lineupData.status === 'LOCKED' && <Lock className="w-3 h-3" />}
               {lineupData.status.toLowerCase()}
@@ -579,7 +579,7 @@ export default function LineupPitchBuilderPage() {
             }`}
           >
             <div className="flex items-baseline justify-between gap-3">
-              <h2 className="text-xs font-bold uppercase tracking-wider text-ink">
+              <h2 className="text-xs font-bold uppercase tracking-[0.12em] font-cond text-ink">
                 Bench <span className="text-arena-muted">{benchTotal}</span>
               </h2>
               <span className="text-[11px] text-arena-muted text-right">

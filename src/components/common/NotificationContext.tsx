@@ -255,7 +255,7 @@ export function NotificationProvider({ children }: { children: React.ReactNode }
                 {typeStyles.icon}
                 <div className="flex-1 min-w-0 pr-2">
                   <div className="flex items-center gap-2">
-                    <h4 className="text-xs font-black uppercase tracking-wider text-ink truncate">
+                    <h4 className="text-xs font-black uppercase tracking-[0.12em] font-cond text-ink truncate">
                       {n.title}
                     </h4>
                   </div>
@@ -318,11 +318,11 @@ export function NotificationProvider({ children }: { children: React.ReactNode }
               <div>
                 <h3
                   id="confirm-modal-title"
-                  className="text-base font-black uppercase tracking-wider text-ink"
+                  className="text-base font-black uppercase tracking-[0.12em] font-cond text-ink"
                 >
                   {confirmDialog.options.title}
                 </h3>
-                <span className="text-[10px] text-arena-muted font-mono uppercase tracking-widest">
+                <span className="text-[11px] text-arena-muted font-cond uppercase tracking-widest">
                   Auction Arena Authorization
                 </span>
               </div>
@@ -342,7 +342,7 @@ export function NotificationProvider({ children }: { children: React.ReactNode }
               <button
                 type="button"
                 onClick={() => confirmDialog.resolve(false)}
-                className="px-4 py-2.5 rounded-full bg-arena-surface hover:bg-arena-cardBorder border border-arena-cardBorder text-arena-muted hover:text-ink text-xs font-bold uppercase tracking-wider transition-all"
+                className="px-4 py-2.5 rounded-full bg-arena-surface hover:bg-arena-cardBorder border border-arena-cardBorder text-arena-muted hover:text-ink text-xs font-bold uppercase tracking-[0.12em] font-cond transition-all"
               >
                 {confirmDialog.options.cancelText || 'Cancel'}
               </button>
@@ -353,10 +353,10 @@ export function NotificationProvider({ children }: { children: React.ReactNode }
                 onClick={() => confirmDialog.resolve(true)}
                 className={
                   confirmDialog.options.variant === 'destructive'
-                    ? 'px-5 py-2.5 rounded-full bg-arena-rose text-white font-black text-xs uppercase tracking-wider hover:brightness-110 active:scale-95 transition-all'
+                    ? 'px-5 py-2.5 rounded-full bg-arena-rose text-white font-black text-xs uppercase tracking-[0.12em] font-cond hover:brightness-110 active:scale-95 transition-all'
                     : confirmDialog.options.variant === 'warning'
-                    ? 'px-5 py-2.5 rounded-full bg-arena-gold text-arena-dark font-black text-xs uppercase tracking-wider shadow-gold-glow hover:opacity-80 active:scale-95 transition-all'
-                    : 'px-6 py-2.5 rounded-full bg-arena-green text-arena-dark font-black text-xs uppercase tracking-wider hover:brightness-110 active:scale-95 transition-all'
+                    ? 'px-5 py-2.5 rounded-full bg-arena-gold text-arena-dark font-black text-xs uppercase tracking-[0.12em] font-cond shadow-gold-glow hover:opacity-80 active:scale-95 transition-all'
+                    : 'px-6 py-2.5 rounded-full bg-arena-green text-arena-dark font-black text-xs uppercase tracking-[0.12em] font-cond hover:brightness-110 active:scale-95 transition-all'
                 }
               >
                 {confirmDialog.options.confirmText || 'Confirm'}

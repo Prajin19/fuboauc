@@ -207,7 +207,7 @@ export default function RoomChatDrawer({
             <div>
               <h2 className="text-sm font-bold text-ink tracking-wide flex items-center gap-2">
                 Room Arena Chat
-                <span className="text-[10px] uppercase font-mono px-1.5 py-0.5 rounded-full bg-arena-cyan/20 text-arena-cyan border border-arena-cyan/40">
+                <span className="text-[11px] uppercase font-cond px-1.5 py-0.5 rounded-full bg-arena-cyan/20 text-arena-cyan border border-arena-cyan/40">
                   {roomCode}
                 </span>
               </h2>
@@ -236,7 +236,7 @@ export default function RoomChatDrawer({
           )}
 
           {!loading && error && (
-            <div className="p-3 rounded-xl bg-arena-rose/10 border border-arena-rose/30 text-arena-rose text-xs flex items-center gap-2">
+            <div className="p-3 border-l-4 border-arena-rose bg-arena-rose/5 text-arena-rose text-xs flex items-center gap-2">
               <Alert className="w-4 h-4 shrink-0" />
               <span>{error}</span>
             </div>

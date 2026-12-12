@@ -43,10 +43,14 @@ export default function BrowseRoomsPage() {
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8">
       {/* Directory Header */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-arena-cardBorder/60 pb-6">
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b-2 border-ink pb-5">
         <div>
+          <p className="kicker flex items-center gap-2 mb-3">
+            <span className="inline-block w-6 h-[3px] bg-arena-green" />
+            Public rooms
+          </p>
           <div className="flex items-center gap-2 mb-1">
-            <h1 className="text-2xl sm:text-3xl font-black text-ink font-display uppercase tracking-wide">
+            <h1 className="font-display text-5xl sm:text-6xl leading-[0.88] tracking-wide text-ink">
               PUBLIC AUCTION DIRECTORY
             </h1>
           </div>
@@ -58,14 +62,14 @@ export default function BrowseRoomsPage() {
         <div className="flex items-center gap-3">
           <Link
             href="/rooms/join"
-            className="px-4 py-2.5 rounded-full bg-arena-surface border border-arena-cardBorder hover:border-arena-cyan text-ink text-xs font-bold uppercase tracking-wider flex items-center gap-2 transition-colors"
+            className="px-4 py-2.5 rounded-full bg-arena-surface border border-arena-cardBorder hover:border-arena-cyan text-ink text-xs font-bold uppercase tracking-[0.12em] font-cond flex items-center gap-2 transition-colors"
           >
             <Lock className="w-3.5 h-3.5 text-arena-muted" />
             <span>Join Private Room</span>
           </Link>
           <Link
             href="/rooms/create"
-            className="px-4 py-2.5 rounded-full bg-arena-cyan text-arena-dark font-black text-xs uppercase tracking-wider hover:opacity-80 transition-all shadow-cyan-glow flex items-center gap-2"
+            className="px-4 py-2.5 rounded-full bg-arena-cyan text-arena-dark font-black text-xs uppercase tracking-[0.12em] font-cond hover:opacity-80 transition-all shadow-cyan-glow flex items-center gap-2"
           >
             <Plus className="w-4 h-4" />
             <span>Host An Arena</span>
@@ -119,7 +123,7 @@ export default function BrowseRoomsPage() {
       {loading ? (
         <div className="py-20 flex flex-col items-center justify-center space-y-3">
           <Spinner className="w-8 h-8 text-arena-cyan animate-spin" />
-          <span className="text-xs text-arena-muted uppercase tracking-wider font-semibold">
+          <span className="text-xs text-arena-muted uppercase tracking-[0.12em] font-cond font-semibold">
             Scanning Arena Frequency...
           </span>
         </div>
@@ -147,12 +151,12 @@ export default function BrowseRoomsPage() {
               <div>
                 <div className="flex items-center justify-between mb-3">
                   <div className="flex items-center gap-2">
-                    <span className="font-mono text-xs font-bold text-arena-cyan">
+                    <span className="font-cond text-xs font-bold text-arena-cyan">
                       #{room.code}
                     </span>
                   </div>
                   <span
-                    className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider border ${
+                    className={`px-2.5 py-0.5 rounded-full text-[11px] font-bold uppercase tracking-[0.12em] font-cond border ${
                       room.status === 'WAITING'
                         ? 'bg-arena-green/10 border-arena-green/30 text-arena-green'
                         : room.status === 'AUCTION_READY'
@@ -199,7 +203,7 @@ export default function BrowseRoomsPage() {
 
                 <Link
                   href={`/rooms/${room.code}`}
-                  className="w-full py-2.5 rounded-xl bg-arena-surface border border-arena-cardBorder hover:border-arena-cyan hover:bg-arena-hover text-ink text-xs font-bold uppercase tracking-wider flex items-center justify-center gap-2 transition-all"
+                  className="w-full py-2.5 rounded-xl bg-arena-surface border border-arena-cardBorder hover:border-arena-cyan hover:bg-arena-hover text-ink text-xs font-bold uppercase tracking-[0.12em] font-cond flex items-center justify-center gap-2 transition-all"
                 >
                   <span>Enter Room Lobby</span>
                   <ArrowRight className="w-3.5 h-3.5 text-arena-cyan" />

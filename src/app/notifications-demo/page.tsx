@@ -89,7 +89,7 @@ export default function NotificationDemoPage() {
         <div className="flex items-center justify-between border-b border-arena-cardBorder/60 pb-6">
           <div className="flex items-center gap-3">
             <div>
-              <h1 className="text-2xl font-black font-display uppercase tracking-wider text-ink">
+              <h1 className="text-2xl font-black font-display uppercase tracking-[0.12em] text-ink">
                 Notification & Dialog Showcase
               </h1>
               <p className="text-xs text-arena-muted">
@@ -107,7 +107,7 @@ export default function NotificationDemoPage() {
 
         {/* Section 1: Confirmation Modals */}
         <div className="bg-arena-card border border-arena-cardBorder rounded-2xl p-6 space-y-4">
-          <div className="flex items-center gap-2 text-arena-gold font-bold uppercase tracking-wider text-xs">
+          <div className="flex items-center gap-2 text-arena-gold font-bold uppercase tracking-[0.12em] font-cond text-xs">
             <span>Interactive Branded Confirmation Dialogs</span>
           </div>
           <p className="text-xs text-arena-muted">
@@ -118,7 +118,7 @@ export default function NotificationDemoPage() {
             <button
               id="btn-resume-confirm"
               onClick={triggerResumeAuctionConfirm}
-              className="px-6 py-3 bg-arena-green text-arena-dark font-black text-xs uppercase tracking-wider rounded-full flex items-center gap-2 hover:brightness-110 active:scale-95 transition-all"
+              className="px-6 py-3 bg-arena-green text-arena-dark font-black text-xs uppercase tracking-[0.12em] font-cond rounded-full flex items-center gap-2 hover:brightness-110 active:scale-95 transition-all"
             >
               <Play className="w-4 h-4 fill-current" />
               <span>Test: Resume Auction Confirm (Fix 11 Spec)</span>
@@ -127,7 +127,7 @@ export default function NotificationDemoPage() {
             <button
               id="btn-end-confirm"
               onClick={triggerEndAuctionConfirm}
-              className="px-5 py-3 bg-arena-rose text-white font-black text-xs uppercase tracking-wider rounded-full flex items-center gap-2 hover:brightness-110 active:scale-95 transition-all"
+              className="px-5 py-3 bg-arena-rose text-white font-black text-xs uppercase tracking-[0.12em] font-cond rounded-full flex items-center gap-2 hover:brightness-110 active:scale-95 transition-all"
             >
               <span>Test: Destructive Confirm</span>
             </button>
@@ -135,14 +135,14 @@ export default function NotificationDemoPage() {
             <button
               id="btn-warning-confirm"
               onClick={triggerWarningConfirm}
-              className="px-5 py-3 bg-arena-gold text-arena-dark font-black text-xs uppercase tracking-wider rounded-full flex items-center gap-2 shadow-gold-glow hover:opacity-80 active:scale-95 transition-all"
+              className="px-5 py-3 bg-arena-gold text-arena-dark font-black text-xs uppercase tracking-[0.12em] font-cond rounded-full flex items-center gap-2 shadow-gold-glow hover:opacity-80 active:scale-95 transition-all"
             >
               <span>Test: Warning Confirm</span>
             </button>
           </div>
 
           {modalResult && (
-            <div className="mt-4 p-3 rounded-xl bg-arena-dark/70 border border-arena-cardBorder text-xs font-mono text-arena-cyan">
+            <div className="mt-4 p-3 rounded-xl bg-arena-dark/70 border border-arena-cardBorder text-xs font-cond text-arena-cyan">
               {modalResult}
             </div>
           )}
@@ -150,7 +150,7 @@ export default function NotificationDemoPage() {
 
         {/* Section 2: Toast Notification Categories */}
         <div className="bg-arena-card border border-arena-cardBorder rounded-2xl p-6 space-y-4">
-          <h2 className="text-sm font-bold uppercase tracking-wider text-ink">
+          <h2 className="text-sm font-bold uppercase tracking-[0.12em] font-cond text-ink">
             Toast Notification Categories (Non-blocking & De-duplicated)
           </h2>
           <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-3">
@@ -222,7 +222,7 @@ export default function NotificationDemoPage() {
 
         {/* Section 3: Live Preview of Toasts and Modal */}
         <div className="bg-arena-card border border-arena-cardBorder rounded-2xl p-6 space-y-4">
-          <h2 className="text-sm font-bold uppercase tracking-wider text-ink">
+          <h2 className="text-sm font-bold uppercase tracking-[0.12em] font-cond text-ink">
             Visual Anatomy of Arena Notification Elements
           </h2>
 
@@ -231,7 +231,7 @@ export default function NotificationDemoPage() {
             <div className="rounded-xl border border-arena-green/50 bg-canvas p-4 flex items-start gap-3">
               <Check className="w-5 h-5 text-arena-green shrink-0" />
               <div>
-                <h4 className="text-xs font-black uppercase tracking-wider text-ink">
+                <h4 className="text-xs font-black uppercase tracking-[0.12em] font-cond text-ink">
                   Auction Resumed
                 </h4>
                 <p className="text-[11px] text-arena-muted mt-1">
@@ -244,7 +244,7 @@ export default function NotificationDemoPage() {
             <div className="rounded-xl border border-arena-rose/50 bg-canvas p-4 flex items-start gap-3">
               <Alert className="w-5 h-5 text-arena-rose shrink-0" />
               <div>
-                <h4 className="text-xs font-black uppercase tracking-wider text-ink">
+                <h4 className="text-xs font-black uppercase tracking-[0.12em] font-cond text-ink">
                   Bid Rejected
                 </h4>
                 <p className="text-[11px] text-arena-muted mt-1">
@@ -257,7 +257,7 @@ export default function NotificationDemoPage() {
             <div className="rounded-xl border border-arena-gold/50 bg-canvas p-4 flex items-start gap-3">
               <Alert className="w-5 h-5 text-arena-gold shrink-0" />
               <div>
-                <h4 className="text-xs font-black uppercase tracking-wider text-ink">
+                <h4 className="text-xs font-black uppercase tracking-[0.12em] font-cond text-ink">
                   Anti-Sniping Triggered
                 </h4>
                 <p className="text-[11px] text-arena-muted mt-1">
@@ -270,7 +270,7 @@ export default function NotificationDemoPage() {
             <div className="rounded-xl border border-arena-cyan/50 bg-canvas p-4 flex items-start gap-3">
               <Info className="w-5 h-5 text-arena-cyan shrink-0" />
               <div>
-                <h4 className="text-xs font-black uppercase tracking-wider text-ink">
+                <h4 className="text-xs font-black uppercase tracking-[0.12em] font-cond text-ink">
                   Trading Window Open
                 </h4>
                 <p className="text-[11px] text-arena-muted mt-1">

@@ -250,7 +250,7 @@ export default function RoomChatFullPage() {
             <div>
               <h1 className="text-sm font-bold text-ink flex items-center gap-2">
                 <span>{roomName || 'Room Chat'}</span>
-                <span className="text-[10px] font-mono uppercase px-1.5 py-0.5 rounded-full bg-arena-cyan/15 text-arena-cyan border border-arena-cyan/30">
+                <span className="text-[11px] font-cond uppercase px-1.5 py-0.5 rounded-full bg-arena-cyan/15 text-arena-cyan border border-arena-cyan/30">
                   {code}
                 </span>
               </h1>
@@ -292,7 +292,7 @@ export default function RoomChatFullPage() {
             )}
 
             {!loading && error && (
-              <div className="p-4 rounded-xl bg-arena-rose/10 border border-arena-rose/30 text-arena-rose text-sm flex items-center gap-2">
+              <div className="p-4 border-l-4 border-arena-rose bg-arena-rose/5 text-arena-rose text-sm flex items-center gap-2">
                 <Alert className="w-5 h-5 shrink-0" />
                 <span>{error}</span>
               </div>
@@ -389,11 +389,11 @@ export default function RoomChatFullPage() {
         <div className="w-80 bg-arena-card border border-arena-cardBorder rounded-2xl flex flex-col overflow-hidden hidden lg:flex shadow-xl">
           <div className="p-4 border-b border-arena-cardBorder bg-arena-dark/70 flex items-center justify-between">
             <div className="flex items-center space-x-2">
-              <h2 className="text-sm font-bold text-ink uppercase tracking-wider">
+              <h2 className="text-sm font-bold text-ink uppercase tracking-[0.12em] font-cond">
                 Room Managers
               </h2>
             </div>
-            <span className="text-xs px-2 py-0.5 rounded-full bg-arena-cardBorder text-arena-muted font-mono">
+            <span className="text-xs px-2 py-0.5 rounded-full bg-arena-cardBorder text-arena-muted font-cond">
               {validMembers.length}
             </span>
           </div>

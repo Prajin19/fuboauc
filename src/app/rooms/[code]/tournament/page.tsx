@@ -2,8 +2,12 @@
 
 import React, { useEffect, useState, useMemo } from 'react';
 import { useParams, useRouter } from 'next/navigation';
-import Link from 'next/link';
-import { ArrowLeft, Close, Alert, Ball, Boot, Star, Trophy, Glove, Card, Clock } from '@/components/icons';
+import { Close, Alert, Ball, Boot, Star, Trophy, Glove, Card, Clock } from '@/components/icons';
+import { Masthead } from '@/components/ui/Masthead';
+import { StatStrip } from '@/components/ui/StatStrip';
+import { Tabs } from '@/components/ui/Tabs';
+import { TeamCrest } from '@/components/ui/TeamCrest';
+import { SectionTitle } from '@/components/ui/SectionTitle';
 import { ScrollStrip } from '@/components/common/ScrollStrip';
 import { getSocketClient } from '@/lib/socket-client';
 import { PhaseBannerView, useRoomPhase } from '@/components/common/PhaseBanner';
@@ -134,217 +138,158 @@ export default function TournamentArenaPage() {
   const isNotStarted = !snapshot || snapshot.status === 'NOT_STARTED';
 
   return (
-    <div className="min-h-screen bg-arena-dark text-ink p-4 md:p-8">
-      <div className="max-w-7xl mx-auto space-y-6">
-        {/* Navigation Bar */}
-        <div className="flex items-center justify-between">
-          <Link
-            href={`/rooms/${code}`}
-            className="flex items-center gap-2 text-arena-muted hover:text-ink transition-colors text-sm font-semibold"
-          >
-            <ArrowLeft className="w-4 h-4" />
-            <span>Back to Room Lobby</span>
-          </Link>
-          <div className="flex items-center gap-3">
-            <span className="text-xs uppercase font-bold text-arena-muted">Format:</span>
-            <span className="px-3 py-1 rounded-full text-xs font-black tracking-wider uppercase bg-arena-surface border border-arena-cardBorder text-arena-cyan">
-              {snapshot?.format?.replace('_', ' ') ?? 'LEAGUE PLAYOFF'}
+    <div className="min-h-screen bg-canvas text-ink">
+      {/* Navigation Bar + Tournament Header: the competition's masthead */}
+      <Masthead
+        tone="pitch"
+        back={{ href: `/rooms/${code}`, label: 'Back to Room Lobby' }}
+        kicker={
+          <span className="flex items-center gap-3 flex-wrap">
+            <span>Format: {snapshot?.format?.replace('_', ' ') ?? 'LEAGUE PLAYOFF'}</span>
+            <span
+              className={`px-2 py-0.5 rounded-full ${
+                isCompleted
+                  ? 'bg-white text-ink'
+                  : isInProgress
+                  ? 'bg-arena-green text-white animate-pulse'
+                  : 'border border-white/30 text-white/70'
+              }`}
+            >
+              {snapshot?.status ?? 'NOT STARTED'}
             </span>
-          </div>
-        </div>
+          </span>
+        }
+        title="Tournament Arena"
+        subtitle="The ultimate championship battleground. Formations, chemistry, and individual player ratings collide on the pitch to decide the champion."
+        aside={
+          /* Progress Counter */
+          isInProgress && (
+            <StatStrip
+              dark
+              className="min-w-[280px]"
+              stats={[
+                { label: 'Current Round', value: `${snapshot.currentRound} / ${snapshot.totalRounds}` },
+                {
+                  label: 'Matches Played',
+                  value: `${snapshot.matches.filter((m) => m.status === 'SIMULATED').length} / ${snapshot.matches.length}`,
+                  accent: true,
+                },
+              ]}
+            />
+          )
+        }
+      />
+      <PhaseBannerView code={code} phase={phase} remainingSeconds={remainingSeconds} pagePhases={['SIMULATION', 'DONE']} />
 
-        <PhaseBannerView code={code} phase={phase} remainingSeconds={remainingSeconds} pagePhases={['SIMULATION', 'DONE']} />
-
+      <div className="max-w-7xl mx-auto space-y-6 p-4 md:p-8">
         {/* Finished without a tournament: fewer than two teams could field a legal eleven. */}
         {phase?.phase === 'DONE' && snapshot?.status === 'NOT_STARTED' && (
-          <div className="rounded-xl border border-arena-cardBorder bg-arena-card px-4 py-3 text-sm text-arena-muted">
+          <div className="border-l-4 border-ink bg-arena-surface px-4 py-3 text-sm text-arena-muted">
             No tournament was played: fewer than two teams could field a legal eleven when squad submission ended.
           </div>
         )}
 
-        {/* Tournament Header */}
-        <div className="bg-arena-card border border-arena-cardBorder rounded-2xl p-6 relative overflow-hidden">
-          <div className="flex flex-col md:flex-row md:items-center justify-between gap-6 relative z-10">
-            <div>
-              <div className="flex items-center gap-3 mb-2">
-                <h1 className="text-2xl md:text-3xl font-black font-display tracking-tight text-ink flex items-center gap-2">
-                  <span>Tournament Arena</span>
-                </h1>
-                <span
-                  className={`px-3 py-1 rounded-full text-[10px] font-black uppercase tracking-wider ${
-                    isCompleted
-                      ? 'bg-arena-gold/20 text-arena-gold border border-arena-gold/40'
-                      : isInProgress
-                      ? 'bg-arena-green/20 text-arena-green border border-arena-green/40 animate-pulse'
-                      : 'bg-arena-muted/20 text-arena-muted border border-arena-muted/40'
-                  }`}
-                >
-                  {snapshot?.status ?? 'NOT STARTED'}
-                </span>
-              </div>
-              <p className="text-arena-muted text-sm max-w-xl">
-                The ultimate championship battleground. Formations, chemistry, and individual player
-                ratings collide on the pitch to decide the champion.
-              </p>
-            </div>
-
-            {/* Progress Counter */}
-            {isInProgress && (
-              <div className="flex items-center gap-4 bg-arena-surface/80 border border-arena-cardBorder rounded-xl p-4">
-                <div className="text-center">
-                  <span className="text-[10px] uppercase font-bold text-arena-muted block">
-                    Current Round
-                  </span>
-                  <span className="text-xl font-black text-ink font-display">
-                    {snapshot.currentRound} / {snapshot.totalRounds}
-                  </span>
-                </div>
-                <div className="h-8 w-px bg-arena-cardBorder" />
-                <div className="text-center">
-                  <span className="text-[10px] uppercase font-bold text-arena-muted block">
-                    Matches Played
-                  </span>
-                  <span className="text-xl font-black text-arena-cyan font-display">
-                    {snapshot.matches.filter((m) => m.status === 'SIMULATED').length} /{' '}
-                    {snapshot.matches.length}
-                  </span>
-                </div>
-              </div>
-            )}
-          </div>
-
-        </div>
-
         {/* Error Alert */}
         {error && (
-          <div className="p-4 rounded-xl bg-arena-red/10 border border-arena-red/30 text-arena-red text-sm flex items-center gap-3">
+          <div className="px-4 py-3 border-l-4 border-arena-rose bg-arena-rose/5 text-arena-rose text-sm flex items-center gap-3">
             <Alert className="w-5 h-5 flex-shrink-0" />
             <span>{error}</span>
           </div>
         )}
 
         {/* Tab Navigation */}
-        <div className="flex items-center gap-2 border-b border-arena-cardBorder">
-          <button
-            onClick={() => setActiveTab('standings')}
-            className={`px-3 sm:px-5 py-3 rounded-t-xl text-xs font-black uppercase tracking-wider flex items-center gap-2 transition-all ${
-              activeTab === 'standings'
-                ? 'bg-arena-card text-arena-gold border-t-2 border-arena-gold'
-                : 'text-arena-muted hover:text-ink'
-            }`}
-          >
-            <span>Standings & Stats</span>
-          </button>
-
-          <button
-            onClick={() => setActiveTab('fixtures')}
-            className={`px-3 sm:px-5 py-3 rounded-t-xl text-xs font-black uppercase tracking-wider flex items-center gap-2 transition-all ${
-              activeTab === 'fixtures'
-                ? 'bg-arena-card text-arena-gold border-t-2 border-arena-gold'
-                : 'text-arena-muted hover:text-ink'
-            }`}
-          >
-            <span>Fixtures & Results ({snapshot?.matches.length ?? 0})</span>
-          </button>
-
-          {(snapshot?.format === 'KNOCKOUT' || snapshot?.format === 'LEAGUE_PLAYOFF') && (
-            <button
-              onClick={() => setActiveTab('bracket')}
-              className={`px-3 sm:px-5 py-3 rounded-t-xl text-xs font-black uppercase tracking-wider flex items-center gap-2 transition-all ${
-                activeTab === 'bracket'
-                  ? 'bg-arena-card text-arena-gold border-t-2 border-arena-gold'
-                  : 'text-arena-muted hover:text-ink'
-              }`}
-            >
-              <span>Knockout Bracket</span>
-            </button>
-          )}
-        </div>
+        <Tabs
+          label="Tournament sections"
+          value={activeTab}
+          onChange={setActiveTab}
+          items={[
+            { id: 'standings', label: 'Standings & Stats' },
+            { id: 'fixtures', label: 'Fixtures & Results', count: snapshot?.matches.length ?? 0 },
+            ...(snapshot?.format === 'KNOCKOUT' || snapshot?.format === 'LEAGUE_PLAYOFF'
+              ? [{ id: 'bracket' as const, label: 'Knockout Bracket' }]
+              : []),
+          ]}
+        />
 
         {/* TAB 1: STANDINGS & LEADERBOARDS */}
         {activeTab === 'standings' && (
-          <div className="space-y-6">
+          <div className="space-y-10">
             {/* Standings Table */}
-            <div className="bg-arena-card border border-arena-cardBorder rounded-2xl overflow-hidden shadow-lg">
-              <div className="p-4 border-b border-arena-cardBorder/60 flex items-center justify-between">
-                <div className="flex items-center gap-2">
-                  <h3 className="text-xs font-black uppercase tracking-wider text-ink">
-                    Official League Table
-                  </h3>
-                </div>
-                <span className="text-[11px] text-arena-muted">3 Pts Win • 1 Pt Draw</span>
-              </div>
+            <div>
+              <SectionTitle title="Official League Table" meta="3 Pts Win • 1 Pt Draw" className="!mb-0" />
 
               <div className="overflow-x-auto">
-                <table className="w-full text-left text-xs">
-                  <thead className="bg-arena-dark/60 text-arena-muted uppercase font-mono text-[10px]">
-                    <tr>
-                      <th className="py-3 px-4 text-center w-12">Pos</th>
-                      <th className="py-3 px-4">Club</th>
-                      <th className="py-3 px-3 text-center">P</th>
-                      <th className="py-3 px-3 text-center">W</th>
-                      <th className="py-3 px-3 text-center">D</th>
-                      <th className="py-3 px-3 text-center">L</th>
-                      <th className="py-3 px-3 text-center">GF</th>
-                      <th className="py-3 px-3 text-center">GA</th>
-                      <th className="py-3 px-3 text-center">GD</th>
-                      <th className="py-3 px-4 text-center font-bold text-ink">PTS</th>
-                      <th className="py-3 px-4 text-center">Form</th>
+                <table className="w-full text-left text-sm">
+                  <thead className="kicker">
+                    <tr className="border-b border-hairline-soft">
+                      <th className="py-3 px-3 text-center w-12 font-semibold">Pos</th>
+                      <th className="py-3 px-3 font-semibold">Club</th>
+                      <th className="py-3 px-3 text-center font-semibold">P</th>
+                      <th className="py-3 px-3 text-center font-semibold">W</th>
+                      <th className="py-3 px-3 text-center font-semibold">D</th>
+                      <th className="py-3 px-3 text-center font-semibold">L</th>
+                      <th className="py-3 px-3 text-center font-semibold hidden sm:table-cell">GF</th>
+                      <th className="py-3 px-3 text-center font-semibold hidden sm:table-cell">GA</th>
+                      <th className="py-3 px-3 text-center font-semibold">GD</th>
+                      <th className="py-3 px-4 text-center font-bold !text-ink">PTS</th>
+                      <th className="py-3 px-4 text-center font-semibold">Form</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-arena-cardBorder/40">
+                  <tbody className="font-cond text-base">
                     {snapshot?.standings && snapshot.standings.length > 0 ? (
                       snapshot.standings.map((team, idx) => (
                         <tr
                           key={team.teamId}
-                          className={`hover:bg-arena-surface/40 transition-colors ${
-                            idx === 0 ? 'bg-arena-gold/5' : ''
+                          className={`border-b border-hairline-soft hover:bg-arena-surface/60 transition-colors ${
+                            idx === 0 ? 'bg-mint' : ''
                           }`}
                         >
-                          <td className="py-3 px-4 text-center font-mono font-bold">
-                            <span
-                              className={`w-6 h-6 rounded-full inline-flex items-center justify-center text-[10px] ${
-                                idx === 0
-                                  ? 'bg-arena-gold text-arena-dark font-black'
-                                  : idx < 4
-                                  ? 'bg-arena-cyan/20 text-arena-cyan'
-                                  : 'text-arena-muted'
-                              }`}
-                            >
+                          <td
+                            className={`py-3 px-3 text-center border-l-4 ${
+                              idx === 0 ? 'border-arena-green' : idx < 4 ? 'border-ink' : 'border-transparent'
+                            }`}
+                          >
+                            <span className={`font-display text-2xl leading-none ${idx === 0 ? 'text-arena-green' : idx < 4 ? 'text-ink' : 'text-arena-muted'}`}>
                               {team.rank}
                             </span>
                           </td>
-                          <td className="py-3 px-4 font-bold text-ink flex items-center gap-2.5">
-                            <span className="w-7 h-7 rounded-lg bg-arena-surface border border-arena-cardBorder flex items-center justify-center text-[11px] font-black">
-                              {team.badge ?? team.teamName.substring(0, 2).toUpperCase()}
+                          <td className="py-3 px-3">
+                            <span className="flex items-center gap-3 font-sans text-sm font-semibold text-ink">
+                              {team.badge ? (
+                                <span className="w-7 h-7 bg-arena-surface flex items-center justify-center text-[11px] font-black">
+                                  {team.badge}
+                                </span>
+                              ) : (
+                                <TeamCrest name={team.teamName} size={24} />
+                              )}
+                              <span>{team.teamName}</span>
                             </span>
-                            <span>{team.teamName}</span>
                           </td>
-                          <td className="py-3 px-3 text-center font-mono">{team.played}</td>
-                          <td className="py-3 px-3 text-center font-mono text-arena-green">
+                          <td className="py-3 px-3 text-center">{team.played}</td>
+                          <td className="py-3 px-3 text-center text-arena-green font-semibold">
                             {team.won}
                           </td>
-                          <td className="py-3 px-3 text-center font-mono text-arena-muted">
+                          <td className="py-3 px-3 text-center text-arena-muted">
                             {team.drawn}
                           </td>
-                          <td className="py-3 px-3 text-center font-mono text-arena-red">
+                          <td className="py-3 px-3 text-center text-arena-rose">
                             {team.lost}
                           </td>
-                          <td className="py-3 px-3 text-center font-mono">{team.goalsFor}</td>
-                          <td className="py-3 px-3 text-center font-mono">{team.goalsAgainst}</td>
+                          <td className="py-3 px-3 text-center hidden sm:table-cell">{team.goalsFor}</td>
+                          <td className="py-3 px-3 text-center hidden sm:table-cell">{team.goalsAgainst}</td>
                           <td
-                            className={`py-3 px-3 text-center font-mono font-bold ${
+                            className={`py-3 px-3 text-center font-bold ${
                               team.goalDifference > 0
                                 ? 'text-arena-green'
                                 : team.goalDifference < 0
-                                ? 'text-arena-red'
+                                ? 'text-arena-rose'
                                 : 'text-arena-muted'
                             }`}
                           >
                             {team.goalDifference > 0 ? `+${team.goalDifference}` : team.goalDifference}
                           </td>
-                          <td className="py-3 px-4 text-center font-mono font-black text-sm text-arena-gold">
-                            {team.points}
+                          <td className="py-3 px-4 text-center">
+                            <span className="font-display text-2xl leading-none text-ink">{team.points}</span>
                           </td>
                           <td className="py-3 px-4 text-center">
                             <div className="flex items-center justify-center gap-1">
@@ -352,19 +297,19 @@ export default function TournamentArenaPage() {
                                 team.form.map((f, fIdx) => (
                                   <span
                                     key={fIdx}
-                                    className={`w-5 h-5 rounded text-[10px] font-black flex items-center justify-center ${
+                                    className={`w-5 h-5 text-[11px] font-bold flex items-center justify-center ${
                                       f === 'W'
-                                        ? 'bg-arena-green text-arena-dark'
+                                        ? 'bg-arena-green text-white'
                                         : f === 'D'
-                                        ? 'bg-arena-muted text-arena-dark'
-                                        : 'bg-arena-red text-ink'
+                                        ? 'bg-hairline text-ink'
+                                        : 'bg-arena-rose text-white'
                                     }`}
                                   >
                                     {f}
                                   </span>
                                 ))
                               ) : (
-                                <span className="text-[10px] text-arena-muted">-</span>
+                                <span className="text-[11px] text-arena-muted">-</span>
                               )}
                             </div>
                           </td>
@@ -372,7 +317,7 @@ export default function TournamentArenaPage() {
                       ))
                     ) : (
                       <tr>
-                        <td colSpan={11} className="py-8 text-center text-arena-muted">
+                        <td colSpan={11} className="py-10 text-center text-arena-muted font-sans text-sm dot-grid">
                           No matches played yet. Standings will populate as matches are simulated.
                         </td>
                       </tr>
@@ -388,7 +333,7 @@ export default function TournamentArenaPage() {
               <div className="bg-arena-card border border-arena-cardBorder rounded-2xl p-5 space-y-4">
                 <div className="flex items-center gap-2 border-b border-arena-cardBorder/60 pb-3">
                   <Ball className="w-4 h-4 text-arena-gold" />
-                  <h4 className="text-xs font-black uppercase tracking-wider text-ink">
+                  <h4 className="text-xs font-black uppercase tracking-[0.12em] font-cond text-ink">
                     Golden Boot (Top Scorers)
                   </h4>
                 </div>
@@ -400,7 +345,7 @@ export default function TournamentArenaPage() {
                         className="flex items-center justify-between p-2 rounded-xl bg-arena-surface/40 border border-arena-cardBorder/40"
                       >
                         <div className="flex items-center gap-2.5">
-                          <span className="w-5 font-mono font-bold text-xs text-arena-muted text-center">
+                          <span className="w-5 font-cond font-bold text-xs text-arena-muted text-center">
                             #{idx + 1}
                           </span>
                           <div>
@@ -410,7 +355,7 @@ export default function TournamentArenaPage() {
                             <span className="text-[10px] text-arena-muted">{s.teamName}</span>
                           </div>
                         </div>
-                        <span className="text-sm font-black text-arena-gold font-mono">
+                        <span className="text-sm font-black text-arena-gold font-cond">
                           {s.count}
                         </span>
                       </div>
@@ -425,7 +370,7 @@ export default function TournamentArenaPage() {
               <div className="bg-arena-card border border-arena-cardBorder rounded-2xl p-5 space-y-4">
                 <div className="flex items-center gap-2 border-b border-arena-cardBorder/60 pb-3">
                   <Boot className="w-4 h-4 text-arena-cyan" />
-                  <h4 className="text-xs font-black uppercase tracking-wider text-ink">
+                  <h4 className="text-xs font-black uppercase tracking-[0.12em] font-cond text-ink">
                     Top Playmakers (Assists)
                   </h4>
                 </div>
@@ -437,7 +382,7 @@ export default function TournamentArenaPage() {
                         className="flex items-center justify-between p-2 rounded-xl bg-arena-surface/40 border border-arena-cardBorder/40"
                       >
                         <div className="flex items-center gap-2.5">
-                          <span className="w-5 font-mono font-bold text-xs text-arena-muted text-center">
+                          <span className="w-5 font-cond font-bold text-xs text-arena-muted text-center">
                             #{idx + 1}
                           </span>
                           <div>
@@ -447,7 +392,7 @@ export default function TournamentArenaPage() {
                             <span className="text-[10px] text-arena-muted">{a.teamName}</span>
                           </div>
                         </div>
-                        <span className="text-sm font-black text-arena-cyan font-mono">
+                        <span className="text-sm font-black text-arena-cyan font-cond">
                           {a.count}
                         </span>
                       </div>
@@ -462,7 +407,7 @@ export default function TournamentArenaPage() {
               <div className="bg-arena-card border border-arena-cardBorder rounded-2xl p-5 space-y-4">
                 <div className="flex items-center gap-2 border-b border-arena-cardBorder/60 pb-3">
                   <Star className="w-4 h-4 text-arena-gold fill-current" />
-                  <h4 className="text-xs font-black uppercase tracking-wider text-ink">
+                  <h4 className="text-xs font-black uppercase tracking-[0.12em] font-cond text-ink">
                     Tournament MVP Awards
                   </h4>
                 </div>
@@ -474,7 +419,7 @@ export default function TournamentArenaPage() {
                         className="flex items-center justify-between p-2 rounded-xl bg-arena-surface/40 border border-arena-cardBorder/40"
                       >
                         <div className="flex items-center gap-2.5">
-                          <span className="w-5 font-mono font-bold text-xs text-arena-muted text-center">
+                          <span className="w-5 font-cond font-bold text-xs text-arena-muted text-center">
                             #{idx + 1}
                           </span>
                           <div>
@@ -484,7 +429,7 @@ export default function TournamentArenaPage() {
                             <span className="text-[10px] text-arena-muted">{m.teamName}</span>
                           </div>
                         </div>
-                        <span className="text-sm font-black text-arena-gold font-mono">
+                        <span className="text-sm font-black text-arena-gold font-cond">
                           {m.count}
                         </span>
                       </div>
@@ -506,7 +451,7 @@ export default function TournamentArenaPage() {
               <ScrollStrip label="Rounds" innerClassName="gap-2 pb-2">
                 <button
                   onClick={() => setSelectedRoundFilter('all')}
-                  className={`px-3 py-1.5 rounded-full text-xs font-bold uppercase tracking-wider transition-all ${
+                  className={`px-3 py-1.5 rounded-full text-xs font-bold uppercase tracking-[0.12em] font-cond transition-all ${
                     selectedRoundFilter === 'all'
                       ? 'bg-arena-gold text-arena-dark'
                       : 'bg-arena-surface text-arena-muted hover:text-ink'
@@ -518,7 +463,7 @@ export default function TournamentArenaPage() {
                   <button
                     key={r}
                     onClick={() => setSelectedRoundFilter(r.toString())}
-                    className={`px-3 py-1.5 rounded-full text-xs font-bold uppercase tracking-wider transition-all ${
+                    className={`px-3 py-1.5 rounded-full text-xs font-bold uppercase tracking-[0.12em] font-cond transition-all ${
                       selectedRoundFilter === r.toString()
                         ? 'bg-arena-gold text-arena-dark'
                         : 'bg-arena-surface text-arena-muted hover:text-ink'
@@ -538,21 +483,21 @@ export default function TournamentArenaPage() {
                   return (
                     <div
                       key={m.id}
-                      className={`bg-arena-card border rounded-2xl p-4 transition-all space-y-3 ${
+                      className={`bg-canvas border p-4 transition-colors space-y-3 lift ${
                         m.id === latestMatchId
-                          ? 'border-arena-gold shadow-gold-glow'
-                          : 'border-arena-cardBorder hover:border-arena-cardBorder/80'
+                          ? 'border-arena-green border-l-4'
+                          : 'border-hairline-soft hover:border-ink'
                       }`}
                     >
                       <div className="flex items-center justify-between text-[11px] text-arena-muted border-b border-arena-cardBorder/40 pb-2">
-                        <span className="font-mono uppercase font-bold text-arena-gold">
+                        <span className="font-cond uppercase font-bold tracking-[0.12em] text-ink">
                           {m.stage.replace('_', ' ')} • Match #{m.matchOrder}
                         </span>
                         <span
                           className={`font-bold px-2 py-0.5 rounded-full text-[10px] ${
                             isSimulated
-                              ? 'bg-arena-green/20 text-arena-green'
-                              : 'bg-arena-surface text-arena-muted'
+                              ? 'bg-ink text-white font-cond tracking-[0.12em]'
+                              : 'border border-hairline-soft text-arena-muted font-cond tracking-[0.12em]'
                           }`}
                         >
                           {m.id === latestMatchId ? 'JUST PLAYED' : isSimulated ? 'FT' : 'SCHEDULED'}
@@ -564,40 +509,42 @@ export default function TournamentArenaPage() {
                         {/* Home Team */}
                         <div className="col-span-2 text-right">
                           <span
-                            className={`text-sm font-bold block truncate ${
-                              isSimulated && m.homeScore > m.awayScore ? 'text-arena-gold' : 'text-ink'
+                            className={`flex items-center justify-end gap-2 text-sm block truncate ${
+                              isSimulated && m.homeScore > m.awayScore ? 'font-bold text-ink' : 'font-medium text-arena-muted'
                             }`}
                           >
-                            {m.homeTeamName}
+                            <span className="truncate">{m.homeTeamName}</span>
+                            <TeamCrest name={m.homeTeamName} size={22} />
                           </span>
                         </div>
 
                         {/* Score Box */}
                         <div className="col-span-1 text-center">
                           {isSimulated ? (
-                            <div className="px-2.5 py-1 rounded-lg bg-arena-dark border border-arena-cardBorder/60 inline-block">
-                              <span className="text-base font-black font-mono text-ink">
+                            <div className="px-3 py-1.5 bg-ink inline-block">
+                              <span className="font-display text-3xl leading-none tracking-wide text-white">
                                 {m.homeScore} - {m.awayScore}
                               </span>
                               {m.homePenaltyScore !== null && m.awayPenaltyScore !== null && (
-                                <span className="block text-[9px] text-arena-muted font-mono">
+                                <span className="block text-[11px] text-white/60 font-cond">
                                   ({m.homePenaltyScore}-{m.awayPenaltyScore} pen)
                                 </span>
                               )}
                             </div>
                           ) : (
-                            <span className="text-xs font-mono text-arena-muted font-bold">vs</span>
+                            <span className="text-xs font-cond text-arena-muted font-bold">vs</span>
                           )}
                         </div>
 
                         {/* Away Team */}
                         <div className="col-span-2 text-left">
                           <span
-                            className={`text-sm font-bold block truncate ${
-                              isSimulated && m.awayScore > m.homeScore ? 'text-arena-gold' : 'text-ink'
+                            className={`flex items-center gap-2 text-sm block truncate ${
+                              isSimulated && m.awayScore > m.homeScore ? 'font-bold text-ink' : 'font-medium text-arena-muted'
                             }`}
                           >
-                            {m.awayTeamName}
+                            <TeamCrest name={m.awayTeamName} size={22} />
+                            <span className="truncate">{m.awayTeamName}</span>
                           </span>
                         </div>
                       </div>
@@ -617,7 +564,7 @@ export default function TournamentArenaPage() {
                           {isSimulated && (
                             <button
                               onClick={() => setSelectedMatch(m)}
-                              className="px-3 py-1 rounded-full bg-arena-surface hover:bg-arena-cardBorder text-[10px] font-bold text-ink uppercase tracking-wider transition-all"
+                              className="px-3 py-1 rounded-full bg-arena-surface hover:bg-arena-cardBorder text-[11px] font-bold text-ink uppercase tracking-[0.12em] font-cond transition-all"
                             >
                               Match Center
                             </button>
@@ -644,7 +591,7 @@ export default function TournamentArenaPage() {
                 {snapshot.bracket.map((round) => (
                   <div key={round.stage} className="flex-1 space-y-4">
                     <div className="text-center border-b border-arena-cardBorder pb-2">
-                      <h4 className="text-xs font-black uppercase tracking-wider text-arena-gold">
+                      <h4 className="text-xs font-black uppercase tracking-[0.12em] font-cond text-arena-gold">
                         {round.roundName}
                       </h4>
                     </div>
@@ -670,7 +617,7 @@ export default function TournamentArenaPage() {
                             }`}
                           >
                             <span className="truncate">{m.homeTeam.name}</span>
-                            <span className="font-mono font-bold">
+                            <span className="font-cond font-bold">
                               {m.status === 'SIMULATED' ? m.homeTeam.score : '-'}
                             </span>
                           </div>
@@ -684,13 +631,13 @@ export default function TournamentArenaPage() {
                             }`}
                           >
                             <span className="truncate">{m.awayTeam.name}</span>
-                            <span className="font-mono font-bold">
+                            <span className="font-cond font-bold">
                               {m.status === 'SIMULATED' ? m.awayTeam.score : '-'}
                             </span>
                           </div>
 
                           {m.status === 'SIMULATED' && m.homeTeam.penaltyScore !== null && (
-                            <span className="text-[9px] text-arena-muted block text-center font-mono mt-1">
+                            <span className="text-[10px] text-arena-muted block text-center font-cond mt-1">
                               ({m.homeTeam.penaltyScore}-{m.awayTeam.penaltyScore} pens)
                             </span>
                           )}
@@ -725,7 +672,7 @@ export default function TournamentArenaPage() {
             </div>
             <button
               onClick={() => setShowTrophyModal(true)}
-              className="px-4 py-2.5 rounded-full bg-arena-gold text-arena-dark font-black text-xs uppercase tracking-wider hover:opacity-80 transition-all shadow-gold-glow flex items-center justify-center gap-1.5"
+              className="px-4 py-2.5 rounded-full bg-arena-gold text-arena-dark font-black text-xs uppercase tracking-[0.12em] font-cond hover:opacity-80 transition-all shadow-gold-glow flex items-center justify-center gap-1.5"
             >
               <span>Celebration Ceremony</span>
             </button>
@@ -747,7 +694,7 @@ export default function TournamentArenaPage() {
 
             {/* Scoreboard Header */}
             <div className="text-center space-y-3 pt-2">
-              <span className="text-[10px] uppercase font-bold text-arena-gold font-mono tracking-widest">
+              <span className="text-[11px] uppercase font-bold text-arena-gold font-cond tracking-widest">
                 {selectedMatch.stage.replace('_', ' ')} • FULL TIME
               </span>
               <div className="flex items-center justify-center gap-6">
@@ -755,11 +702,11 @@ export default function TournamentArenaPage() {
                   <h3 className="text-lg font-black text-ink">{selectedMatch.homeTeamName}</h3>
                 </div>
                 <div className="px-5 py-2 rounded-xl bg-arena-dark border border-arena-cardBorder">
-                  <span className="text-3xl font-black font-mono text-ink">
+                  <span className="text-3xl font-black font-cond text-ink">
                     {selectedMatch.homeScore} - {selectedMatch.awayScore}
                   </span>
                   {selectedMatch.homePenaltyScore !== null && (
-                    <span className="block text-[10px] text-arena-muted font-mono">
+                    <span className="block text-[11px] text-arena-muted font-cond">
                       ({selectedMatch.homePenaltyScore}-{selectedMatch.awayPenaltyScore} pens)
                     </span>
                   )}
@@ -773,13 +720,13 @@ export default function TournamentArenaPage() {
             {/* Match Statistics Bars */}
             {selectedMatch.statistics && (
               <div className="bg-arena-dark/60 rounded-xl p-4 border border-arena-cardBorder/60 space-y-3">
-                <h4 className="text-[11px] font-bold uppercase tracking-wider text-arena-muted text-center">
+                <h4 className="text-[11px] font-bold uppercase tracking-[0.12em] font-cond text-arena-muted text-center">
                   Match Statistics
                 </h4>
 
                 {/* Possession Bar */}
                 <div className="space-y-1">
-                  <div className="flex justify-between text-xs font-mono font-bold">
+                  <div className="flex justify-between text-xs font-cond font-bold">
                     <span>{selectedMatch.statistics.homePossession}%</span>
                     <span className="text-[10px] text-arena-muted uppercase font-sans">Possession</span>
                     <span>{selectedMatch.statistics.awayPossession}%</span>
@@ -797,7 +744,7 @@ export default function TournamentArenaPage() {
                 </div>
 
                 {/* Shots & Saves Stat Lines */}
-                <div className="grid grid-cols-3 text-xs font-mono text-center pt-2 divide-x divide-arena-cardBorder/40">
+                <div className="grid grid-cols-3 text-xs font-cond text-center pt-2 divide-x divide-arena-cardBorder/40">
                   <div>
                     <span className="text-ink font-bold">{selectedMatch.statistics.homeShots}</span>
                     <span className="block text-[10px] text-arena-muted font-sans uppercase">Shots</span>
@@ -825,7 +772,7 @@ export default function TournamentArenaPage() {
 
             {/* Match Events Timeline */}
             <div className="space-y-3">
-              <h4 className="text-[11px] font-bold uppercase tracking-wider text-arena-muted">
+              <h4 className="text-[11px] font-bold uppercase tracking-[0.12em] font-cond text-arena-muted">
                 Match Timeline & Events
               </h4>
               <div className="space-y-2 max-h-60 overflow-y-auto pr-2">
@@ -834,7 +781,7 @@ export default function TournamentArenaPage() {
                     key={ev.id}
                     className="flex items-start gap-2.5 p-2 rounded-lg bg-arena-surface/40 border border-arena-cardBorder/40 text-xs"
                   >
-                    <span className="font-mono font-bold text-arena-gold w-8 flex-shrink-0">
+                    <span className="font-cond font-bold text-arena-gold w-8 flex-shrink-0">
                       {ev.minute}&apos;
                     </span>
                     <span className="flex-shrink-0 text-ink">
@@ -861,7 +808,7 @@ export default function TournamentArenaPage() {
             {/* Match Narrative Report */}
             {selectedMatch.reportText && (
               <div className="p-4 rounded-xl bg-arena-surface/40 border border-arena-cardBorder/60 space-y-2">
-                <div className="flex items-center gap-1.5 text-arena-gold text-xs font-bold uppercase tracking-wider">
+                <div className="flex items-center gap-1.5 text-arena-gold text-xs font-bold uppercase tracking-[0.12em] font-cond">
                   <span>Official Match Report</span>
                 </div>
                 <p className="text-xs text-arena-muted leading-relaxed whitespace-pre-line">
@@ -907,7 +854,7 @@ export default function TournamentArenaPage() {
             <div className="pt-2">
               <button
                 onClick={() => setShowTrophyModal(false)}
-                className="w-full py-3 rounded-full bg-arena-gold text-arena-dark font-black text-xs uppercase tracking-wider hover:opacity-80 transition-all shadow-gold-glow"
+                className="w-full py-3 rounded-full bg-arena-gold text-arena-dark font-black text-xs uppercase tracking-[0.12em] font-cond hover:opacity-80 transition-all shadow-gold-glow"
               >
                 Honor The Champions
               </button>

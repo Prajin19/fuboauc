@@ -77,10 +77,14 @@ export default function PlayersCatalogPage() {
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8">
       {/* Header */}
-      <div className="border-b border-arena-cardBorder/60 pb-6 flex flex-col md:flex-row md:items-center justify-between gap-4">
+      <div className="border-b-2 border-ink pb-5 flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
+          <p className="kicker flex items-center gap-2 mb-3">
+            <span className="inline-block w-6 h-[3px] bg-arena-green" />
+            Scouting database
+          </p>
           <div className="flex items-center gap-2 mb-1">
-            <h1 className="text-2xl sm:text-3xl font-black text-ink font-display uppercase tracking-wide">
+            <h1 className="font-display text-5xl sm:text-6xl leading-[0.88] tracking-wide text-ink">
               GLOBAL FOOTBALL PLAYER DATABASE
             </h1>
           </div>
@@ -93,7 +97,7 @@ export default function PlayersCatalogPage() {
           {currentUser?.role === 'ADMIN' && (
             <Link
               href="/players/import"
-              className="px-3.5 py-2 rounded-full bg-arena-cyan/10 hover:bg-arena-cyan/20 border border-arena-cyan/30 text-arena-cyan text-xs font-bold uppercase tracking-wider flex items-center gap-1.5 transition"
+              className="px-3.5 py-2 rounded-full bg-arena-cyan/10 hover:bg-arena-cyan/20 border border-arena-cyan/30 text-arena-cyan text-xs font-bold uppercase tracking-[0.12em] font-cond flex items-center gap-1.5 transition"
             >
               <Upload className="w-3.5 h-3.5" />
               Import Players
@@ -144,7 +148,7 @@ export default function PlayersCatalogPage() {
             <button
               key={cat.id}
               onClick={() => setSelectedCategory(cat.id)}
-              className={`px-3 py-1.5 rounded-full text-xs font-bold uppercase tracking-wider whitespace-nowrap transition-all ${
+              className={`px-3 py-1.5 rounded-full text-xs font-bold uppercase tracking-[0.12em] font-cond whitespace-nowrap transition-all ${
                 selectedCategory === cat.id
                   ? 'bg-arena-cyan text-arena-dark shadow-cyan-glow'
                   : 'bg-arena-surface text-arena-muted hover:text-ink border border-arena-cardBorder/60'
@@ -160,7 +164,7 @@ export default function PlayersCatalogPage() {
       {loading ? (
         <div className="py-24 flex flex-col items-center justify-center space-y-3">
           <Spinner className="w-8 h-8 text-arena-cyan animate-spin" />
-          <span className="text-xs text-arena-muted uppercase tracking-wider font-semibold">
+          <span className="text-xs text-arena-muted uppercase tracking-[0.12em] font-cond font-semibold">
             Querying Football Scout Archives...
           </span>
         </div>

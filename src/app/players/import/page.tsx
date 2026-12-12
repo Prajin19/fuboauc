@@ -168,7 +168,7 @@ export default function PlayerImportPage() {
   if (!user || user.role !== 'ADMIN') {
     return (
       <div className="max-w-3xl mx-auto px-4 py-16 text-center space-y-6">
-        <div className="w-16 h-16 bg-arena-rose/10 border border-arena-rose/30 rounded-2xl flex items-center justify-center mx-auto text-arena-rose">
+        <div className="w-16 h-16 border-l-4 border-arena-rose bg-arena-rose/5 flex items-center justify-center mx-auto text-arena-rose">
           <Alert className="w-8 h-8" />
         </div>
         <h1 className="text-2xl font-black text-ink font-display uppercase tracking-wide">
@@ -215,7 +215,7 @@ export default function PlayerImportPage() {
         </div>
 
         <div className="flex items-center gap-2">
-          <span className="px-3 py-1 rounded-full bg-arena-green/10 border border-arena-green/30 text-arena-green text-xs font-bold uppercase tracking-wider">
+          <span className="px-3 py-1 rounded-full border-l-4 border-arena-green bg-mint text-arena-green text-xs font-bold uppercase tracking-[0.12em] font-cond">
             Admin Authorized
           </span>
         </div>
@@ -223,7 +223,7 @@ export default function PlayerImportPage() {
 
       {/* Success Notification */}
       {importSuccess && (
-        <div className="p-6 rounded-2xl bg-arena-green/10 border border-arena-green/40 space-y-4">
+        <div className="p-6 border-l-4 border-arena-green bg-mint space-y-4">
           <div className="flex items-center gap-3 text-arena-green">
             <Check className="w-6 h-6" />
             <h3 className="text-lg font-bold">Import Completed Successfully!</h3>
@@ -253,7 +253,7 @@ export default function PlayerImportPage() {
 
       {/* Error Alert */}
       {errorMessage && (
-        <div className="p-4 rounded-xl bg-arena-rose/10 border border-arena-rose/40 flex items-start gap-3 text-arena-rose text-sm">
+        <div className="p-4 border-l-4 border-arena-rose bg-arena-rose/5 flex items-start gap-3 text-arena-rose text-sm">
           <Alert className="w-5 h-5 text-arena-rose shrink-0 mt-0.5" />
           <div className="flex-1">
             <p className="font-semibold text-arena-rose">Validation Error</p>
@@ -267,7 +267,7 @@ export default function PlayerImportPage() {
         <div className="p-6 rounded-2xl bg-arena-card border border-arena-cardBorder space-y-6">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-arena-cardBorder/60 pb-4">
             <div className="flex items-center gap-2">
-              <h2 className="text-base font-bold text-ink uppercase tracking-wider">
+              <h2 className="text-base font-bold text-ink uppercase tracking-[0.12em] font-cond">
                 Upload File or Paste Data
               </h2>
             </div>
@@ -305,7 +305,7 @@ export default function PlayerImportPage() {
                 htmlFor="player-file-input"
                 className="flex flex-col items-center justify-center p-8 border-2 border-dashed border-arena-cardBorder hover:border-arena-cyan/60 rounded-2xl cursor-pointer bg-arena-surface/40 hover:bg-arena-surface/80 transition group"
               >
-                <div className="w-12 h-12 rounded-xl bg-arena-cyan/10 border border-arena-cyan/20 flex items-center justify-center text-arena-cyan mb-3 group-hover:scale-110 transition">
+                <div className="w-12 h-12 border-l-4 border-ink bg-arena-surface flex items-center justify-center text-arena-cyan mb-3 group-hover:scale-110 transition">
                   <Upload className="w-6 h-6" />
                 </div>
                 <p className="text-sm font-semibold text-ink mb-1">
@@ -352,7 +352,7 @@ export default function PlayerImportPage() {
                   setErrorMessage(null);
                 }}
                 placeholder={`id,name,position,nationality,age,basePrice,pace,shooting,passing,dribbling,defending,physical,overallRating\nplayer_001,Example Player,ST,Brazil,25,5.0,90,85,75,88,40,78,88`}
-                className="w-full px-4 py-3 rounded-xl bg-arena-surface border border-arena-cardBorder text-ink text-xs font-mono focus:border-arena-cyan outline-none resize-y"
+                className="w-full px-4 py-3 rounded-xl bg-arena-surface border border-arena-cardBorder text-ink text-xs font-cond focus:border-arena-cyan outline-none resize-y"
               />
             </div>
           )}
@@ -389,7 +389,7 @@ export default function PlayerImportPage() {
         <div className="p-6 rounded-2xl bg-arena-card border border-arena-cardBorder space-y-6">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-arena-cardBorder/60 pb-4">
             <div>
-              <h2 className="text-lg font-bold text-ink uppercase tracking-wider font-display">
+              <h2 className="text-lg font-bold text-ink uppercase tracking-[0.12em] font-display">
                 Validation & Preview Report
               </h2>
               <p className="text-xs text-arena-muted">
@@ -424,7 +424,7 @@ export default function PlayerImportPage() {
               <span className="text-[10px] uppercase font-bold text-arena-muted">Total Rows</span>
               <p className="text-xl font-black text-ink font-display mt-0.5">{report.totalRows}</p>
             </div>
-            <div className="p-3 rounded-xl bg-arena-green/10 border border-arena-green/30 text-center">
+            <div className="p-3 border-l-4 border-arena-green bg-mint text-center">
               <span className="text-[10px] uppercase font-bold text-arena-green">New to Add</span>
               <p className="text-xl font-black text-arena-green font-display mt-0.5">{report.newPlayers}</p>
             </div>
@@ -432,11 +432,11 @@ export default function PlayerImportPage() {
               <span className="text-[10px] uppercase font-bold text-arena-muted">Valid Rows</span>
               <p className="text-xl font-black text-ink font-display mt-0.5">{report.validRows}</p>
             </div>
-            <div className="p-3 rounded-xl bg-arena-gold/10 border border-arena-gold/30 text-center">
+            <div className="p-3 border-l-4 border-ink bg-arena-surface text-center">
               <span className="text-[10px] uppercase font-bold text-arena-gold">Skipped (Exists)</span>
               <p className="text-xl font-black text-arena-gold font-display mt-0.5">{report.existingSkipped}</p>
             </div>
-            <div className="p-3 rounded-xl bg-arena-rose/10 border border-arena-rose/30 text-center">
+            <div className="p-3 border-l-4 border-arena-rose bg-arena-rose/5 text-center">
               <span className="text-[10px] uppercase font-bold text-arena-rose">Invalid Rows</span>
               <p className="text-xl font-black text-arena-rose font-display mt-0.5">{report.invalidRows}</p>
             </div>
@@ -493,7 +493,7 @@ export default function PlayerImportPage() {
               ) : (
                 <div className="overflow-x-auto rounded-xl border border-arena-cardBorder">
                   <table className="w-full text-left text-xs">
-                    <thead className="bg-arena-surface text-arena-muted uppercase font-mono text-[10px]">
+                    <thead className="bg-arena-surface text-arena-muted uppercase font-cond text-[11px]">
                       <tr>
                         <th className="p-3">Player ID</th>
                         <th className="p-3">Name</th>
@@ -503,7 +503,7 @@ export default function PlayerImportPage() {
                         <th className="p-3">Base Price</th>
                       </tr>
                     </thead>
-                    <tbody className="divide-y divide-arena-cardBorder/40 font-mono">
+                    <tbody className="divide-y divide-arena-cardBorder/40 font-cond">
                       {report.validPlayers.slice(0, 100).map((p) => (
                         <tr key={p.id} className="hover:bg-white/[0.02]">
                           <td className="p-3 text-arena-cyan font-bold">{p.id}</td>
@@ -542,7 +542,7 @@ export default function PlayerImportPage() {
                     {report.existingIds.map((id) => (
                       <span
                         key={id}
-                        className="px-2.5 py-1 rounded-full bg-arena-gold/10 border border-arena-gold/30 text-arena-gold text-xs font-mono font-semibold"
+                        className="px-2.5 py-1 rounded-full border-l-4 border-ink bg-arena-surface text-ink text-xs font-cond font-semibold"
                       >
                         {id}
                       </span>
@@ -563,7 +563,7 @@ export default function PlayerImportPage() {
               ) : (
                 <div className="overflow-x-auto rounded-xl border border-arena-rose/30 bg-arena-rose/10">
                   <table className="w-full text-left text-xs">
-                    <thead className="bg-arena-rose/10 text-arena-rose uppercase font-mono text-[10px]">
+                    <thead className="bg-arena-rose/10 text-arena-rose uppercase font-cond text-[11px]">
                       <tr>
                         <th className="p-3 w-16">Row #</th>
                         <th className="p-3 w-40">Identifier</th>
@@ -573,8 +573,8 @@ export default function PlayerImportPage() {
                     <tbody className="divide-y divide-arena-rose/40">
                       {report.errors.map((err, i) => (
                         <tr key={i} className="hover:bg-arena-rose/5">
-                          <td className="p-3 font-mono text-arena-muted">{err.rowNumber}</td>
-                          <td className="p-3 font-mono text-ink">
+                          <td className="p-3 font-cond text-arena-muted">{err.rowNumber}</td>
+                          <td className="p-3 font-cond text-ink">
                             {err.id || err.name || 'Unnamed Record'}
                           </td>
                           <td className="p-3 text-arena-rose">
@@ -597,7 +597,7 @@ export default function PlayerImportPage() {
 
       {/* Guide & Rules Reference Card */}
       <div className="p-6 rounded-2xl bg-arena-surface/60 border border-arena-cardBorder/60 space-y-4">
-        <h3 className="text-sm font-bold text-ink uppercase tracking-wider flex items-center gap-2">
+        <h3 className="text-sm font-bold text-ink uppercase tracking-[0.12em] font-cond flex items-center gap-2">
           Import Guidelines & Safeguards
         </h3>
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs text-arena-muted">

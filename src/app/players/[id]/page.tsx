@@ -34,7 +34,7 @@ export default function PlayerDetailPage() {
     return (
       <div className="min-h-[70vh] flex flex-col items-center justify-center space-y-3">
         <Spinner className="w-8 h-8 text-arena-cyan animate-spin" />
-        <span className="text-xs text-arena-muted uppercase tracking-wider font-semibold">
+        <span className="text-xs text-arena-muted uppercase tracking-[0.12em] font-cond font-semibold">
           Accessing Player Profile...
         </span>
       </div>
@@ -82,7 +82,7 @@ export default function PlayerDetailPage() {
         <div className="flex-1 space-y-6 text-center md:text-left">
           <div>
             <div className="flex items-center justify-center md:justify-start gap-2 mb-2 flex-wrap">
-              <span className="px-3 py-1 rounded-full text-xs font-bold uppercase bg-arena-cyan/10 border border-arena-cyan/30 text-arena-cyan">
+              <span className="px-3 py-1 rounded-full text-xs font-bold uppercase border-l-4 border-ink bg-arena-surface text-arena-cyan">
                 {player.primaryPosition}
               </span>
               <span className="px-3 py-1 rounded-full text-xs font-bold uppercase bg-arena-surface border border-arena-cardBorder text-ink">

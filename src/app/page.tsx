@@ -1,97 +1,125 @@
 import React from 'react';
 import Link from 'next/link';
 import { ArrowRight, Gavel, Team, Trophy } from '@/components/icons';
+import { StatStrip } from '@/components/ui/StatStrip';
+
+/** How every room runs, in order (the server drives each step). */
+const MATCHDAY = [
+  ['Lobby', 'Form franchises, solo or with friends. Ready up.'],
+  ['Live auction', 'Players go under the hammer, lot by lot, on a shared clock.'],
+  ['Transfer window', 'Swap players between franchises. Skip it when everyone is done.'],
+  ['Final XI', 'Pick a formation and drag your eleven onto the pitch.'],
+  ['Tournament', 'Matches are simulated one by one. The table decides.'],
+];
+
+const FEATURES = [
+  {
+    icon: Gavel,
+    title: 'Live Auction Engine',
+    text: 'Fast-paced real-time bidding with server-synchronized countdowns, anti-sniping extensions, and atomic concurrency safety.',
+  },
+  {
+    icon: Team,
+    title: 'Collaborative Squads',
+    text: 'Play solo or team up with friends. Form collaborative franchises, elect captains, and coordinate bidding in real time.',
+  },
+  {
+    icon: Trophy,
+    title: 'Simulated Tournaments',
+    text: 'Pick your final 11 on the tactical pitch, test chemistry and attributes in full league and knockout tournaments with match reports.',
+  },
+];
 
 export default function HomePage() {
   return (
-    <div className="relative overflow-hidden">
-      {/* Hero: a campaign tile (DESIGN.md): the uppercase display headline in white on ink, white pill CTA */}
-      <section className="bg-ink text-white">
-        <div className="px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto pt-20 pb-24">
-          <div className="inline-flex items-center space-x-2 px-4 py-1.5 rounded-full bg-canvas text-ink text-xs font-medium uppercase tracking-wider mb-8">
-            <span>Real-Time Football Auction Simulator</span>
-          </div>
-
-          <h1 className="text-6xl sm:text-7xl lg:text-8xl text-white uppercase font-display max-w-5xl leading-[0.9]">
-            THE ULTIMATE IPL-STYLE FOOTBALL AUCTION ARENA
-          </h1>
-
-          <p className="mt-6 text-lg sm:text-xl text-hairline max-w-3xl leading-relaxed">
-            Create public or private rooms, place high-stakes live bids on legendary and modern stars,
-            negotiate player trades, craft your tactical XI on the pitch, and simulate tournament championship matches.
-          </p>
-
-          <div className="mt-10 flex flex-col sm:flex-row items-center gap-3">
-            <Link
-              href="/register"
-              className="w-full sm:w-auto h-12 px-8 rounded-full bg-canvas text-ink font-medium text-base hover:opacity-80 transition-opacity flex items-center justify-center gap-2"
-            >
-              <span>Enter The Arena</span>
-              <ArrowRight className="w-5 h-5" />
-            </Link>
-            <Link
-              href="/dashboard"
-              className="w-full sm:w-auto h-12 px-8 rounded-full border border-white/40 text-white font-medium text-base hover:border-white transition-colors flex items-center justify-center gap-2"
-            >
-              <span>Open User Dashboard</span>
-            </Link>
-          </div>
-        </div>
-      </section>
-
-      {/* Feature Metrics Strip */}
-      <section className="px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto py-12">
-        <div className="grid grid-cols-2 md:grid-cols-4 border-l border-t border-hairline-soft">
-          {[
-            ['200+', 'Curated Players'],
-            ['7/ROUND', 'Positional Auction Pools'],
-            ['MUTUAL', 'Atomic Player Trades'],
-            ['SIMULATED', 'Tactical XI Tournaments'],
-          ].map(([value, label]) => (
-            <div key={label} className="border-r border-b border-hairline-soft p-6">
-              <span className="text-5xl text-ink font-display block leading-[0.9]">{value}</span>
-              <span className="text-sm text-arena-muted font-medium mt-2 block">{label}</span>
+    <div>
+      {/* Hero: the pitch at night, the headline, and the order of play */}
+      <section className="band band-pitch pitch-marks">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-14 pb-16 sm:pt-20 sm:pb-24 grid lg:grid-cols-12 gap-12 items-end">
+          <div className="lg:col-span-7 animate-rise">
+            <p className="kicker flex items-center gap-2 mb-5">
+              <span className="inline-block w-6 h-[3px] bg-arena-green" />
+              Real-time football auction simulator
+            </p>
+            <h1 className="font-display text-[64px] sm:text-[88px] lg:text-[104px] leading-[0.84] tracking-wide">
+              The IPL-style
+              <br />
+              football <span className="text-[#4ade80]">auction</span>
+              <br />
+              arena
+            </h1>
+            <p className="mt-6 text-base sm:text-lg text-white/65 max-w-xl leading-relaxed">
+              Create public or private rooms, place high-stakes live bids on legendary and modern stars, negotiate player
+              trades, craft your tactical XI on the pitch, and simulate tournament championship matches.
+            </p>
+            <div className="mt-9 flex flex-col sm:flex-row gap-3">
+              <Link
+                href="/register"
+                className="h-12 px-7 rounded-full bg-arena-green text-white font-cond text-base font-bold uppercase tracking-[0.12em] hover:bg-[#00925a] transition-colors flex items-center justify-center gap-2 press group"
+              >
+                Enter the Arena
+                <ArrowRight className="w-5 h-5 transition-transform group-hover:translate-x-1" />
+              </Link>
+              <Link
+                href="/dashboard"
+                className="h-12 px-7 rounded-full border border-white/30 text-white font-cond text-base font-semibold uppercase tracking-[0.12em] hover:border-white transition-colors flex items-center justify-center press"
+              >
+                Open Dashboard
+              </Link>
             </div>
-          ))}
+          </div>
+
+          {/* Order of play */}
+          <ol className="lg:col-span-5 ledger border-y border-white/15 animate-rise [animation-delay:120ms]">
+            {MATCHDAY.map(([title, text], i) => (
+              <li key={title} className="group flex items-start gap-4 py-3.5">
+                <span className="font-display text-3xl leading-none text-white/25 group-hover:text-[#4ade80] transition-colors w-9">
+                  {String(i + 1).padStart(2, '0')}
+                </span>
+                <span className="min-w-0">
+                  <span className="block font-cond text-base font-bold uppercase tracking-[0.12em]">{title}</span>
+                  <span className="block text-sm text-white/55">{text}</span>
+                </span>
+              </li>
+            ))}
+          </ol>
         </div>
       </section>
 
-      {/* Feature Showcase Grid */}
-      <section className="py-12 bg-cloud">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="max-w-3xl mb-10">
-            <h2 className="text-4xl sm:text-5xl uppercase text-ink font-display leading-[0.9]">
-              ENGINEERED FOR AUTHENTIC FOOTBALL PASSION
-            </h2>
-            <p className="mt-3 text-arena-muted text-sm sm:text-base">
+      {/* Key figures */}
+      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 -mt-px">
+        <StatStrip
+          className="bg-canvas"
+          stats={[
+            { label: 'Curated players', value: '150+' },
+            { label: 'Positional auction pools', value: '7/Round' },
+            { label: 'Atomic player trades', value: 'Mutual' },
+            { label: 'Tactical XI tournaments', value: 'Simulated', accent: true },
+          ]}
+        />
+      </section>
+
+      {/* Features: an editorial row, not three boxes */}
+      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16 sm:py-20">
+        <div className="grid lg:grid-cols-12 gap-10">
+          <div className="lg:col-span-4">
+            <p className="kicker mb-3">Under the hood</p>
+            <h2 className="font-display text-5xl leading-[0.9] tracking-wide">Engineered for authentic football passion</h2>
+            <p className="mt-4 text-sm text-arena-muted leading-relaxed max-w-sm">
               Every room runs an independent weighted randomization engine and authoritative real-time bidding state machine.
             </p>
           </div>
-
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
-            <div className="bg-arena-card border border-arena-cardBorder rounded-2xl p-7 relative hover:border-arena-cyan/50 transition-colors group">
-              <Gavel className="w-9 h-9 text-ink mb-6" />
-              <h3 className="text-xl font-bold text-ink mb-2 font-display">Live Auction Engine</h3>
-              <p className="text-sm text-arena-muted leading-relaxed">
-                Fast-paced real-time bidding with server-synchronized countdowns, anti-sniping extensions, and atomic concurrency safety.
-              </p>
-            </div>
-
-            <div className="bg-arena-card border border-arena-cardBorder rounded-2xl p-7 relative hover:border-arena-green/50 transition-colors group">
-              <Team className="w-9 h-9 text-ink mb-6" />
-              <h3 className="text-xl font-bold text-ink mb-2 font-display">Collaborative Squads</h3>
-              <p className="text-sm text-arena-muted leading-relaxed">
-                Play solo or team up with friends. Form collaborative franchises, elect captains, and coordinate bidding in real time.
-              </p>
-            </div>
-
-            <div className="bg-arena-card border border-arena-cardBorder rounded-2xl p-7 relative hover:border-arena-gold/50 transition-colors group">
-              <Trophy className="w-9 h-9 text-ink mb-6" />
-              <h3 className="text-xl font-bold text-ink mb-2 font-display">Simulated Tournaments</h3>
-              <p className="text-sm text-arena-muted leading-relaxed">
-                Pick your final 11 on the tactical pitch, test chemistry and attributes in full league and knockout tournaments with match reports.
-              </p>
-            </div>
+          <div className="lg:col-span-8 grid sm:grid-cols-3 gap-x-8 gap-y-10">
+            {FEATURES.map(({ icon: Icon, title, text }, i) => (
+              <article key={title} className="group border-t-2 border-ink pt-4">
+                <div className="flex items-center justify-between mb-8">
+                  <span className="font-cond text-sm font-bold text-arena-green">{String(i + 1).padStart(2, '0')}</span>
+                  <Icon className="w-7 h-7 text-ink transition-transform duration-300 group-hover:-translate-y-1" />
+                </div>
+                <h3 className="font-display text-2xl leading-none tracking-wide mb-2">{title}</h3>
+                <p className="text-sm text-arena-muted leading-relaxed">{text}</p>
+              </article>
+            ))}
           </div>
         </div>
       </section>

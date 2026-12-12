@@ -42,7 +42,7 @@ export const FormationSelector: React.FC<FormationSelectorProps> = ({ currentFor
   return (
     <div className="space-y-2">
       <div className="flex items-baseline justify-between gap-3">
-        <h2 className="text-xs font-bold uppercase tracking-wider text-ink">Formation</h2>
+        <h2 className="text-xs font-bold uppercase tracking-[0.12em] font-cond text-ink">Formation</h2>
         <p className="text-xs text-arena-muted truncate">
           <span className="font-bold text-ink">{current.code}</span> {current.displayName.replace(current.code, '').trim()}
         </p>

@@ -93,7 +93,7 @@ export const LineupValidationPanel: React.FC<LineupValidationPanelProps> = ({
           type="button"
           onClick={onAutoSuggest}
           disabled={!canEdit || isSaving}
-          className="w-full py-2.5 px-4 border border-ink text-ink font-bold rounded-full text-xs uppercase tracking-wider hover:bg-ink hover:text-white transition-colors flex items-center justify-center gap-2 disabled:opacity-40 disabled:hover:bg-transparent disabled:hover:text-ink"
+          className="w-full py-2.5 px-4 border border-ink text-ink font-bold rounded-full text-xs uppercase tracking-[0.12em] font-cond hover:bg-ink hover:text-white transition-colors flex items-center justify-center gap-2 disabled:opacity-40 disabled:hover:bg-transparent disabled:hover:text-ink"
         >
           {isSaving && <Spinner className="w-3.5 h-3.5 animate-spin" />}
           <span>Auto-pick best eleven</span>
@@ -104,7 +104,7 @@ export const LineupValidationPanel: React.FC<LineupValidationPanelProps> = ({
             type="button"
             onClick={onSaveDraft}
             disabled={!canEdit || isSaving}
-            className="py-2.5 px-3 bg-arena-surface hover:bg-arena-cardBorder text-ink font-bold rounded-full text-xs uppercase tracking-wider transition-colors disabled:opacity-40"
+            className="py-2.5 px-3 bg-arena-surface hover:bg-arena-cardBorder text-ink font-bold rounded-full text-xs uppercase tracking-[0.12em] font-cond transition-colors disabled:opacity-40"
           >
             Save draft
           </button>
@@ -112,7 +112,7 @@ export const LineupValidationPanel: React.FC<LineupValidationPanelProps> = ({
             type="button"
             onClick={onSubmitFinal}
             disabled={!canEdit || !isCaptain || !isValid || !lockOpen || isSaving}
-            className="py-2.5 px-3 bg-ink hover:opacity-80 text-white font-bold rounded-full text-xs uppercase tracking-wider transition-opacity flex items-center justify-center gap-1.5 disabled:opacity-30"
+            className="py-2.5 px-3 bg-ink hover:opacity-80 text-white font-bold rounded-full text-xs uppercase tracking-[0.12em] font-cond transition-opacity flex items-center justify-center gap-1.5 disabled:opacity-30"
             title={lockHint}
           >
             <Lock className="w-3.5 h-3.5" />

@@ -13,11 +13,131 @@
     color: #111111;
     font-feature-settings: "cv02", "cv03", "cv04", "cv11";
   }
+
+  /* Figures line up in columns wherever they are read as data. */
+  .font-display,
+  .font-cond,
+  .num {
+    font-variant-numeric: tabular-nums;
+  }
+
+  :focus-visible {
+    outline: 2px solid #007d48;
+    outline-offset: 2px;
+  }
 }
 
 /* The display face is drawn in one weight: never synthesize a bold over it. */
 .font-display {
   font-synthesis: none;
+}
+
+@layer components {
+  /* The small condensed caption above titles, in table heads and on stat labels. */
+  .kicker {
+    font-family: var(--font-barlow), var(--font-inter), "Arial Narrow", sans-serif;
+    font-weight: 600;
+    font-size: 11px;
+    line-height: 1.2;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    color: #707072;
+  }
+  .band .kicker,
+  .kicker-light {
+    color: rgba(255, 255, 255, 0.55);
+  }
+
+  /* Dark broadcast band: ink (or pitch green) with faint mowing stripes and a little grain. */
+  .band {
+    position: relative;
+    isolation: isolate;
+    background-color: #111111;
+    color: #ffffff;
+  }
+  .band-pitch {
+    background-color: #0d2818;
+  }
+  .band::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background-image: repeating-linear-gradient(90deg, rgba(255, 255, 255, 0.024) 0 72px, transparent 72px 144px);
+    pointer-events: none;
+  }
+  .band::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+    opacity: 0.07;
+    mix-blend-mode: overlay;
+    pointer-events: none;
+  }
+
+  /* Pitch markings drawn faintly behind a band's content (halfway line, centre circle, boxes). */
+  .pitch-marks {
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 600 400' fill='none' stroke='%23ffffff' stroke-opacity='0.1' stroke-width='1.5'%3E%3Crect x='10' y='10' width='580' height='380'/%3E%3Cline x1='300' y1='10' x2='300' y2='390'/%3E%3Ccircle cx='300' cy='200' r='62'/%3E%3Ccircle cx='300' cy='200' r='2.5' fill='%23ffffff' fill-opacity='0.12'/%3E%3Crect x='10' y='110' width='92' height='180'/%3E%3Crect x='10' y='160' width='34' height='80'/%3E%3Crect x='498' y='110' width='92' height='180'/%3E%3Crect x='556' y='160' width='34' height='80'/%3E%3Cpath d='M102 162a50 50 0 0 1 0 76M498 162a50 50 0 0 0 0 76'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right -18% center;
+    background-size: auto 150%;
+  }
+
+  /* Light well with a faint dot grid (empty states, hub backgrounds). */
+  .dot-grid {
+    background-color: #f5f5f5;
+    background-image: radial-gradient(rgba(17, 17, 17, 0.07) 1px, transparent 1px);
+    background-size: 14px 14px;
+  }
+
+  /* The notched corner that marks a card as a team's or a player's. */
+  .notch {
+    clip-path: polygon(0 0, calc(100% - var(--notch, 14px)) 0, 100% var(--notch, 14px), 100% 100%, 0 100%);
+  }
+
+  /* A ruled list: rows split by hairlines instead of boxed cards. */
+  .ledger > * + * {
+    border-top: 1px solid #e5e5e5;
+  }
+  .band .ledger > * + *,
+  .ledger-dark > * + * {
+    border-top-color: rgba(255, 255, 255, 0.1);
+  }
+
+  /* Micro-interactions: cards lift on hover, controls give under the press, links underline from the left. */
+  .lift {
+    transition: transform 180ms cubic-bezier(0.2, 0.7, 0.2, 1), border-color 180ms, background-color 180ms, color 180ms;
+  }
+  .lift:hover {
+    transform: translateY(-2px);
+  }
+  .press {
+    transition: transform 120ms ease-out;
+  }
+  .press:active {
+    transform: scale(0.97);
+  }
+  .grow-line {
+    background-image: linear-gradient(currentColor, currentColor);
+    background-size: 0% 1px;
+    background-repeat: no-repeat;
+    background-position: 0 100%;
+    transition: background-size 250ms cubic-bezier(0.2, 0.7, 0.2, 1);
+  }
+  .grow-line:hover {
+    background-size: 100% 1px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
 }
 
 /* Scrollbars: thin and quiet (Chrome, Edge, Safari) */

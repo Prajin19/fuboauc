@@ -127,21 +127,28 @@ export function PhaseBannerView({ code, phase, remainingSeconds, pagePhases = []
     <div
       role="status"
       aria-live="polite"
-      className={`flex flex-wrap items-center justify-between gap-2 rounded-xl border border-arena-cyan/30 bg-arena-card px-4 py-2.5 text-xs ${className}`}
+      className={`flex flex-wrap items-center justify-between gap-x-4 gap-y-2 bg-ink text-white px-4 sm:px-6 lg:px-8 py-2.5 border-b border-white/10 ${className}`}
     >
-      <div className="flex items-center gap-2">
-        <span className="font-bold uppercase tracking-wider text-arena-cyan">{info.label}</span>
-        <span className="text-arena-muted">{info.hint}</span>
+      <div className="flex items-center gap-3 min-w-0">
+        <span className="relative flex w-2 h-2 shrink-0">
+          <span className="absolute inset-0 rounded-full bg-[#4ade80] opacity-60 animate-ping" />
+          <span className="relative w-2 h-2 rounded-full bg-[#4ade80]" />
+        </span>
+        <span className="font-cond text-sm font-bold uppercase tracking-[0.14em]">{info.label}</span>
+        <span className="text-xs text-white/55">{info.hint}</span>
       </div>
-      <div className="flex items-center gap-3">
+      <div className="flex items-center gap-4">
         {remainingSeconds !== null && (
-          <span className="flex items-center gap-1 font-mono font-bold text-ink" title="Time left in this phase">
-            <Clock className="h-3.5 w-3.5 text-arena-gold" />
+          <span className="flex items-center gap-1.5 font-display text-xl leading-none tracking-wide" title="Time left in this phase">
+            <Clock className="h-3.5 w-3.5 text-white/50" />
             {formatClock(remainingSeconds)}
           </span>
         )}
         {elsewhere && (
-          <Link href={`/rooms/${code}${info.page}`} className="font-bold text-arena-gold hover:underline">
+          <Link
+            href={`/rooms/${code}${info.page}`}
+            className="font-cond text-xs font-bold uppercase tracking-[0.12em] text-[#4ade80] hover:text-white transition-colors"
+          >
             Go to {info.label.toLowerCase()} →
           </Link>
         )}

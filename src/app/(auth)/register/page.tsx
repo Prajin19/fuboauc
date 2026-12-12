@@ -2,6 +2,7 @@
 
 import React, { useState } from 'react';
 import Link from 'next/link';
+import { AuthSide } from '@/components/ui/AuthSide';
 import { useRouter } from 'next/navigation';
 import { resetClientSocket } from '@/lib/socket-client';
 import { Mark, Alert, Spinner } from '@/components/icons';
@@ -44,23 +45,25 @@ export default function RegisterPage() {
   };
 
   return (
-    <div className="min-h-[85vh] flex items-center justify-center px-4 py-12">
-      <div className="max-w-md w-full bg-arena-card border border-arena-cardBorder rounded-2xl p-8 shadow-card-depth relative">
-        <div className="w-12 h-12 rounded-xl bg-arena-cyan flex items-center justify-center p-[2px] mb-6 shadow-cyan-glow mx-auto">
-          <div className="w-full h-full bg-arena-dark rounded-[10px] flex items-center justify-center">
-            <Mark className="w-6 h-6 text-arena-cyan" />
+    <div className="min-h-[85vh] grid lg:grid-cols-2">
+      <AuthSide kicker="New manager" title={<>Build your<br />club from<br />the first bid</>} facts={['Create or join a room, solo or with friends.', 'Bid on legends and current stars, lot by lot.', 'Win the league with the eleven you put together.']} />
+      <div className="flex items-center justify-center px-4 py-12">
+      <div className="max-w-md w-full relative border-t-4 border-ink pt-8 animate-rise">
+        <div className="w-10 h-10 bg-arena-green flex items-center justify-center mb-6 notch lg:hidden" style={{ ['--notch' as string]: '10px' }}>
+          <div className="flex items-center justify-center">
+            <Mark className="w-6 h-6 text-white" />
           </div>
         </div>
 
-        <h2 className="text-2xl font-black text-ink text-center uppercase font-display tracking-wide">
+        <h2 className="font-display text-5xl leading-[0.9] tracking-wide text-ink">
           CREATE ARENA ACCOUNT
         </h2>
-        <p className="text-xs text-arena-muted text-center mt-1">
+        <p className="text-sm text-arena-muted mt-2">
           Join the platform and launch your auction franchise
         </p>
 
         {error && (
-          <div className="mt-6 p-3 rounded-lg bg-arena-rose/10 border border-arena-rose/30 flex items-center gap-2 text-arena-rose text-xs">
+          <div className="mt-6 p-3 border-l-4 border-arena-rose bg-arena-rose/5 flex items-center gap-2 text-arena-rose text-xs">
             <Alert className="w-4 h-4 shrink-0" />
             <span>{error}</span>
           </div>
@@ -68,7 +71,7 @@ export default function RegisterPage() {
 
         <form onSubmit={handleSubmit} className="mt-6 space-y-4">
           <div>
-            <label className="block text-xs font-semibold text-arena-muted uppercase tracking-wider mb-1.5">
+            <label className="block text-xs font-semibold text-arena-muted uppercase tracking-[0.12em] font-cond mb-1.5">
               Email Address
             </label>
             <input
@@ -77,12 +80,12 @@ export default function RegisterPage() {
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               placeholder="manager@arena.com"
-              className="w-full px-4 py-2.5 rounded-full bg-arena-surface border border-arena-cardBorder text-ink text-sm focus:outline-none focus:border-arena-cyan transition-colors"
+              className="w-full px-4 py-2.5 rounded-full bg-arena-surface border border-arena-cardBorder text-ink text-sm focus:outline-none focus:border-ink transition-colors"
             />
           </div>
 
           <div>
-            <label className="block text-xs font-semibold text-arena-muted uppercase tracking-wider mb-1.5">
+            <label className="block text-xs font-semibold text-arena-muted uppercase tracking-[0.12em] font-cond mb-1.5">
               Username (Unique)
             </label>
             <input
@@ -91,12 +94,12 @@ export default function RegisterPage() {
               value={username}
               onChange={(e) => setUsername(e.target.value)}
               placeholder="e.g. PepGuardiola"
-              className="w-full px-4 py-2.5 rounded-full bg-arena-surface border border-arena-cardBorder text-ink text-sm focus:outline-none focus:border-arena-cyan transition-colors"
+              className="w-full px-4 py-2.5 rounded-full bg-arena-surface border border-arena-cardBorder text-ink text-sm focus:outline-none focus:border-ink transition-colors"
             />
           </div>
 
           <div>
-            <label className="block text-xs font-semibold text-arena-muted uppercase tracking-wider mb-1.5">
+            <label className="block text-xs font-semibold text-arena-muted uppercase tracking-[0.12em] font-cond mb-1.5">
               Password
             </label>
             <input
@@ -105,12 +108,12 @@ export default function RegisterPage() {
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               placeholder="At least 6 characters"
-              className="w-full px-4 py-2.5 rounded-full bg-arena-surface border border-arena-cardBorder text-ink text-sm focus:outline-none focus:border-arena-cyan transition-colors"
+              className="w-full px-4 py-2.5 rounded-full bg-arena-surface border border-arena-cardBorder text-ink text-sm focus:outline-none focus:border-ink transition-colors"
             />
           </div>
 
           <div>
-            <label className="block text-xs font-semibold text-arena-muted uppercase tracking-wider mb-1.5">
+            <label className="block text-xs font-semibold text-arena-muted uppercase tracking-[0.12em] font-cond mb-1.5">
               Short Bio (Optional)
             </label>
             <input
@@ -118,14 +121,14 @@ export default function RegisterPage() {
               value={bio}
               onChange={(e) => setBio(e.target.value)}
               placeholder="Tactical visionary & squad builder"
-              className="w-full px-4 py-2.5 rounded-full bg-arena-surface border border-arena-cardBorder text-ink text-sm focus:outline-none focus:border-arena-cyan transition-colors"
+              className="w-full px-4 py-2.5 rounded-full bg-arena-surface border border-arena-cardBorder text-ink text-sm focus:outline-none focus:border-ink transition-colors"
             />
           </div>
 
           <button
             type="submit"
             disabled={loading}
-            className="w-full mt-2 py-3 px-4 rounded-full bg-arena-cyan text-arena-dark font-black text-sm uppercase tracking-wider hover:opacity-95 transition-all shadow-cyan-glow flex items-center justify-center gap-2 disabled:opacity-50"
+            className="w-full mt-2 py-3 px-4 rounded-full bg-arena-cyan text-arena-dark font-black text-sm uppercase tracking-[0.12em] font-cond hover:opacity-95 transition-all shadow-cyan-glow flex items-center justify-center gap-2 disabled:opacity-50"
           >
             {loading ? <Spinner className="w-4 h-4 animate-spin" /> : <span>Register & Enter</span>}
           </button>
@@ -133,10 +136,11 @@ export default function RegisterPage() {
 
         <p className="text-xs text-center text-arena-muted mt-6">
           Already have an account?{' '}
-          <Link href="/login" className="text-arena-cyan hover:underline font-bold">
+          <Link href="/login" className="text-arena-green hover:underline font-bold">
             Sign In Here
           </Link>
         </p>
+      </div>
       </div>
     </div>
   );

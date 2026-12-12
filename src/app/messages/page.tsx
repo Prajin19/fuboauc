@@ -416,7 +416,7 @@ function MessagesContent() {
             <div>
               <h1 className="text-sm font-bold text-ink flex items-center gap-2">
                 <span>Tactical Hotline</span>
-                <span className="text-[10px] font-mono uppercase px-1.5 py-0.5 rounded-full bg-arena-cyan/15 text-arena-cyan border border-arena-cyan/30">
+                <span className="text-[11px] font-cond uppercase px-1.5 py-0.5 rounded-full bg-arena-cyan/15 text-arena-cyan border border-arena-cyan/30">
                   1-on-1 Direct Messages
                 </span>
               </h1>

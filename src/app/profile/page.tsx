@@ -71,15 +71,16 @@ export default function ProfilePage() {
 
   return (
     <div className="max-w-2xl mx-auto px-4 py-12">
-      <div className="bg-arena-card border border-arena-cardBorder rounded-2xl p-8 shadow-card-depth">
+      <div className="border-t-4 border-ink pt-8 animate-rise">
         <div className="flex items-center space-x-4 mb-8 pb-6 border-b border-arena-cardBorder">
-          <div className="w-16 h-16 rounded-2xl bg-arena-cyan p-[2px] shadow-cyan-glow">
-            <div className="w-full h-full bg-arena-dark rounded-[14px] flex items-center justify-center text-xl font-black text-arena-cyan">
+          <div className="w-16 h-16 rounded-full bg-arena-green p-[3px] shrink-0">
+            <div className="w-full h-full bg-ink rounded-full flex items-center justify-center font-display text-2xl text-white">
               {currentUser?.username?.substring(0, 2).toUpperCase()}
             </div>
           </div>
           <div>
-            <h1 className="text-2xl font-black text-ink font-display uppercase">MANAGER PROFILE</h1>
+            <p className="kicker mb-1">Account</p>
+            <h1 className="font-display text-5xl leading-[0.9] tracking-wide text-ink">MANAGER PROFILE</h1>
             <p className="text-xs text-arena-muted">Account Email: {currentUser?.email}</p>
           </div>
         </div>
@@ -88,8 +89,8 @@ export default function ProfilePage() {
           <div
             className={`mb-6 p-4 rounded-xl flex items-center gap-2 text-xs font-semibold ${
               message.type === 'success'
-                ? 'bg-arena-green/10 border border-arena-green/30 text-arena-green'
-                : 'bg-arena-rose/10 border border-arena-rose/30 text-arena-rose'
+                ? 'border-l-4 border-arena-green bg-mint text-arena-green'
+                : 'border-l-4 border-arena-rose bg-arena-rose/5 text-arena-rose'
             }`}
           >
             {message.type === 'success' ? (
@@ -103,7 +104,7 @@ export default function ProfilePage() {
 
         <form onSubmit={handleSave} className="space-y-5">
           <div>
-            <label className="block text-xs font-semibold text-arena-muted uppercase tracking-wider mb-1.5">
+            <label className="block text-xs font-semibold text-arena-muted uppercase tracking-[0.12em] font-cond mb-1.5">
               Username
             </label>
             <input
@@ -116,7 +117,7 @@ export default function ProfilePage() {
           </div>
 
           <div>
-            <label className="block text-xs font-semibold text-arena-muted uppercase tracking-wider mb-1.5">
+            <label className="block text-xs font-semibold text-arena-muted uppercase tracking-[0.12em] font-cond mb-1.5">
               Avatar Image URL (Optional)
             </label>
             <input
@@ -129,7 +130,7 @@ export default function ProfilePage() {
           </div>
 
           <div>
-            <label className="block text-xs font-semibold text-arena-muted uppercase tracking-wider mb-1.5">
+            <label className="block text-xs font-semibold text-arena-muted uppercase tracking-[0.12em] font-cond mb-1.5">
               Tactical Bio
             </label>
             <textarea
@@ -144,7 +145,7 @@ export default function ProfilePage() {
           <button
             type="submit"
             disabled={saving}
-            className="w-full py-3 rounded-full bg-arena-cyan text-arena-dark font-black text-xs uppercase tracking-wider hover:opacity-80 transition-all shadow-cyan-glow flex items-center justify-center gap-2 disabled:opacity-50"
+            className="w-full py-3 rounded-full bg-arena-cyan text-arena-dark font-black text-xs uppercase tracking-[0.12em] font-cond hover:opacity-80 transition-all shadow-cyan-glow flex items-center justify-center gap-2 disabled:opacity-50"
           >
             {saving && <Spinner className="w-4 h-4 animate-spin" />}
             <span>Save Profile</span>

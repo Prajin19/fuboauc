@@ -3,8 +3,17 @@
 import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useRouter, usePathname } from 'next/navigation';
-import { Mark, LogOut, Chat } from '@/components/icons';
+import { Mark, LogOut, Chat, Team, Boot, Search, Plus } from '@/components/icons';
 import { getClientSocket, resetClientSocket } from '@/lib/socket-client';
+
+/** The app's sections: the bar's links on wide screens and the tab bar on phones. */
+const SECTIONS = [
+  { href: '/dashboard', label: 'Dashboard', short: 'Home', icon: Team, match: (p: string) => p === '/dashboard' },
+  { href: '/players', label: 'Players', short: 'Players', icon: Boot, match: (p: string) => p.startsWith('/players') },
+  { href: '/rooms/browse', label: 'Public Rooms', short: 'Rooms', icon: Search, match: (p: string) => p.startsWith('/rooms/browse') },
+  { href: '/rooms/create', label: 'Create Room', short: 'Create', icon: Plus, match: (p: string) => p === '/rooms/create' },
+  { href: '/messages', label: 'Messages', short: 'Messages', icon: Chat, match: (p: string) => p.startsWith('/messages') },
+];
 
 export default function Navbar() {
   const router = useRouter();
@@ -92,129 +101,128 @@ export default function Navbar() {
     }
   };
 
+  const unreadBadge = (className: string) =>
+    unreadCount > 0 ? (
+      <span
+        className={`min-w-[16px] h-4 px-1 rounded-full bg-arena-green text-white text-[11px] font-bold font-cond flex items-center justify-center ${className}`}
+      >
+        {unreadCount > 9 ? '9+' : unreadCount}
+      </span>
+    ) : null;
+
   return (
-    <header className="sticky top-0 z-50 border-b border-hairline-soft bg-canvas">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
-        {/* Brand Logo */}
-        <Link href="/" className="flex items-center space-x-3 group">
-          <div className="w-10 h-10 bg-ink flex items-center justify-center">
-            <Mark className="w-6 h-6 text-white" />
-          </div>
-          <div>
-            <span className="text-xl sm:text-2xl leading-none tracking-wide text-ink uppercase font-display block whitespace-nowrap">
-              AUCTION ARENA
+    <>
+      <header className="sticky top-0 z-50 bg-ink text-white border-b border-white/10">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-14 flex items-stretch justify-between gap-4">
+          {/* Brand */}
+          <Link href="/" className="flex items-center gap-2.5 group shrink-0" aria-label="Auction Arena home">
+            <span className="relative w-8 h-8 bg-arena-green flex items-center justify-center notch" style={{ ['--notch' as string]: '8px' }}>
+              <Mark className="w-5 h-5 text-white transition-transform duration-300 group-hover:-rotate-6" />
             </span>
-            <span className="text-[10px] tracking-widest text-arena-muted hidden sm:block uppercase font-semibold whitespace-nowrap">
-              Fantasy Football
-            </span>
-          </div>
-        </Link>
-
-        {/* Center Navigation */}
-        <nav className="hidden md:flex items-stretch self-stretch space-x-6 text-sm font-medium">
-          <Link
-            href="/dashboard"
-            className={`flex items-center space-x-1.5 border-b-2 transition-colors ${
-              pathname === '/dashboard' ? 'border-ink text-ink' : 'border-transparent text-arena-muted hover:text-ink'
-            }`}
-          >
-            <span>Dashboard</span>
-          </Link>
-          <Link
-            href="/players"
-            className={`flex items-center space-x-1.5 border-b-2 transition-colors ${
-              pathname === '/players' ? 'border-ink text-ink' : 'border-transparent text-arena-muted hover:text-ink'
-            }`}
-          >
-            <span>Players</span>
-          </Link>
-          <Link
-            href="/rooms/browse"
-            className={`flex items-center space-x-1.5 border-b-2 transition-colors ${
-              pathname?.startsWith('/rooms/browse') ? 'border-ink text-ink' : 'border-transparent text-arena-muted hover:text-ink'
-            }`}
-          >
-            <span>Public Rooms</span>
-          </Link>
-          <Link
-            href="/rooms/create"
-            className={`flex items-center space-x-1.5 border-b-2 transition-colors ${
-              pathname === '/rooms/create' ? 'border-ink text-ink' : 'border-transparent text-arena-muted hover:text-ink'
-            }`}
-          >
-            <span>Create Room</span>
-          </Link>
-          <Link
-            href="/messages"
-            className={`flex items-center space-x-1.5 border-b-2 transition-colors relative ${
-              pathname?.startsWith('/messages') ? 'border-ink text-ink' : 'border-transparent text-arena-muted hover:text-ink'
-            }`}
-          >
-            <span>Messages</span>
-            {unreadCount > 0 && (
-              <span className="w-4 h-4 rounded-full bg-arena-cyan text-arena-dark text-[10px] font-extrabold flex items-center justify-center shadow-cyan-glow animate-pulse">
-                {unreadCount > 9 ? '9+' : unreadCount}
+            <span className="leading-none">
+              <span className="block font-display text-[22px] tracking-wide whitespace-nowrap">Auction Arena</span>
+              <span className="hidden sm:block font-cond text-[11px] font-semibold uppercase tracking-[0.22em] text-white/45 -mt-0.5">
+                Fantasy Football
               </span>
-            )}
+            </span>
           </Link>
-        </nav>
 
-        {/* User Right Section */}
-        <div className="flex items-center space-x-4">
-          {!loading && currentUser ? (
-            <div className="flex items-center space-x-3">
-              <Link
-                href="/messages"
-                className="relative p-2 text-arena-muted hover:text-arena-cyan hover:bg-arena-card border border-transparent hover:border-arena-cardBorder transition-colors rounded-lg md:hidden"
-                title="Messages"
-                aria-label="Messages"
-              >
-                <Chat className="w-4 h-4" />
-                {unreadCount > 0 && (
-                  <span className="absolute -top-0.5 -right-0.5 w-4 h-4 rounded-full bg-arena-cyan text-arena-dark text-[9px] font-extrabold flex items-center justify-center">
-                    {unreadCount > 9 ? '9+' : unreadCount}
+          {/* Sections (wide screens) */}
+          <nav className="hidden md:flex items-stretch" aria-label="Main">
+            {SECTIONS.map(({ href, label, match }) => {
+              const active = match(pathname ?? '');
+              return (
+                <Link
+                  key={href}
+                  href={href}
+                  aria-current={active ? 'page' : undefined}
+                  className={`relative flex items-center gap-1.5 px-3.5 font-cond text-[13px] font-semibold uppercase tracking-[0.12em] transition-colors ${
+                    active ? 'text-white' : 'text-white/55 hover:text-white'
+                  }`}
+                >
+                  <span>{label}</span>
+                  {href === '/messages' && unreadBadge('')}
+                  <span
+                    className={`absolute left-3 right-3 bottom-0 h-[3px] bg-arena-green origin-left transition-transform duration-300 ${
+                      active ? 'scale-x-100' : 'scale-x-0'
+                    }`}
+                  />
+                </Link>
+              );
+            })}
+          </nav>
+
+          {/* Account */}
+          <div className="flex items-center gap-1.5 shrink-0">
+            {!loading && currentUser ? (
+              <>
+                <Link
+                  href="/profile"
+                  className="flex items-center gap-2 pl-1 pr-1 sm:pr-3 py-1 rounded-full border border-white/15 hover:border-white/50 transition-colors press"
+                  aria-label={`Profile: ${currentUser.username}`}
+                >
+                  <span className="w-7 h-7 rounded-full bg-arena-green flex items-center justify-center font-cond text-xs font-bold tracking-wider">
+                    {currentUser.username.substring(0, 2).toUpperCase()}
                   </span>
-                )}
-              </Link>
-              <Link
-                href="/profile"
-                className="flex items-center space-x-2 bg-arena-card border border-arena-cardBorder p-1 sm:px-3 sm:py-1.5 rounded-full hover:border-arena-cyan transition-colors"
-                aria-label={`Profile: ${currentUser.username}`}
-              >
-                <div className="w-7 h-7 rounded-full bg-arena-cyan/30 flex items-center justify-center text-xs font-bold text-arena-cyan">
-                  {currentUser.username.substring(0, 2).toUpperCase()}
-                </div>
-                <span className="hidden sm:block text-xs font-semibold text-ink max-w-[100px] truncate">
-                  {currentUser.username}
-                </span>
-              </Link>
-              <button
-                onClick={handleLogout}
-                className="p-2 text-arena-muted hover:text-arena-rose transition-colors rounded-full hover:bg-arena-surface"
-                title="Log out"
-                aria-label="Log out"
-              >
-                <LogOut className="w-4 h-4" />
-              </button>
-            </div>
-          ) : !loading ? (
-            <div className="flex items-center space-x-3">
-              <Link
-                href="/login"
-                className="text-sm font-semibold text-arena-muted hover:text-ink px-3 py-1.5 transition-colors whitespace-nowrap"
-              >
-                Log In
-              </Link>
-              <Link
-                href="/register"
-                className="text-sm font-bold bg-arena-cyan text-arena-dark px-4 py-2 rounded-full hover:opacity-80 transition-all whitespace-nowrap"
-              >
-                Join Arena
-              </Link>
-            </div>
-          ) : null}
+                  <span className="hidden sm:block text-xs font-semibold max-w-[110px] truncate">{currentUser.username}</span>
+                </Link>
+                <button
+                  onClick={handleLogout}
+                  className="w-9 h-9 flex items-center justify-center rounded-full text-white/55 hover:text-white hover:bg-white/10 transition-colors press"
+                  title="Log out"
+                  aria-label="Log out"
+                >
+                  <LogOut className="w-4 h-4" />
+                </button>
+              </>
+            ) : !loading ? (
+              <>
+                <Link
+                  href="/login"
+                  className="px-3 py-1.5 font-cond text-[13px] font-semibold uppercase tracking-[0.12em] text-white/70 hover:text-white transition-colors whitespace-nowrap"
+                >
+                  Log In
+                </Link>
+                <Link
+                  href="/register"
+                  className="px-4 py-1.5 rounded-full bg-arena-green text-white font-cond text-[13px] font-bold uppercase tracking-[0.12em] hover:bg-[#00925a] transition-colors whitespace-nowrap press"
+                >
+                  Join Arena
+                </Link>
+              </>
+            ) : null}
+          </div>
         </div>
-      </div>
-    </header>
+      </header>
+
+      {/* Sections (phones): a tab bar along the bottom */}
+      <nav
+        className="md:hidden fixed bottom-0 inset-x-0 z-50 bg-ink text-white border-t border-white/10 pb-[env(safe-area-inset-bottom)]"
+        aria-label="Main"
+      >
+        <div className="grid grid-cols-5">
+          {SECTIONS.map(({ href, short, icon: Icon, match }) => {
+            const active = match(pathname ?? '');
+            return (
+              <Link
+                key={href}
+                href={href}
+                aria-current={active ? 'page' : undefined}
+                className={`relative flex flex-col items-center justify-center gap-1 h-14 font-cond text-[11px] font-semibold uppercase tracking-[0.1em] transition-colors ${
+                  active ? 'text-white' : 'text-white/50'
+                }`}
+              >
+                <span className={`absolute top-0 inset-x-4 h-[3px] bg-arena-green transition-opacity ${active ? 'opacity-100' : 'opacity-0'}`} />
+                <span className="relative">
+                  <Icon className="w-5 h-5" />
+                  {href === '/messages' && unreadBadge('absolute -top-1.5 -right-2.5')}
+                </span>
+                <span>{short}</span>
+              </Link>
+            );
+          })}
+        </div>
+      </nav>
+    </>
   );
 }
