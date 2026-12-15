@@ -82,7 +82,7 @@ export default function JoinRoomPage() {
           <button
             type="submit"
             disabled={loading || !code.trim()}
-            className="w-full py-3 px-4 rounded-full bg-arena-green text-white font-bold text-base uppercase tracking-[0.12em] font-cond hover:bg-[#00925a] transition-colors press flex items-center justify-center gap-2 disabled:opacity-50"
+            className="w-full py-3 px-4 rounded-full bg-arena-green text-white font-bold text-base uppercase tracking-[0.12em] font-cond hover:bg-arena-green-hover transition-colors press flex items-center justify-center gap-2 disabled:opacity-50"
           >
             {loading ? <Spinner className="w-4 h-4 animate-spin" /> : <span>Verify & Join Room</span>}
           </button>

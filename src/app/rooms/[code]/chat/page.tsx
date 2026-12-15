@@ -45,8 +45,14 @@ export default function RoomChatFullPage() {
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const typingTimeoutRef = useRef<NodeJS.Timeout | null>(null);
 
+  // Scrolls the message list only; scrollIntoView also scrolled the whole page.
   const scrollToBottom = (smooth = true) => {
-    messagesEndRef.current?.scrollIntoView({ behavior: smooth ? 'smooth' : 'auto' });
+    const list = messagesEndRef.current?.parentElement;
+    if (!list) return;
+    const behavior = smooth ? 'smooth' : 'auto';
+    list.scrollTo({ top: list.scrollHeight, behavior });
+    // The server's copy of a sent message lands a moment later and can add a few pixels.
+    setTimeout(() => list.scrollTo({ top: list.scrollHeight, behavior }), 400);
   };
 
   // 1. Load current user, room data, and messages
@@ -234,59 +240,59 @@ export default function RoomChatFullPage() {
   const validMembers = resolveRoomMembers(members);
 
   return (
-    <div className="min-h-screen bg-arena-dark text-ink flex flex-col">
+    <div className="h-[calc(100dvh_-_114px_-_env(safe-area-inset-bottom))] md:h-[calc(100dvh_-_57px)] min-h-[26rem] bg-canvas text-ink flex flex-col">
       {/* Top Banner Navigation */}
-      <div className="h-16 border-b border-arena-cardBorder/80 bg-arena-card/60 backdrop-blur-md px-4 sm:px-8 flex items-center justify-between shrink-0">
-        <div className="flex items-center space-x-4">
-          <Link
-            href={`/rooms/${code}`}
-            className="flex items-center space-x-2 text-xs sm:text-sm font-semibold text-arena-muted hover:text-ink transition-colors"
-          >
-            <ArrowLeft className="w-4 h-4" />
-            <span>Back to Lobby</span>
-          </Link>
-          <div className="h-4 w-px bg-arena-cardBorder hidden sm:block" />
-          <div className="flex items-center space-x-2.5">
-            <div>
-              <h1 className="text-sm font-bold text-ink flex items-center gap-2">
-                <span>{roomName || 'Room Chat'}</span>
-                <span className="text-[11px] font-cond uppercase px-1.5 py-0.5 rounded-full bg-arena-cyan/15 text-arena-cyan border border-arena-cyan/30">
-                  {code}
-                </span>
-              </h1>
-              <p className="text-[11px] text-arena-muted flex items-center gap-1.5">
-                <span className="w-1.5 h-1.5 rounded-full bg-arena-green animate-pulse"></span>
-                Official Arena Channel
-              </p>
-            </div>
+      <div className="band band-pitch pitch-marks shrink-0">
+        <div className="relative max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-5 flex flex-wrap items-end justify-between gap-4">
+          <div className="min-w-0">
+            <Link
+              href={`/rooms/${code}`}
+              className="kicker inline-flex items-center gap-1.5 mb-2 hover:!text-white transition-colors"
+            >
+              <ArrowLeft className="w-3.5 h-3.5" />
+              <span>Back to Lobby</span>
+            </Link>
+            <h1 className="font-display text-4xl sm:text-5xl leading-[0.9] tracking-wide flex flex-wrap items-baseline gap-x-3 break-words">
+              <span>{roomName || 'Room Chat'}</span>
+              <span className="font-cond text-sm font-bold tracking-[0.18em] text-signal">
+                {code}
+              </span>
+            </h1>
+            <p className="kicker flex items-center gap-2 mt-1.5">
+              <span className="relative flex w-2 h-2">
+                <span className="absolute inset-0 rounded-full bg-signal animate-ping opacity-60"></span>
+                <span className="relative w-2 h-2 rounded-full bg-signal"></span>
+              </span>
+              Official Arena Channel
+            </p>
           </div>
-        </div>
 
-        <div className="flex items-center space-x-3">
-          <Link
-            href={`/rooms/${code}/auction`}
-            className="px-3 py-1.5 rounded-full bg-arena-cardBorder/60 hover:bg-arena-cardBorder text-arena-cyan text-xs font-bold flex items-center gap-1.5 transition-colors border border-arena-cardBorder"
-          >
-            <span>Auction Arena</span>
-          </Link>
-          <Link
-            href={`/rooms/${code}/squad`}
-            className="px-3 py-1.5 rounded-full bg-arena-cardBorder/60 hover:bg-arena-cardBorder text-arena-gold text-xs font-bold flex items-center gap-1.5 transition-colors border border-arena-cardBorder hidden sm:flex"
-          >
-            <span>Squad HQ</span>
-          </Link>
+          <div className="flex items-center gap-2">
+            <Link
+              href={`/rooms/${code}/auction`}
+              className="h-9 px-4 rounded-full bg-white text-ink hover:bg-signal font-cond text-xs font-bold uppercase tracking-[0.12em] flex items-center gap-1.5 transition-colors press"
+            >
+              <span>Auction Arena</span>
+            </Link>
+            <Link
+              href={`/rooms/${code}/squad`}
+              className="h-9 px-4 rounded-full border border-white/25 hover:border-white text-white font-cond text-xs font-bold uppercase tracking-[0.12em] items-center gap-1.5 transition-colors hidden sm:flex"
+            >
+              <span>Squad HQ</span>
+            </Link>
+          </div>
         </div>
       </div>
 
       {/* Main Container */}
-      <div className="flex-1 flex overflow-hidden max-w-7xl w-full mx-auto p-4 sm:p-6 gap-6">
+      <div className="flex-1 min-h-0 flex overflow-hidden max-w-7xl w-full mx-auto sm:px-6 lg:px-8 sm:py-6">
         {/* Chat Feed Column */}
-        <div className="flex-1 bg-arena-card border border-arena-cardBorder rounded-2xl flex flex-col overflow-hidden shadow-xl">
+        <div className="flex-1 border border-hairline-soft flex flex-col overflow-hidden">
           {/* Messages Viewport */}
-          <div className="flex-1 overflow-y-auto p-4 sm:p-6 space-y-4 bg-arena-dark/30">
+          <div className="flex-1 overflow-y-auto p-4 sm:p-6 space-y-4 bg-arena-surface/60">
             {loading && (
               <div className="flex flex-col items-center justify-center h-64 space-y-3 text-arena-muted">
-                <Spinner className="w-8 h-8 animate-spin text-arena-cyan" />
+                <Spinner className="w-8 h-8 animate-spin text-arena-green" />
                 <span className="text-sm">Connecting to room broadcast...</span>
               </div>
             )}
@@ -299,9 +305,9 @@ export default function RoomChatFullPage() {
             )}
 
             {!loading && messages.length === 0 && !error && (
-              <div className="flex flex-col items-center justify-center h-80 text-center text-arena-muted px-4">
-                <h3 className="text-base font-bold text-ink">The Floor is Open</h3>
-                <p className="text-xs sm:text-sm text-arena-muted max-w-md mt-1">
+              <div className="dot-grid flex flex-col items-center justify-center h-80 text-center text-arena-muted px-4">
+                <h3 className="font-display text-4xl leading-none tracking-wide text-ink">The Floor is Open</h3>
+                <p className="text-sm text-arena-muted max-w-md mt-2">
                   Exchange tactical banter, discuss bidding strategies, or scout rival managers before the auction starts.
                 </p>
               </div>
@@ -322,16 +328,16 @@ export default function RoomChatFullPage() {
                   className={`flex flex-col ${isMe ? 'items-end' : 'items-start'} group`}
                 >
                   <div className="flex items-center gap-2 mb-1 px-1">
-                    <span className="text-xs font-bold text-ink/90">
+                    <span className="font-cond text-sm font-bold uppercase tracking-[0.06em] text-ink">
                       {isMe ? 'You' : msg.user?.username ?? 'Unknown User'}
                     </span>
-                    <span className="text-[10px] text-arena-muted">{timeStr}</span>
+                    <span className="font-cond text-xs text-arena-muted">{timeStr}</span>
                   </div>
                   <div
-                    className={`max-w-[80%] sm:max-w-[70%] px-4 py-3 rounded-2xl text-sm leading-relaxed break-words shadow-sm ${
+                    className={`max-w-[80%] sm:max-w-[70%] px-4 py-3 rounded-2xl text-sm leading-relaxed break-words ${
                       isMe
-                        ? 'bg-arena-cyan/20 text-ink border border-arena-cyan/40 rounded-tr-none'
-                        : 'bg-arena-card border border-arena-cardBorder text-arena-text rounded-tl-none'
+                        ? 'bg-ink text-white'
+                        : 'bg-canvas border border-hairline-soft border-l-4 border-l-arena-green text-ink'
                     }`}
                   >
                     {msg.content}
@@ -341,11 +347,11 @@ export default function RoomChatFullPage() {
             })}
 
             {typingUsers.length > 0 && (
-              <div className="flex items-center gap-2 text-xs text-arena-cyan italic px-2 pt-2 animate-pulse">
+              <div className="flex items-center gap-2 text-xs text-arena-muted italic px-2 pt-2">
                 <div className="flex space-x-1">
-                  <span className="w-1.5 h-1.5 bg-arena-cyan rounded-full animate-bounce"></span>
-                  <span className="w-1.5 h-1.5 bg-arena-cyan rounded-full animate-bounce [animation-delay:0.2s]"></span>
-                  <span className="w-1.5 h-1.5 bg-arena-cyan rounded-full animate-bounce [animation-delay:0.4s]"></span>
+                  <span className="w-1.5 h-1.5 bg-arena-green rounded-full animate-bounce"></span>
+                  <span className="w-1.5 h-1.5 bg-arena-green rounded-full animate-bounce [animation-delay:0.2s]"></span>
+                  <span className="w-1.5 h-1.5 bg-arena-green rounded-full animate-bounce [animation-delay:0.4s]"></span>
                 </div>
                 <span>Another manager is typing a message...</span>
               </div>
@@ -355,7 +361,7 @@ export default function RoomChatFullPage() {
           </div>
 
           {/* Composer Footer */}
-          <div className="p-4 border-t border-arena-cardBorder bg-arena-dark">
+          <div className="p-4 border-t border-hairline-soft bg-canvas">
             <form onSubmit={handleSendMessage} className="space-y-2">
               <div className="flex gap-3">
                 <textarea
@@ -366,18 +372,18 @@ export default function RoomChatFullPage() {
                   maxLength={1000}
                   rows={2}
                   disabled={sending}
-                  className="flex-1 bg-arena-card border border-arena-cardBorder rounded-xl px-4 py-2.5 text-sm text-ink placeholder-arena-muted resize-none focus:outline-none focus:border-arena-cyan transition-colors"
+                  className="flex-1 bg-arena-surface border-0 border-l-4 border-hairline px-4 py-2.5 text-sm text-ink placeholder-arena-muted resize-none focus:outline-none focus:border-arena-green transition-colors"
                 />
                 <button
                   type="submit"
                   disabled={!inputValue.trim() || sending}
-                  className="px-5 rounded-full bg-arena-cyan hover:bg-arena-cyan/90 disabled:opacity-40 disabled:cursor-not-allowed text-arena-dark font-bold text-sm flex items-center justify-center gap-2 transition-all shadow-cyan-glow shrink-0"
+                  className="px-5 rounded-full bg-arena-green hover:bg-arena-green-hover disabled:opacity-40 disabled:cursor-not-allowed text-white font-cond font-bold text-sm uppercase tracking-[0.12em] flex items-center justify-center gap-2 transition-colors shrink-0 press"
                 >
                   {sending ? <Spinner className="w-4 h-4 animate-spin" /> : <Send className="w-4 h-4" />}
                   <span className="hidden sm:inline">Send</span>
                 </button>
               </div>
-              <div className="flex items-center justify-between text-[11px] text-arena-muted px-1">
+              <div className="flex items-center justify-between font-cond text-xs uppercase tracking-[0.08em] text-arena-muted px-1">
                 <span>Shift+Enter for newline</span>
                 <span>{inputValue.length}/1000 characters</span>
               </div>
@@ -386,19 +392,19 @@ export default function RoomChatFullPage() {
         </div>
 
         {/* Right Sidebar: Members & Teams */}
-        <div className="w-80 bg-arena-card border border-arena-cardBorder rounded-2xl flex flex-col overflow-hidden hidden lg:flex shadow-xl">
-          <div className="p-4 border-b border-arena-cardBorder bg-arena-dark/70 flex items-center justify-between">
+        <div className="w-80 border border-hairline-soft border-l-0 flex-col overflow-hidden hidden lg:flex">
+          <div className="px-4 py-3 border-b-2 border-ink flex items-center justify-between">
             <div className="flex items-center space-x-2">
-              <h2 className="text-sm font-bold text-ink uppercase tracking-[0.12em] font-cond">
+              <h2 className="font-display text-2xl leading-none tracking-wide text-ink">
                 Room Managers
               </h2>
             </div>
-            <span className="text-xs px-2 py-0.5 rounded-full bg-arena-cardBorder text-arena-muted font-cond">
+            <span className="min-w-6 h-6 px-1.5 rounded-full bg-ink text-white font-cond font-bold text-xs flex items-center justify-center">
               {validMembers.length}
             </span>
           </div>
 
-          <div className="flex-1 overflow-y-auto p-3 space-y-2">
+          <div className="flex-1 overflow-y-auto divide-y divide-hairline-soft">
             {validMembers.map((member) => {
               const isOnline = onlineUserIds.has(member.resolvedId);
               const isCurrent = currentUser?.id === member.resolvedId;
@@ -406,11 +412,11 @@ export default function RoomChatFullPage() {
               return (
                   <div
                     key={member.id || member.resolvedId}
-                    className="p-3 rounded-xl bg-arena-dark/40 border border-arena-cardBorder/60 flex items-center justify-between hover:border-arena-cyan/40 transition-colors"
+                    className="px-4 py-3 border-l-4 border-transparent hover:border-arena-green hover:bg-arena-surface flex items-center justify-between transition-colors"
                   >
                     <div className="flex items-center space-x-3 min-w-0">
                       <div className="relative">
-                        <div className="w-9 h-9 rounded-xl bg-arena-cardBorder flex items-center justify-center font-bold text-xs text-arena-cyan border border-arena-cardBorder uppercase">
+                        <div className="w-9 h-9 rounded-full bg-ink flex items-center justify-center font-display text-base text-white uppercase">
                           {member.resolvedUsername.slice(0, 2)}
                         </div>
                         <span
@@ -420,15 +426,15 @@ export default function RoomChatFullPage() {
                         />
                       </div>
                       <div className="min-w-0">
-                        <div className="text-xs font-bold text-ink truncate flex items-center gap-1.5">
+                        <div className="font-cond text-base font-semibold uppercase tracking-[0.04em] text-ink truncate flex items-center gap-1.5">
                           <span>{member.resolvedUsername}</span>
                           {isCurrent && (
-                            <span className="text-[9px] px-1 rounded bg-arena-cyan/20 text-arena-cyan font-normal">
+                            <span className="text-[11px] px-1.5 rounded-full bg-arena-green text-white font-bold tracking-[0.1em]">
                               You
                             </span>
                           )}
                         </div>
-                        <p className="text-[10px] text-arena-muted truncate">
+                        <p className="kicker truncate">
                           {member.role === 'ADMIN' ? 'Room Admin' : 'Manager'}
                         </p>
                       </div>
@@ -437,7 +443,7 @@ export default function RoomChatFullPage() {
                     {!isCurrent && (
                       <Link
                         href={`/messages?user=${member.resolvedId}`}
-                        className="p-1.5 rounded-lg text-arena-muted hover:text-arena-cyan hover:bg-arena-cyan/10 transition-colors"
+                        className="w-8 h-8 rounded-full flex items-center justify-center text-arena-muted hover:text-white hover:bg-ink transition-colors"
                         title="Direct Message"
                         aria-label="Direct Message"
                       >

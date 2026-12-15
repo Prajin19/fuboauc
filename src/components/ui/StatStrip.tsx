@@ -23,7 +23,7 @@ export function StatStrip({ stats, dark = false, className = '' }: { stats: Stat
           <dt className={`kicker ${dark ? '!text-white/50' : ''}`}>{s.label}</dt>
           <dd
             className={`mt-1 font-display text-3xl leading-none ${
-              s.accent ? (dark ? 'text-[#4ade80]' : 'text-arena-green') : dark ? 'text-white' : 'text-ink'
+              s.accent ? (dark ? 'text-signal' : 'text-arena-green') : dark ? 'text-white' : 'text-ink'
             }`}
           >
             {s.value}

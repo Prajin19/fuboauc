@@ -83,42 +83,45 @@ export default function NotificationDemoPage() {
   };
 
   return (
-    <div className="min-h-screen bg-arena-dark text-ink p-6 sm:p-12">
-      <div className="max-w-4xl mx-auto space-y-8">
+    <div className="min-h-screen bg-canvas text-ink px-4 sm:px-6 lg:px-8 py-8 sm:py-10">
+      <div className="max-w-5xl mx-auto space-y-12">
         {/* Header */}
-        <div className="flex items-center justify-between border-b border-arena-cardBorder/60 pb-6">
-          <div className="flex items-center gap-3">
-            <div>
-              <h1 className="text-2xl font-black font-display uppercase tracking-[0.12em] text-ink">
-                Notification & Dialog Showcase
-              </h1>
-              <p className="text-xs text-arena-muted">
-                Fix 11: Branded Arena Notification Provider & Asynchronous Confirmation Modal System
-              </p>
-            </div>
+        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 border-b-2 border-ink pb-5">
+          <div>
+            <p className="kicker flex items-center gap-2 mb-3">
+              <span className="inline-block w-6 h-[3px] bg-arena-green" />
+              Design system
+            </p>
+            <h1 className="font-display text-5xl sm:text-6xl leading-[0.88] tracking-wide text-ink">
+              Notification & Dialog Showcase
+            </h1>
+            <p className="text-xs sm:text-sm text-arena-muted mt-1">
+              Fix 11: Branded Arena Notification Provider & Asynchronous Confirmation Modal System
+            </p>
           </div>
           <Link
             href="/dashboard"
-            className="px-4 py-2 rounded-full bg-arena-surface border border-arena-cardBorder text-arena-muted hover:text-ink text-xs font-bold uppercase flex items-center gap-2"
+            className="self-start sm:self-end h-10 px-4 rounded-full border border-hairline hover:border-ink text-ink font-cond text-xs font-bold uppercase tracking-[0.12em] flex items-center gap-2 transition-colors shrink-0 press"
           >
             <ArrowLeft className="w-4 h-4" /> Dashboard
           </Link>
         </div>
 
         {/* Section 1: Confirmation Modals */}
-        <div className="bg-arena-card border border-arena-cardBorder rounded-2xl p-6 space-y-4">
-          <div className="flex items-center gap-2 text-arena-gold font-bold uppercase tracking-[0.12em] font-cond text-xs">
+        <section className="space-y-4">
+          <h2 className="flex items-baseline gap-3 border-b-2 border-ink pb-2 font-display text-3xl leading-none tracking-wide text-ink">
+            <span className="text-arena-green">01</span>
             <span>Interactive Branded Confirmation Dialogs</span>
-          </div>
-          <p className="text-xs text-arena-muted">
+          </h2>
+          <p className="text-sm text-arena-muted max-w-2xl">
             Non-blocking, Promise-based modal dialogs with keyboard accessibility (Escape / Enter), backdrop blur, and custom button variants.
           </p>
 
-          <div className="flex flex-wrap gap-4 pt-2">
+          <div className="flex flex-wrap gap-3 pt-2">
             <button
               id="btn-resume-confirm"
               onClick={triggerResumeAuctionConfirm}
-              className="px-6 py-3 bg-arena-green text-arena-dark font-black text-xs uppercase tracking-[0.12em] font-cond rounded-full flex items-center gap-2 hover:brightness-110 active:scale-95 transition-all"
+              className="h-11 px-5 bg-arena-green text-white hover:bg-arena-green-hover font-bold text-sm uppercase tracking-[0.12em] font-cond rounded-full flex items-center gap-2 transition-colors press"
             >
               <Play className="w-4 h-4 fill-current" />
               <span>Test: Resume Auction Confirm (Fix 11 Spec)</span>
@@ -127,7 +130,7 @@ export default function NotificationDemoPage() {
             <button
               id="btn-end-confirm"
               onClick={triggerEndAuctionConfirm}
-              className="px-5 py-3 bg-arena-rose text-white font-black text-xs uppercase tracking-[0.12em] font-cond rounded-full flex items-center gap-2 hover:brightness-110 active:scale-95 transition-all"
+              className="h-11 px-5 bg-arena-rose text-white hover:brightness-110 font-bold text-sm uppercase tracking-[0.12em] font-cond rounded-full flex items-center gap-2 transition press"
             >
               <span>Test: Destructive Confirm</span>
             </button>
@@ -135,25 +138,26 @@ export default function NotificationDemoPage() {
             <button
               id="btn-warning-confirm"
               onClick={triggerWarningConfirm}
-              className="px-5 py-3 bg-arena-gold text-arena-dark font-black text-xs uppercase tracking-[0.12em] font-cond rounded-full flex items-center gap-2 shadow-gold-glow hover:opacity-80 active:scale-95 transition-all"
+              className="h-11 px-5 bg-ink text-white hover:bg-charcoal font-bold text-sm uppercase tracking-[0.12em] font-cond rounded-full flex items-center gap-2 transition-colors press"
             >
               <span>Test: Warning Confirm</span>
             </button>
           </div>
 
           {modalResult && (
-            <div className="mt-4 p-3 rounded-xl bg-arena-dark/70 border border-arena-cardBorder text-xs font-cond text-arena-cyan">
+            <div className="mt-2 px-4 py-3 border-l-4 border-arena-green bg-mint text-sm font-cond font-semibold uppercase tracking-[0.06em] text-ink animate-rise">
               {modalResult}
             </div>
           )}
-        </div>
+        </section>
 
         {/* Section 2: Toast Notification Categories */}
-        <div className="bg-arena-card border border-arena-cardBorder rounded-2xl p-6 space-y-4">
-          <h2 className="text-sm font-bold uppercase tracking-[0.12em] font-cond text-ink">
-            Toast Notification Categories (Non-blocking & De-duplicated)
+        <section className="space-y-4">
+          <h2 className="flex items-baseline gap-3 border-b-2 border-ink pb-2 font-display text-3xl leading-none tracking-wide text-ink">
+            <span className="text-arena-green">02</span>
+            <span>Toast Notification Categories (Non-blocking & De-duplicated)</span>
           </h2>
-          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-3">
+          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-px bg-hairline-soft border border-hairline-soft">
             <button
               id="btn-toast-success"
               onClick={() =>
@@ -162,12 +166,12 @@ export default function NotificationDemoPage() {
                   'The next round has started. The first unsold player is now available for bidding.'
                 )
               }
-              className="p-4 rounded-xl border border-arena-green/40 bg-arena-green/10 hover:bg-arena-green/20 text-left transition-all"
+              className="group p-5 bg-canvas border-t-4 border-arena-green hover:bg-mint text-left transition-colors"
             >
-              <div className="flex items-center gap-2 text-arena-green font-black text-xs uppercase mb-1">
+              <div className="flex items-center gap-2 text-arena-green font-cond font-bold text-sm uppercase tracking-[0.12em] mb-2">
                 <Check className="w-4 h-4" /> SUCCESS
               </div>
-              <p className="text-[11px] text-arena-muted">Auction resumed, bid accepted, player sold, trade accepted</p>
+              <p className="text-xs text-arena-muted leading-relaxed">Auction resumed, bid accepted, player sold, trade accepted</p>
             </button>
 
             <button
@@ -178,12 +182,12 @@ export default function NotificationDemoPage() {
                   'Insufficient purse remaining or bid increment below minimum threshold.'
                 )
               }
-              className="p-4 rounded-xl border border-arena-rose/40 bg-arena-rose/10 hover:bg-arena-rose/20 text-left transition-all"
+              className="group p-5 bg-canvas border-t-4 border-arena-rose hover:bg-arena-rose/5 text-left transition-colors"
             >
-              <div className="flex items-center gap-2 text-arena-rose font-black text-xs uppercase mb-1">
+              <div className="flex items-center gap-2 text-arena-rose font-cond font-bold text-sm uppercase tracking-[0.12em] mb-2">
                 <Alert className="w-4 h-4" /> ERROR
               </div>
-              <p className="text-[11px] text-arena-muted">Bid rejected, authorization failure, validation error</p>
+              <p className="text-xs text-arena-muted leading-relaxed">Bid rejected, authorization failure, validation error</p>
             </button>
 
             <button
@@ -194,12 +198,12 @@ export default function NotificationDemoPage() {
                   'Bid placed in final seconds! Lot timer extended by 10 seconds.'
                 )
               }
-              className="p-4 rounded-xl border border-arena-gold/40 bg-arena-gold/10 hover:bg-arena-gold/20 text-left transition-all"
+              className="group p-5 bg-canvas border-t-4 border-ink hover:bg-arena-surface text-left transition-colors"
             >
-              <div className="flex items-center gap-2 text-arena-gold font-black text-xs uppercase mb-1">
+              <div className="flex items-center gap-2 text-ink font-cond font-bold text-sm uppercase tracking-[0.12em] mb-2">
                 <Alert className="w-4 h-4" /> WARNING
               </div>
-              <p className="text-[11px] text-arena-muted">Anti-sniping trigger, expiration warnings, squad limits</p>
+              <p className="text-xs text-arena-muted leading-relaxed">Anti-sniping trigger, expiration warnings, squad limits</p>
             </button>
 
             <button
@@ -210,76 +214,77 @@ export default function NotificationDemoPage() {
                   'Transfer Market trading window is now OPEN for player exchanges.'
                 )
               }
-              className="p-4 rounded-xl border border-arena-cyan/40 bg-arena-cyan/10 hover:bg-arena-cyan/20 text-left transition-all"
+              className="group p-5 bg-canvas border-t-4 border-hairline hover:bg-arena-surface text-left transition-colors"
             >
-              <div className="flex items-center gap-2 text-arena-cyan font-black text-xs uppercase mb-1">
+              <div className="flex items-center gap-2 text-arena-muted font-cond font-bold text-sm uppercase tracking-[0.12em] mb-2">
                 <Info className="w-4 h-4" /> INFO
               </div>
-              <p className="text-[11px] text-arena-muted">Participant events, round notices, informational updates</p>
+              <p className="text-xs text-arena-muted leading-relaxed">Participant events, round notices, informational updates</p>
             </button>
           </div>
-        </div>
+        </section>
 
         {/* Section 3: Live Preview of Toasts and Modal */}
-        <div className="bg-arena-card border border-arena-cardBorder rounded-2xl p-6 space-y-4">
-          <h2 className="text-sm font-bold uppercase tracking-[0.12em] font-cond text-ink">
-            Visual Anatomy of Arena Notification Elements
+        <section className="space-y-4">
+          <h2 className="flex items-baseline gap-3 border-b-2 border-ink pb-2 font-display text-3xl leading-none tracking-wide text-ink">
+            <span className="text-arena-green">03</span>
+            <span>Visual Anatomy of Arena Notification Elements</span>
           </h2>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div className="dot-grid p-4 sm:p-6 grid grid-cols-1 md:grid-cols-2 gap-3">
             {/* Success Preview */}
-            <div className="rounded-xl border border-arena-green/50 bg-canvas p-4 flex items-start gap-3">
-              <Check className="w-5 h-5 text-arena-green shrink-0" />
+            <div className="bg-ink text-white border-l-4 border-arena-green p-4 flex items-start gap-3">
+              <Check className="w-5 h-5 text-signal shrink-0" />
               <div>
-                <h4 className="text-xs font-black uppercase tracking-[0.12em] font-cond text-ink">
+                <h4 className="font-cond text-sm font-bold uppercase tracking-[0.1em] text-white">
                   Auction Resumed
                 </h4>
-                <p className="text-[11px] text-arena-muted mt-1">
+                <p className="text-xs text-white/65 mt-1">
                   The next round has started. The first unsold player is now available for bidding.
                 </p>
               </div>
             </div>
 
             {/* Error Preview */}
-            <div className="rounded-xl border border-arena-rose/50 bg-canvas p-4 flex items-start gap-3">
-              <Alert className="w-5 h-5 text-arena-rose shrink-0" />
+            <div className="bg-ink text-white border-l-4 border-arena-rose p-4 flex items-start gap-3">
+              <Alert className="w-5 h-5 text-signal-danger shrink-0" />
               <div>
-                <h4 className="text-xs font-black uppercase tracking-[0.12em] font-cond text-ink">
+                <h4 className="font-cond text-sm font-bold uppercase tracking-[0.1em] text-white">
                   Bid Rejected
                 </h4>
-                <p className="text-[11px] text-arena-muted mt-1">
+                <p className="text-xs text-white/65 mt-1">
                   Insufficient purse remaining: Franchise balance is $2.0M, bid requires $4.5M.
                 </p>
               </div>
             </div>
 
             {/* Warning Preview */}
-            <div className="rounded-xl border border-arena-gold/50 bg-canvas p-4 flex items-start gap-3">
-              <Alert className="w-5 h-5 text-arena-gold shrink-0" />
+            <div className="bg-ink text-white border-l-4 border-white p-4 flex items-start gap-3">
+              <Alert className="w-5 h-5 text-white shrink-0" />
               <div>
-                <h4 className="text-xs font-black uppercase tracking-[0.12em] font-cond text-ink">
+                <h4 className="font-cond text-sm font-bold uppercase tracking-[0.1em] text-white">
                   Anti-Sniping Triggered
                 </h4>
-                <p className="text-[11px] text-arena-muted mt-1">
+                <p className="text-xs text-white/65 mt-1">
                   Bid placed in final 5 seconds! Lot timer extended by 10 seconds.
                 </p>
               </div>
             </div>
 
             {/* Info Preview */}
-            <div className="rounded-xl border border-arena-cyan/50 bg-canvas p-4 flex items-start gap-3">
-              <Info className="w-5 h-5 text-arena-cyan shrink-0" />
+            <div className="bg-ink text-white border-l-4 border-white/30 p-4 flex items-start gap-3">
+              <Info className="w-5 h-5 text-white/70 shrink-0" />
               <div>
-                <h4 className="text-xs font-black uppercase tracking-[0.12em] font-cond text-ink">
+                <h4 className="font-cond text-sm font-bold uppercase tracking-[0.1em] text-white">
                   Trading Window Open
                 </h4>
-                <p className="text-[11px] text-arena-muted mt-1">
+                <p className="text-xs text-white/65 mt-1">
                   Transfer market is now active. Atomic player exchanges and counteroffers enabled.
                 </p>
               </div>
             </div>
           </div>
-        </div>
+        </section>
       </div>
     </div>
   );

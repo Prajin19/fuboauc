@@ -20,7 +20,7 @@ const CODE_GROUP: Record<string, PositionGroup> = {
 
 /** Position tag colours by line: goalkeeper yellow, defence blue, midfield green, attack red. */
 const GROUP_TAG: Record<PositionGroup, string> = {
-  GOALKEEPER: 'bg-[#f5c400] text-ink',
+  GOALKEEPER: 'bg-[#f5c400] text-[#111111]',
   DEFENDER: 'bg-arena-gold text-white',
   MIDFIELDER: 'bg-arena-green text-white',
   ATTACKER: 'bg-arena-rose text-white',

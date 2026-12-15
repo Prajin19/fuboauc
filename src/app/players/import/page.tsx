@@ -191,62 +191,61 @@ export default function PlayerImportPage() {
   }
 
   return (
-    <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8">
+    <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-10">
       {/* Top Navigation & Header */}
-      <div className="border-b border-arena-cardBorder/60 pb-6 flex flex-col md:flex-row md:items-center justify-between gap-4">
+      <div className="border-b-2 border-ink pb-5 flex flex-col md:flex-row md:items-end justify-between gap-4">
         <div>
           <Link
             href="/players"
-            className="inline-flex items-center gap-2 text-xs font-semibold text-arena-cyan hover:underline mb-2"
+            className="kicker inline-flex items-center gap-1.5 mb-3 hover:!text-ink transition-colors"
           >
             <ArrowLeft className="w-3.5 h-3.5" />
             Back to Player Catalog
           </Link>
-          <div className="flex items-center gap-3">
-            <div>
-              <h1 className="text-2xl sm:text-3xl font-black text-ink font-display uppercase tracking-wide">
-                Player Database Management & Import
-              </h1>
-              <p className="text-xs sm:text-sm text-arena-muted">
-                Safely extend the global football player catalog using standardized CSV or JSON import files
-              </p>
-            </div>
-          </div>
+          <h1 className="font-display text-5xl sm:text-6xl leading-[0.88] tracking-wide text-ink">
+            Player Database Management & Import
+          </h1>
+          <p className="text-xs sm:text-sm text-arena-muted mt-1">
+            Safely extend the global football player catalog using standardized CSV or JSON import files
+          </p>
         </div>
 
-        <div className="flex items-center gap-2">
-          <span className="px-3 py-1 rounded-full border-l-4 border-arena-green bg-mint text-arena-green text-xs font-bold uppercase tracking-[0.12em] font-cond">
-            Admin Authorized
-          </span>
-        </div>
+        <span className="self-start md:self-end inline-flex items-center gap-2 h-8 px-3 rounded-full bg-ink text-white font-cond text-xs font-bold uppercase tracking-[0.14em] shrink-0">
+          <span className="w-2 h-2 rounded-full bg-signal" />
+          Admin Authorized
+        </span>
       </div>
 
       {/* Success Notification */}
       {importSuccess && (
-        <div className="p-6 border-l-4 border-arena-green bg-mint space-y-4">
-          <div className="flex items-center gap-3 text-arena-green">
-            <Check className="w-6 h-6" />
-            <h3 className="text-lg font-bold">Import Completed Successfully!</h3>
-          </div>
-          <p className="text-sm text-arena-muted">
-            Successfully inserted <strong className="text-ink">{importSuccess.insertedCount}</strong> new player(s) into PostgreSQL.
-            {importSuccess.report.existingSkipped > 0 && (
-              <span> Skipped {importSuccess.report.existingSkipped} existing record(s).</span>
-            )}
-          </p>
-          <div className="flex items-center gap-3 pt-2">
-            <Link
-              href="/players"
-              className="px-4 py-2 rounded-full bg-arena-green hover:opacity-80 text-white font-semibold text-xs tracking-wider uppercase transition shadow-lg"
-            >
-              View Player Catalog
-            </Link>
-            <button
-              onClick={resetForm}
-              className="px-4 py-2 rounded-full bg-arena-surface border border-arena-cardBorder text-arena-muted hover:text-ink text-xs font-semibold tracking-wider uppercase transition"
-            >
-              Import More Players
-            </button>
+        <div className="band band-pitch pitch-marks animate-rise">
+          <div className="relative p-6 sm:p-8 space-y-4">
+            <div className="flex items-center gap-3">
+              <span className="w-10 h-10 rounded-full bg-signal text-pitch flex items-center justify-center shrink-0">
+                <Check className="w-6 h-6" />
+              </span>
+              <h3 className="font-display text-4xl leading-none tracking-wide">Import Completed Successfully!</h3>
+            </div>
+            <p className="text-sm text-white/70">
+              Successfully inserted <strong className="font-display text-2xl text-signal align-middle">{importSuccess.insertedCount}</strong> new player(s) into PostgreSQL.
+              {importSuccess.report.existingSkipped > 0 && (
+                <span> Skipped {importSuccess.report.existingSkipped} existing record(s).</span>
+              )}
+            </p>
+            <div className="flex flex-wrap items-center gap-3 pt-2">
+              <Link
+                href="/players"
+                className="h-10 px-5 inline-flex items-center rounded-full bg-white text-ink hover:bg-signal font-cond font-bold text-sm uppercase tracking-[0.12em] transition-colors press"
+              >
+                View Player Catalog
+              </Link>
+              <button
+                onClick={resetForm}
+                className="h-10 px-5 rounded-full border border-white/25 hover:border-white text-white font-cond font-bold text-sm uppercase tracking-[0.12em] transition-colors press"
+              >
+                Import More Players
+              </button>
+            </div>
           </div>
         </div>
       )}
@@ -256,30 +255,29 @@ export default function PlayerImportPage() {
         <div className="p-4 border-l-4 border-arena-rose bg-arena-rose/5 flex items-start gap-3 text-arena-rose text-sm">
           <Alert className="w-5 h-5 text-arena-rose shrink-0 mt-0.5" />
           <div className="flex-1">
-            <p className="font-semibold text-arena-rose">Validation Error</p>
-            <p className="text-xs text-arena-rose/90">{errorMessage}</p>
+            <p className="font-cond font-bold uppercase tracking-[0.1em] text-arena-rose">Validation Error</p>
+            <p className="text-sm text-arena-rose/90">{errorMessage}</p>
           </div>
         </div>
       )}
 
-      {/* Import Configuration Card */}
+      {/* Import Configuration */}
       {!importSuccess && (
-        <div className="p-6 rounded-2xl bg-arena-card border border-arena-cardBorder space-y-6">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-arena-cardBorder/60 pb-4">
-            <div className="flex items-center gap-2">
-              <h2 className="text-base font-bold text-ink uppercase tracking-[0.12em] font-cond">
-                Upload File or Paste Data
-              </h2>
-            </div>
+        <section className="space-y-6">
+          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 border-b-2 border-ink pb-2">
+            <h2 className="flex items-baseline gap-3 font-display text-3xl leading-none tracking-wide text-ink">
+              <span className="text-arena-green">01</span>
+              <span>Upload File or Paste Data</span>
+            </h2>
 
-            <div className="flex items-center gap-3 text-xs">
+            <div className="grid grid-cols-2 gap-1 p-1 border-2 border-ink rounded-full mb-2 sm:mb-1.5">
               <button
                 type="button"
                 onClick={() => setInputMode('file')}
-                className={`px-3 py-1.5 rounded-full font-semibold transition ${
+                className={`h-8 px-4 rounded-full font-cond text-xs font-bold uppercase tracking-[0.12em] transition-colors ${
                   inputMode === 'file'
-                    ? 'bg-arena-cyan text-white'
-                    : 'bg-arena-surface text-arena-muted hover:text-ink'
+                    ? 'bg-ink text-white'
+                    : 'text-arena-muted hover:text-ink'
                 }`}
               >
                 File Upload
@@ -287,10 +285,10 @@ export default function PlayerImportPage() {
               <button
                 type="button"
                 onClick={() => setInputMode('text')}
-                className={`px-3 py-1.5 rounded-full font-semibold transition ${
+                className={`h-8 px-4 rounded-full font-cond text-xs font-bold uppercase tracking-[0.12em] transition-colors ${
                   inputMode === 'text'
-                    ? 'bg-arena-cyan text-white'
-                    : 'bg-arena-surface text-arena-muted hover:text-ink'
+                    ? 'bg-ink text-white'
+                    : 'text-arena-muted hover:text-ink'
                 }`}
               >
                 Direct Text
@@ -303,12 +301,14 @@ export default function PlayerImportPage() {
             <div className="space-y-4">
               <label
                 htmlFor="player-file-input"
-                className="flex flex-col items-center justify-center p-8 border-2 border-dashed border-arena-cardBorder hover:border-arena-cyan/60 rounded-2xl cursor-pointer bg-arena-surface/40 hover:bg-arena-surface/80 transition group"
+                className={`dot-grid flex flex-col items-center justify-center px-8 py-12 border-2 border-dashed cursor-pointer transition-colors group ${
+                  file ? 'border-arena-green' : 'border-hairline hover:border-ink'
+                }`}
               >
-                <div className="w-12 h-12 border-l-4 border-ink bg-arena-surface flex items-center justify-center text-arena-cyan mb-3 group-hover:scale-110 transition">
+                <div className="w-14 h-14 rounded-full bg-ink text-white flex items-center justify-center mb-4 group-hover:bg-arena-green transition-colors">
                   <Upload className="w-6 h-6" />
                 </div>
-                <p className="text-sm font-semibold text-ink mb-1">
+                <p className="font-cond text-lg font-semibold uppercase tracking-[0.04em] text-ink mb-1 text-center">
                   {file ? file.name : 'Click to select or drag and drop a CSV or JSON file'}
                 </p>
                 <p className="text-xs text-arena-muted">
@@ -328,14 +328,14 @@ export default function PlayerImportPage() {
           ) : (
             /* Mode 2: Direct Text Area */
             <div className="space-y-3">
-              <div className="flex items-center justify-between text-xs text-arena-muted">
+              <div className="flex items-center justify-between gap-3 text-xs text-arena-muted">
                 <span>Paste CSV or JSON formatted player data:</span>
                 <div className="flex items-center gap-2">
-                  <span className="text-arena-muted">Format:</span>
+                  <span className="kicker">Format:</span>
                   <select
                     value={format}
                     onChange={(e: any) => setFormat(e.target.value)}
-                    className="bg-arena-surface border border-arena-cardBorder rounded-full px-2 py-1 text-ink text-xs"
+                    className="h-8 bg-canvas border border-hairline rounded-full px-3 font-cond text-xs font-bold uppercase tracking-[0.08em] text-ink focus:outline-none focus:border-ink"
                   >
                     <option value="auto">Auto-detect</option>
                     <option value="csv">CSV</option>
@@ -352,22 +352,22 @@ export default function PlayerImportPage() {
                   setErrorMessage(null);
                 }}
                 placeholder={`id,name,position,nationality,age,basePrice,pace,shooting,passing,dribbling,defending,physical,overallRating\nplayer_001,Example Player,ST,Brazil,25,5.0,90,85,75,88,40,78,88`}
-                className="w-full px-4 py-3 rounded-xl bg-arena-surface border border-arena-cardBorder text-ink text-xs font-cond focus:border-arena-cyan outline-none resize-y"
+                className="w-full px-4 py-3 bg-ink text-white/90 placeholder:text-white/30 text-sm font-mono border-l-4 border-arena-green focus:outline-none resize-y"
               />
             </div>
           )}
 
           {/* Validation Action */}
-          <div className="flex items-center justify-between pt-2">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-1">
             <div className="text-xs text-arena-muted flex items-center gap-1.5">
-              <Info className="w-4 h-4 text-arena-cyan" />
+              <Info className="w-4 h-4 text-ink" />
               <span>Step 1: Validate file structure and check database for duplicates.</span>
             </div>
 
             <button
               onClick={handleValidate}
               disabled={validating || (inputMode === 'file' && !file) || (inputMode === 'text' && !rawText.trim())}
-              className="px-6 py-2.5 rounded-full bg-arena-cyan hover:opacity-80 disabled:opacity-50 text-white font-bold text-xs tracking-wider uppercase transition flex items-center gap-2 shadow-lg"
+              className="h-11 px-6 rounded-full bg-ink hover:bg-arena-green disabled:opacity-40 disabled:hover:bg-ink text-white font-cond font-bold text-sm uppercase tracking-[0.12em] transition-colors flex items-center justify-center gap-2 press"
             >
               {validating ? (
                 <>
@@ -381,18 +381,19 @@ export default function PlayerImportPage() {
               )}
             </button>
           </div>
-        </div>
+        </section>
       )}
 
       {/* Validation Report & Confirmation Preview */}
       {report && !importSuccess && (
-        <div className="p-6 rounded-2xl bg-arena-card border border-arena-cardBorder space-y-6">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-arena-cardBorder/60 pb-4">
+        <section className="space-y-6 animate-rise">
+          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 border-b-2 border-ink pb-2">
             <div>
-              <h2 className="text-lg font-bold text-ink uppercase tracking-[0.12em] font-display">
-                Validation & Preview Report
+              <h2 className="flex items-baseline gap-3 font-display text-3xl leading-none tracking-wide text-ink">
+                <span className="text-arena-green">02</span>
+                <span>Validation & Preview Report</span>
               </h2>
-              <p className="text-xs text-arena-muted">
+              <p className="text-xs text-arena-muted mt-1">
                 Review valid records, existing duplicates, and syntax errors before committing to the database.
               </p>
             </div>
@@ -401,7 +402,7 @@ export default function PlayerImportPage() {
               <button
                 onClick={handleConfirmImport}
                 disabled={importing}
-                className="px-6 py-2.5 rounded-full bg-arena-green hover:opacity-80 disabled:opacity-50 text-white font-black text-xs tracking-wider uppercase transition flex items-center gap-2 shadow-lg"
+                className="h-11 px-6 mb-2 sm:mb-1.5 rounded-full bg-arena-green hover:bg-arena-green-hover disabled:opacity-50 text-white font-cond font-bold text-sm uppercase tracking-[0.12em] transition-colors flex items-center justify-center gap-2 shrink-0 press"
               >
                 {importing ? (
                   <>
@@ -418,42 +419,33 @@ export default function PlayerImportPage() {
             )}
           </div>
 
-          {/* Metric Summary Cards */}
-          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
-            <div className="p-3 rounded-xl bg-arena-surface border border-arena-cardBorder text-center">
-              <span className="text-[10px] uppercase font-bold text-arena-muted">Total Rows</span>
-              <p className="text-xl font-black text-ink font-display mt-0.5">{report.totalRows}</p>
-            </div>
-            <div className="p-3 border-l-4 border-arena-green bg-mint text-center">
-              <span className="text-[10px] uppercase font-bold text-arena-green">New to Add</span>
-              <p className="text-xl font-black text-arena-green font-display mt-0.5">{report.newPlayers}</p>
-            </div>
-            <div className="p-3 rounded-xl bg-arena-surface border border-arena-cardBorder text-center">
-              <span className="text-[10px] uppercase font-bold text-arena-muted">Valid Rows</span>
-              <p className="text-xl font-black text-ink font-display mt-0.5">{report.validRows}</p>
-            </div>
-            <div className="p-3 border-l-4 border-ink bg-arena-surface text-center">
-              <span className="text-[10px] uppercase font-bold text-arena-gold">Skipped (Exists)</span>
-              <p className="text-xl font-black text-arena-gold font-display mt-0.5">{report.existingSkipped}</p>
-            </div>
-            <div className="p-3 border-l-4 border-arena-rose bg-arena-rose/5 text-center">
-              <span className="text-[10px] uppercase font-bold text-arena-rose">Invalid Rows</span>
-              <p className="text-xl font-black text-arena-rose font-display mt-0.5">{report.invalidRows}</p>
-            </div>
-            <div className="p-3 rounded-xl bg-arena-purple/10 border border-arena-purple/30 text-center">
-              <span className="text-[10px] uppercase font-bold text-arena-purple">File Duplicates</span>
-              <p className="text-xl font-black text-arena-purple font-display mt-0.5">{report.duplicateRows}</p>
-            </div>
-          </div>
+          {/* Metric Summary */}
+          <dl className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-px bg-hairline-soft border border-hairline-soft">
+            {[
+              ['Total Rows', report.totalRows, 'text-ink'],
+              ['New to Add', report.newPlayers, 'text-arena-green'],
+              ['Valid Rows', report.validRows, 'text-ink'],
+              ['Skipped (Exists)', report.existingSkipped, 'text-ink'],
+              ['Invalid Rows', report.invalidRows, report.invalidRows > 0 ? 'text-arena-rose' : 'text-ink'],
+              ['File Duplicates', report.duplicateRows, 'text-ink'],
+            ].map(([label, value, tone]) => (
+              <div key={label as string} className="bg-canvas p-4">
+                <dt className="kicker">{label}</dt>
+                <dd className={`font-display text-4xl leading-none mt-1.5 ${tone}`}>{value}</dd>
+              </div>
+            ))}
+          </dl>
 
           {/* Tab Navigation */}
-          <div className="flex items-center gap-2 border-b border-arena-cardBorder/60 pb-2 text-xs">
+          <div className="flex items-center gap-6 border-b border-hairline overflow-x-auto no-scrollbar" role="tablist">
             <button
               onClick={() => setPreviewTab('valid')}
-              className={`px-3 py-1.5 rounded-full font-bold transition flex items-center gap-1.5 ${
+              role="tab"
+              aria-selected={previewTab === 'valid'}
+              className={`py-3 -mb-px border-b-[3px] font-cond text-sm font-bold uppercase tracking-[0.1em] whitespace-nowrap transition-colors flex items-center gap-1.5 ${
                 previewTab === 'valid'
-                  ? 'bg-arena-green/20 text-arena-green border border-arena-green/40'
-                  : 'text-arena-muted hover:text-ink'
+                  ? 'border-arena-green text-ink'
+                  : 'border-transparent text-arena-muted hover:text-ink'
               }`}
             >
               <Check className="w-3.5 h-3.5" />
@@ -461,10 +453,12 @@ export default function PlayerImportPage() {
             </button>
             <button
               onClick={() => setPreviewTab('existing')}
-              className={`px-3 py-1.5 rounded-full font-bold transition flex items-center gap-1.5 ${
+              role="tab"
+              aria-selected={previewTab === 'existing'}
+              className={`py-3 -mb-px border-b-[3px] font-cond text-sm font-bold uppercase tracking-[0.1em] whitespace-nowrap transition-colors flex items-center gap-1.5 ${
                 previewTab === 'existing'
-                  ? 'bg-arena-gold/20 text-arena-gold border border-arena-gold/40'
-                  : 'text-arena-muted hover:text-ink'
+                  ? 'border-ink text-ink'
+                  : 'border-transparent text-arena-muted hover:text-ink'
               }`}
             >
               <Info className="w-3.5 h-3.5" />
@@ -472,10 +466,12 @@ export default function PlayerImportPage() {
             </button>
             <button
               onClick={() => setPreviewTab('invalid')}
-              className={`px-3 py-1.5 rounded-full font-bold transition flex items-center gap-1.5 ${
+              role="tab"
+              aria-selected={previewTab === 'invalid'}
+              className={`py-3 -mb-px border-b-[3px] font-cond text-sm font-bold uppercase tracking-[0.1em] whitespace-nowrap transition-colors flex items-center gap-1.5 ${
                 previewTab === 'invalid'
-                  ? 'bg-arena-rose/20 text-arena-rose border border-arena-rose/40'
-                  : 'text-arena-muted hover:text-ink'
+                  ? 'border-arena-rose text-arena-rose'
+                  : 'border-transparent text-arena-muted hover:text-ink'
               }`}
             >
               <Alert className="w-3.5 h-3.5" />
@@ -487,37 +483,41 @@ export default function PlayerImportPage() {
           {previewTab === 'valid' && (
             <div className="space-y-3">
               {report.validPlayers.length === 0 ? (
-                <p className="text-xs text-arena-muted py-6 text-center">
+                <p className="dot-grid text-sm text-arena-muted py-10 px-6 text-center">
                   No new valid players found to add. All records were either duplicates, already in catalog, or had validation errors.
                 </p>
               ) : (
-                <div className="overflow-x-auto rounded-xl border border-arena-cardBorder">
-                  <table className="w-full text-left text-xs">
-                    <thead className="bg-arena-surface text-arena-muted uppercase font-cond text-[11px]">
-                      <tr>
-                        <th className="p-3">Player ID</th>
-                        <th className="p-3">Name</th>
-                        <th className="p-3">Position</th>
-                        <th className="p-3">Nation</th>
-                        <th className="p-3">Age</th>
-                        <th className="p-3">Base Price</th>
+                <div className="overflow-x-auto">
+                  <table className="w-full text-left text-sm">
+                    <thead className="border-b-2 border-ink">
+                      <tr className="kicker">
+                        <th className="py-2.5 pr-3 font-semibold">Player ID</th>
+                        <th className="py-2.5 pr-3 font-semibold">Name</th>
+                        <th className="py-2.5 pr-3 font-semibold">Position</th>
+                        <th className="py-2.5 pr-3 font-semibold">Nation</th>
+                        <th className="py-2.5 pr-3 font-semibold">Age</th>
+                        <th className="py-2.5 font-semibold text-right">Base Price</th>
                       </tr>
                     </thead>
-                    <tbody className="divide-y divide-arena-cardBorder/40 font-cond">
+                    <tbody className="divide-y divide-hairline-soft font-cond">
                       {report.validPlayers.slice(0, 100).map((p) => (
-                        <tr key={p.id} className="hover:bg-white/[0.02]">
-                          <td className="p-3 text-arena-cyan font-bold">{p.id}</td>
-                          <td className="p-3 text-ink font-sans font-semibold">{p.name}</td>
-                          <td className="p-3 text-arena-gold font-bold">{p.primaryPosition}</td>
-                          <td className="p-3 text-arena-muted">{p.nationality}</td>
-                          <td className="p-3 text-arena-muted">{p.age}</td>
-                          <td className="p-3 text-arena-green font-bold">${p.basePrice}M</td>
+                        <tr key={p.id} className="hover:bg-arena-surface transition-colors">
+                          <td className="py-2.5 pr-3 text-arena-muted tracking-[0.06em]">{p.id}</td>
+                          <td className="py-2.5 pr-3 text-ink font-sans font-semibold">{p.name}</td>
+                          <td className="py-2.5 pr-3">
+                            <span className="inline-block px-2 py-0.5 rounded-full bg-ink text-white text-xs font-bold tracking-[0.1em]">
+                              {p.primaryPosition}
+                            </span>
+                          </td>
+                          <td className="py-2.5 pr-3 text-arena-muted uppercase">{p.nationality}</td>
+                          <td className="py-2.5 pr-3 text-arena-muted">{p.age}</td>
+                          <td className="py-2.5 text-right font-display text-lg text-arena-green">${p.basePrice}M</td>
                         </tr>
                       ))}
                     </tbody>
                   </table>
                   {report.validPlayers.length > 100 && (
-                    <p className="text-center py-2 text-[11px] text-arena-muted bg-arena-surface/40">
+                    <p className="kicker text-center py-3 border-t border-hairline-soft">
                       Showing first 100 of {report.validPlayers.length} valid players
                     </p>
                   )}
@@ -530,19 +530,19 @@ export default function PlayerImportPage() {
           {previewTab === 'existing' && (
             <div className="space-y-3">
               {report.existingIds.length === 0 ? (
-                <p className="text-xs text-arena-muted py-6 text-center">
+                <p className="dot-grid text-sm text-arena-muted py-10 px-6 text-center">
                   No existing players detected in this import batch.
                 </p>
               ) : (
-                <div className="space-y-2">
-                  <p className="text-xs text-arena-muted">
+                <div className="space-y-3">
+                  <p className="text-sm text-arena-muted">
                     The following player IDs already exist in the database and will be skipped to protect existing auction and match history:
                   </p>
-                  <div className="flex flex-wrap gap-2 p-4 rounded-xl bg-arena-surface/40 border border-arena-cardBorder max-h-60 overflow-y-auto">
+                  <div className="flex flex-wrap gap-2 p-4 bg-arena-surface max-h-60 overflow-y-auto">
                     {report.existingIds.map((id) => (
                       <span
                         key={id}
-                        className="px-2.5 py-1 rounded-full border-l-4 border-ink bg-arena-surface text-ink text-xs font-cond font-semibold"
+                        className="px-3 py-1 rounded-full border border-hairline bg-canvas text-ink text-xs font-cond font-semibold tracking-[0.06em]"
                       >
                         {id}
                       </span>
@@ -557,27 +557,27 @@ export default function PlayerImportPage() {
           {previewTab === 'invalid' && (
             <div className="space-y-3">
               {report.errors.length === 0 ? (
-                <p className="text-xs text-arena-green py-6 text-center">
+                <p className="dot-grid font-cond text-base font-semibold uppercase tracking-[0.06em] text-arena-green py-10 px-6 text-center">
                   Zero syntax or validation errors found in this import batch!
                 </p>
               ) : (
-                <div className="overflow-x-auto rounded-xl border border-arena-rose/30 bg-arena-rose/10">
-                  <table className="w-full text-left text-xs">
-                    <thead className="bg-arena-rose/10 text-arena-rose uppercase font-cond text-[11px]">
-                      <tr>
-                        <th className="p-3 w-16">Row #</th>
-                        <th className="p-3 w-40">Identifier</th>
-                        <th className="p-3">Validation Errors</th>
+                <div className="overflow-x-auto border-l-4 border-arena-rose">
+                  <table className="w-full text-left text-sm">
+                    <thead className="border-b-2 border-arena-rose">
+                      <tr className="kicker !text-arena-rose">
+                        <th className="py-2.5 px-3 w-16 font-semibold">Row #</th>
+                        <th className="py-2.5 px-3 w-40 font-semibold">Identifier</th>
+                        <th className="py-2.5 px-3 font-semibold">Validation Errors</th>
                       </tr>
                     </thead>
-                    <tbody className="divide-y divide-arena-rose/40">
+                    <tbody className="divide-y divide-hairline-soft">
                       {report.errors.map((err, i) => (
-                        <tr key={i} className="hover:bg-arena-rose/5">
-                          <td className="p-3 font-cond text-arena-muted">{err.rowNumber}</td>
-                          <td className="p-3 font-cond text-ink">
+                        <tr key={i} className="hover:bg-arena-rose/5 transition-colors align-top">
+                          <td className="py-2.5 px-3 font-display text-lg text-arena-muted">{err.rowNumber}</td>
+                          <td className="py-2.5 px-3 font-cond font-semibold text-ink">
                             {err.id || err.name || 'Unnamed Record'}
                           </td>
-                          <td className="p-3 text-arena-rose">
+                          <td className="py-2.5 px-3 text-arena-rose">
                             <ul className="list-disc list-inside space-y-0.5">
                               {err.errors.map((msg, mIdx) => (
                                 <li key={mIdx}>{msg}</li>
@@ -592,39 +592,40 @@ export default function PlayerImportPage() {
               )}
             </div>
           )}
-        </div>
+        </section>
       )}
 
-      {/* Guide & Rules Reference Card */}
-      <div className="p-6 rounded-2xl bg-arena-surface/60 border border-arena-cardBorder/60 space-y-4">
-        <h3 className="text-sm font-bold text-ink uppercase tracking-[0.12em] font-cond flex items-center gap-2">
+      {/* Guide & Rules Reference */}
+      <section className="bg-arena-surface p-6 sm:p-8">
+        <h3 className="kicker flex items-center gap-2 mb-5">
+          <span className="inline-block w-6 h-[3px] bg-arena-green" />
           Import Guidelines & Safeguards
         </h3>
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs text-arena-muted">
-          <div className="space-y-2">
-            <p>
-              <strong className="text-ink">Idempotent & Safe:</strong> Re-uploading the same file skips already existing player IDs without duplicating records or throwing errors.
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-x-10 text-sm text-arena-muted">
+          <div className="ledger">
+            <p className="py-3">
+              <strong className="block font-cond text-base uppercase tracking-[0.06em] text-ink">Idempotent & Safe:</strong> Re-uploading the same file skips already existing player IDs without duplicating records or throwing errors.
             </p>
-            <p>
-              <strong className="text-ink">Preserves History:</strong> Existing players, bids, squads, and auction lots are never modified or deleted during an import.
+            <p className="py-3">
+              <strong className="block font-cond text-base uppercase tracking-[0.06em] text-ink">Preserves History:</strong> Existing players, bids, squads, and auction lots are never modified or deleted during an import.
             </p>
-            <p>
-              <strong className="text-ink">Atomicity:</strong> All validated new players are inserted inside an atomic database transaction. If any database write fails, the entire transaction rolls back.
+            <p className="py-3">
+              <strong className="block font-cond text-base uppercase tracking-[0.06em] text-ink">Atomicity:</strong> All validated new players are inserted inside an atomic database transaction. If any database write fails, the entire transaction rolls back.
             </p>
           </div>
-          <div className="space-y-2">
-            <p>
-              <strong className="text-ink">Ratings Privacy:</strong> Numerical player attributes are safely stored for the match simulation engine, but are strictly hidden from public-facing player views.
+          <div className="ledger">
+            <p className="py-3">
+              <strong className="block font-cond text-base uppercase tracking-[0.06em] text-ink">Ratings Privacy:</strong> Numerical player attributes are safely stored for the match simulation engine, but are strictly hidden from public-facing player views.
             </p>
-            <p>
-              <strong className="text-ink">Supported Positions:</strong> GK, CB, LB, RB, CDM, CM, CAM, LW, RW, ST.
+            <p className="py-3">
+              <strong className="block font-cond text-base uppercase tracking-[0.06em] text-ink">Supported Positions:</strong> GK, CB, LB, RB, CDM, CM, CAM, LW, RW, ST.
             </p>
-            <p>
-              <strong className="text-ink">Base Price Calculation:</strong> If omitted or set to 0, base price is automatically calculated based on the overall rating and position tier.
+            <p className="py-3">
+              <strong className="block font-cond text-base uppercase tracking-[0.06em] text-ink">Base Price Calculation:</strong> If omitted or set to 0, base price is automatically calculated based on the overall rating and position tier.
             </p>
           </div>
         </div>
-      </div>
+      </section>
     </div>
   );
 }

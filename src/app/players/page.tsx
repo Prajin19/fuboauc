@@ -190,47 +190,47 @@ export default function PlayersCatalogPage() {
 
       {/* Player Detail Modal */}
       {selectedPlayer && (
-        <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-md flex items-center justify-center p-4">
-          <div className="bg-arena-card border border-arena-cardBorder rounded-2xl max-w-2xl w-full p-6 sm:p-8 shadow-card-depth space-y-6 relative max-h-[90vh] overflow-y-auto">
+        <div className="fixed inset-0 z-50 bg-ink/80 flex items-center justify-center p-4 animate-fade-in">
+          <div className="bg-canvas max-w-2xl w-full relative max-h-[90vh] overflow-y-auto animate-rise">
             <button
               onClick={() => setSelectedPlayer(null)}
-              className="absolute top-4 right-4 text-arena-muted hover:text-ink text-lg p-2"
+              className="absolute top-3 right-3 z-10 w-9 h-9 rounded-full flex items-center justify-center text-white/70 hover:text-white hover:bg-white/10 transition-colors"
               aria-label="Close"
             >
               <Close className="w-5 h-5" />
             </button>
 
-            <div className="flex flex-col sm:flex-row items-center sm:items-start gap-6 border-b border-arena-cardBorder/60 pb-6">
+            <div className="band band-pitch pitch-marks flex flex-col sm:flex-row items-center sm:items-end gap-6 p-6 sm:p-8">
               <PlayerCard player={selectedPlayer} size="sm" showPrice={false} />
 
-              <div className="space-y-3 text-center sm:text-left flex-1">
+              <div className="relative space-y-3 text-center sm:text-left flex-1 min-w-0">
                 <div className="flex items-center justify-center sm:justify-start gap-2 flex-wrap">
-                  <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase bg-arena-surface border border-arena-cardBorder text-arena-cyan">
+                  <span className="px-2.5 py-0.5 rounded-full font-cond text-xs font-bold uppercase tracking-[0.12em] bg-white text-ink">
                     {selectedPlayer.primaryPosition}
                   </span>
-                  <span className="text-xs text-arena-muted">
+                  <span className="text-xs text-white/60">
                     {selectedPlayer.nationality} &bull; Age {selectedPlayer.age}
                   </span>
                 </div>
 
-                <h2 className="text-2xl font-black text-ink font-display uppercase tracking-wide">
+                <h2 className="font-display text-5xl leading-[0.88] tracking-wide break-words">
                   {selectedPlayer.name}
                 </h2>
 
-                <p className="text-xs text-arena-muted leading-relaxed">
+                <p className="text-sm text-white/70 leading-relaxed">
                   {selectedPlayer.bio}
                 </p>
 
-                <div className="pt-2 flex items-center justify-center sm:justify-start gap-4">
+                <div className="pt-2 flex items-end justify-center sm:justify-start gap-5">
                   <div>
-                    <span className="text-[10px] text-arena-muted uppercase block">Estimated Base</span>
-                    <span className="text-lg font-black text-arena-green font-display">
+                    <span className="kicker block">Estimated Base</span>
+                    <span className="font-display text-3xl leading-none text-signal">
                       ${selectedPlayer.basePrice.toFixed(1)}M
                     </span>
                   </div>
-                  <div className="border-l border-arena-cardBorder pl-4">
-                    <span className="text-[10px] text-arena-muted uppercase block">Active Years</span>
-                    <span className="text-xs font-bold text-ink">
+                  <div className="border-l border-white/20 pl-5">
+                    <span className="kicker block">Active Years</span>
+                    <span className="font-cond text-lg font-semibold uppercase leading-none">
                       {selectedPlayer.activeYears || 'Present'}
                     </span>
                   </div>
@@ -240,8 +240,8 @@ export default function PlayersCatalogPage() {
 
             {/* Clubs History */}
             {selectedPlayer.previousClubs && (
-              <div>
-                <span className="text-[10px] uppercase font-bold text-arena-muted block mb-2">
+              <div className="p-6 sm:p-8">
+                <span className="kicker block mb-3">
                   Notable Clubs & Teams
                 </span>
                 <div className="flex flex-wrap gap-2">
@@ -251,7 +251,7 @@ export default function PlayersCatalogPage() {
                   ).map((c: string, idx: number) => (
                     <span
                       key={idx}
-                      className="px-3 py-1 rounded-full bg-arena-surface border border-arena-cardBorder text-xs text-ink"
+                      className="px-3 py-1 rounded-full border border-hairline font-cond text-sm font-semibold uppercase tracking-[0.04em] text-ink"
                     >
                       {c}
                     </span>

@@ -500,7 +500,7 @@ export default function RoomLobbyPage() {
             <span className="flex items-center gap-1.5 text-white">
               #{code}
               <button onClick={handleCopyCode} title="Copy Code" aria-label="Copy room code" className="text-white/50 hover:text-white">
-                {copied ? <Check className="w-3.5 h-3.5 text-[#4ade80]" /> : <Copy className="w-3.5 h-3.5" />}
+                {copied ? <Check className="w-3.5 h-3.5 text-signal" /> : <Copy className="w-3.5 h-3.5" />}
               </button>
             </span>
             <span className="flex items-center gap-1">
@@ -530,7 +530,7 @@ export default function RoomLobbyPage() {
               <button
                 onClick={handleJoinRoom}
                 disabled={actionLoading || status !== 'WAITING'}
-                className={`${btn} h-12 px-7 bg-arena-green text-white hover:bg-[#00925a] transition-colors flex items-center justify-center gap-2 disabled:opacity-50`}
+                className={`${btn} h-12 px-7 bg-arena-green text-white hover:bg-arena-green-hover transition-colors flex items-center justify-center gap-2 disabled:opacity-50`}
               >
                 {actionLoading && <Spinner className="w-4 h-4 animate-spin" />}
                 <span>{status === 'WAITING' ? 'Join Arena Room' : 'Registration Closed'}</span>
@@ -547,13 +547,13 @@ export default function RoomLobbyPage() {
                 </div>
                 <div className="border-l border-white/15 px-4 py-3">
                   <span className="kicker block">Purse</span>
-                  <span className="font-display text-2xl leading-none text-[#4ade80]">${userTeam.purse.toFixed(1)}M</span>
+                  <span className="font-display text-2xl leading-none text-signal">${userTeam.purse.toFixed(1)}M</span>
                 </div>
               </div>
             ) : canFormTeam ? (
               <button
                 onClick={() => setShowCreateTeamModal(true)}
-                className={`${btn} h-12 px-7 bg-arena-green text-white hover:bg-[#00925a] transition-colors flex items-center justify-center gap-2`}
+                className={`${btn} h-12 px-7 bg-arena-green text-white hover:bg-arena-green-hover transition-colors flex items-center justify-center gap-2`}
               >
                 <Plus className="w-4 h-4" />
                 <span>Found A Franchise</span>
@@ -563,7 +563,7 @@ export default function RoomLobbyPage() {
             {(status === 'AUCTION_READY' || status === 'AUCTION_ACTIVE' || status === 'TRADING') && (
               <Link
                 href={`/rooms/${code}/auction`}
-                className={`${btn} h-11 px-6 bg-white text-ink flex items-center justify-center gap-2 hover:bg-hairline-soft transition-colors`}
+                className={`${btn} h-11 px-6 bg-white text-ink flex items-center justify-center gap-2 hover:bg-white/90 transition-colors`}
               >
                 <span className="relative flex w-2 h-2">
                   <span className="absolute inset-0 rounded-full bg-arena-green animate-ping opacity-70" />
@@ -672,7 +672,7 @@ export default function RoomLobbyPage() {
                   className={`${btn} h-11 px-6 border-2 transition-colors ${
                     myTeamReady
                       ? 'bg-transparent border-arena-green text-arena-green'
-                      : 'bg-arena-green border-arena-green text-white hover:bg-[#00925a]'
+                      : 'bg-arena-green border-arena-green text-white hover:bg-arena-green-hover'
                   }`}
                 >
                   {myTeamReady ? <><Check className="w-4 h-4 inline -mt-0.5" /> Ready</> : "I'm Ready"}
@@ -708,7 +708,7 @@ export default function RoomLobbyPage() {
               canFormTeam && (
                 <button
                   onClick={() => setShowCreateTeamModal(true)}
-                  className="h-9 px-4 rounded-full bg-arena-green text-white font-cond font-bold text-xs uppercase tracking-[0.12em] flex items-center gap-1.5 hover:bg-[#00925a] transition-colors press"
+                  className="h-9 px-4 rounded-full bg-arena-green text-white font-cond font-bold text-xs uppercase tracking-[0.12em] flex items-center gap-1.5 hover:bg-arena-green-hover transition-colors press"
                 >
                   <Plus className="w-4 h-4" />
                   <span>Found Team</span>
@@ -749,7 +749,7 @@ export default function RoomLobbyPage() {
                         <TeamCrest name={team.name} size={44} />
                         <div className="min-w-0 flex-1">
                           {mine && (
-                            <span className="inline-block mb-1 px-2 py-0.5 rounded-full bg-arena-green font-cond text-[11px] font-bold uppercase tracking-[0.14em]">
+                            <span className="inline-block mb-1 px-2 py-0.5 rounded-full bg-arena-green text-white font-cond text-[11px] font-bold uppercase tracking-[0.14em]">
                               Your Team
                             </span>
                           )}
@@ -762,7 +762,7 @@ export default function RoomLobbyPage() {
                       </div>
                       <div className="mt-4 flex items-end justify-between">
                         <span className="kicker">Purse Balance</span>
-                        <span className="font-display text-3xl leading-none text-[#4ade80]">${team.purse.toFixed(1)}M</span>
+                        <span className="font-display text-3xl leading-none text-signal">${team.purse.toFixed(1)}M</span>
                       </div>
                     </div>
 
@@ -778,7 +778,7 @@ export default function RoomLobbyPage() {
                         {team.members.map((tm: any) => (
                           <div key={tm.userId} className="flex items-center justify-between py-1.5 text-sm">
                             <span className="font-medium">{tm.username}</span>
-                            <span className={`font-cond text-[11px] uppercase font-bold tracking-[0.12em] ${mine ? 'text-[#4ade80]' : 'text-arena-green'}`}>
+                            <span className={`font-cond text-[11px] uppercase font-bold tracking-[0.12em] ${mine ? 'text-signal' : 'text-arena-green'}`}>
                               {tm.role}
                             </span>
                           </div>
@@ -803,7 +803,7 @@ export default function RoomLobbyPage() {
                           <button
                             onClick={() => handleLeaveTeam(team.id)}
                             disabled={actionLoading}
-                            className={`${btn} w-full h-10 border border-arena-rose/70 text-[#ff8a8a] hover:bg-arena-rose hover:text-white transition-colors`}
+                            className={`${btn} w-full h-10 border border-arena-rose/70 text-signal-danger hover:bg-arena-rose hover:text-white transition-colors`}
                           >
                             Leave Team
                           </button>
@@ -1097,7 +1097,7 @@ export default function RoomLobbyPage() {
                 <button
                   type="submit"
                   disabled={actionLoading || !newTeamName.trim()}
-                  className={`${btn} h-10 px-5 bg-arena-green text-white hover:bg-[#00925a] disabled:opacity-50`}
+                  className={`${btn} h-10 px-5 bg-arena-green text-white hover:bg-arena-green-hover disabled:opacity-50`}
                 >
                   {actionLoading ? <Spinner className="w-3.5 h-3.5 animate-spin" /> : 'Confirm Franchise'}
                 </button>

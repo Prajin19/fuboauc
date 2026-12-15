@@ -150,7 +150,7 @@ export default function SquadDashboardPage() {
           /* Direct Navigation to Pitch Builder */
           <Link
             href={`/rooms/${code}/lineup`}
-            className="h-12 px-6 rounded-full bg-arena-green text-white font-cond font-bold text-sm uppercase tracking-[0.12em] hover:bg-[#00925a] transition-colors flex items-center justify-center gap-2 press group"
+            className="h-12 px-6 rounded-full bg-arena-green text-white font-cond font-bold text-sm uppercase tracking-[0.12em] hover:bg-arena-green-hover transition-colors flex items-center justify-center gap-2 press group"
           >
             <span>Open Pitch Builder (Final XI)</span>
             <ChevronRight className="w-4 h-4 transition-transform group-hover:translate-x-0.5" />

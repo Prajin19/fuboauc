@@ -55,7 +55,10 @@ describe('FIX 12: Correct Opening Bid (+0M) and Globally Disable It After First 
     const room = await createRoom(adminUserId, {
       name: 'Opening Bid Test Arena',
       visibility: RoomVisibility.PUBLIC,
-      initialPurse: 100.0,
+      // The largest purse allowed: far more than the random 12-player pool can cost (catalog
+      // prices top out near $20M), so the legal-eleven reserve (bidding rule 9c) never refuses
+      // these bids and only the opening-bid and increment rules decide them.
+      initialPurse: 1000.0,
       squadSize: 15,
       minPlayers: 11,
       playersPerRound: 5,

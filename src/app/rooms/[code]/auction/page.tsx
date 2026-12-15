@@ -753,7 +753,7 @@ export default function LiveAuctionArenaPage() {
       : currentLotPlayer?.primaryPosition === 'ST' ||
         currentLotPlayer?.primaryPosition === 'RW' ||
         currentLotPlayer?.primaryPosition === 'LW'
-      ? 'border-[#4ade80]'
+      ? 'border-signal'
       : currentLotPlayer?.primaryPosition === 'CAM' ||
         currentLotPlayer?.primaryPosition === 'CM' ||
         currentLotPlayer?.primaryPosition === 'CDM'
@@ -781,7 +781,7 @@ export default function LiveAuctionArenaPage() {
             </Link>
             <div className="min-w-0">
               <div className="flex items-center gap-2 flex-wrap">
-                <span className="font-cond text-xs font-bold tracking-[0.18em] text-[#4ade80]">
+                <span className="font-cond text-xs font-bold tracking-[0.18em] text-signal">
                   #{code}
                 </span>
                 {snapshot?.settings?.auctionMode === 'RUSH' && (
@@ -823,9 +823,9 @@ export default function LiveAuctionArenaPage() {
             <div className="flex items-center gap-2 px-3 h-9 rounded-full border border-white/15">
               <span className="relative flex w-2 h-2">
                 {auctionStatus === 'LOT_ACTIVE' && !isPaused && (
-                  <span className="absolute inset-0 rounded-full bg-[#4ade80] animate-ping opacity-70" />
+                  <span className="absolute inset-0 rounded-full bg-signal animate-ping opacity-70" />
                 )}
-                <span className={`relative w-2 h-2 rounded-full ${isPaused ? 'bg-white/50' : 'bg-[#4ade80]'}`} />
+                <span className={`relative w-2 h-2 rounded-full ${isPaused ? 'bg-white/50' : 'bg-signal'}`} />
               </span>
               <span className="font-cond text-xs font-bold uppercase tracking-[0.14em] text-white">
                 {auctionStatus === 'LOT_ACTIVE'
@@ -853,7 +853,7 @@ export default function LiveAuctionArenaPage() {
               title={soundEnabled ? 'Mute Arena Sounds' : 'Unmute Arena Sounds'}
               aria-label={soundEnabled ? 'Mute Arena Sounds' : 'Unmute Arena Sounds'}
             >
-              {soundEnabled ? <SoundOn className="w-4 h-4 text-[#4ade80]" /> : <SoundOff className="w-4 h-4" />}
+              {soundEnabled ? <SoundOn className="w-4 h-4 text-signal" /> : <SoundOff className="w-4 h-4" />}
             </button>
           </div>
         </div>
@@ -864,7 +864,7 @@ export default function LiveAuctionArenaPage() {
         <div className="bg-pitch text-white border-b border-white/10">
           <div className="max-w-7xl mx-auto px-4 sm:px-8 py-2 text-xs flex flex-wrap items-center justify-between gap-3">
             <div className="flex items-center gap-3 flex-wrap">
-              <span className="font-cond text-xs font-bold uppercase tracking-[0.16em] text-[#4ade80]">Admin Desk</span>
+              <span className="font-cond text-xs font-bold uppercase tracking-[0.16em] text-signal">Admin Desk</span>
               <div className="flex items-center gap-3 font-cond text-xs font-semibold uppercase tracking-[0.1em] text-white/60">
                 <span>Round {currentRoundNumber}</span>
                 {snapshot.remainingLotsInRound !== undefined && (
@@ -884,7 +884,7 @@ export default function LiveAuctionArenaPage() {
                 <button
                   onClick={handleAdminResumeUnsoldRound}
                   disabled={actionLoading}
-                  className="px-3.5 h-8 bg-arena-green text-white font-cond font-bold text-xs uppercase tracking-[0.1em] rounded-full flex items-center gap-1.5 hover:bg-[#00925a] transition-colors animate-pulse disabled:opacity-50 press"
+                  className="px-3.5 h-8 bg-arena-green text-white font-cond font-bold text-xs uppercase tracking-[0.1em] rounded-full flex items-center gap-1.5 hover:bg-arena-green-hover transition-colors animate-pulse disabled:opacity-50 press"
                   title="Initialize and start the next round of bidding for unsold players"
                 >
                   <Play className="w-3.5 h-3.5 fill-current" />
@@ -904,7 +904,7 @@ export default function LiveAuctionArenaPage() {
               {isPaused && (
                 <button
                   onClick={handleAdminResume}
-                  className="px-3.5 h-8 bg-arena-green text-white font-cond font-bold text-xs rounded-full uppercase tracking-[0.12em] flex items-center gap-1 hover:bg-[#00925a] press"
+                  className="px-3.5 h-8 bg-arena-green text-white font-cond font-bold text-xs rounded-full uppercase tracking-[0.12em] flex items-center gap-1 hover:bg-arena-green-hover press"
                 >
                   <Play className="w-3.5 h-3.5 fill-current" /> Resume
                 </button>
@@ -1062,7 +1062,7 @@ export default function LiveAuctionArenaPage() {
                     ].map(([label, value, hint], i) => (
                       <div key={label as string} className="px-3 py-2 border-r border-b border-white/10 min-w-0">
                         <dt className="kicker" title={hint as string | undefined}>{label}</dt>
-                        <dd className={`font-cond text-base font-bold truncate ${i === 5 ? 'text-[#4ade80]' : ''}`}>{value}</dd>
+                        <dd className={`font-cond text-base font-bold truncate ${i === 5 ? 'text-signal' : ''}`}>{value}</dd>
                       </div>
                     ))}
                   </dl>
@@ -1082,7 +1082,7 @@ export default function LiveAuctionArenaPage() {
                     </div>
 
                     <div className="border-l-4 border-arena-green pl-4">
-                      <span className="kicker block !text-[#4ade80]">
+                      <span className="kicker block !text-signal">
                         Current Highest Bid
                       </span>
                       <span key={currentPrice} className="block font-display text-6xl leading-[0.85] animate-tick">
@@ -1182,7 +1182,7 @@ export default function LiveAuctionArenaPage() {
                         className={`h-11 px-7 font-cond font-bold text-sm rounded-full uppercase tracking-[0.12em] inline-flex items-center gap-2 border-2 transition-colors disabled:opacity-50 press ${
                           readyCounted
                             ? 'bg-transparent border-arena-green text-arena-green'
-                            : 'bg-arena-green border-arena-green text-white hover:bg-[#00925a]'
+                            : 'bg-arena-green border-arena-green text-white hover:bg-arena-green-hover'
                         }`}
                       >
                         {readyCounted && <Check className="w-4 h-4" />} Ready
@@ -1217,7 +1217,7 @@ export default function LiveAuctionArenaPage() {
                       <button
                         onClick={handleAdminResumeUnsoldRound}
                         disabled={actionLoading}
-                        className="px-8 h-14 bg-arena-green text-white font-cond font-bold text-base uppercase tracking-[0.1em] rounded-full inline-flex items-center gap-3 hover:bg-[#00925a] transition-colors animate-pulse disabled:opacity-50 press"
+                        className="px-8 h-14 bg-arena-green text-white font-cond font-bold text-base uppercase tracking-[0.1em] rounded-full inline-flex items-center gap-3 hover:bg-arena-green-hover transition-colors animate-pulse disabled:opacity-50 press"
                       >
                         <Play className="w-5 h-5 fill-current" />
                         <span>RESUME AUCTION — NEXT UNSOLD ROUND ({snapshot?.eligibleUnsoldCount || 0} PLAYERS)</span>
@@ -1253,7 +1253,7 @@ export default function LiveAuctionArenaPage() {
                   <div className="pt-2">
                     <Link
                       href={`/rooms/${code}/trading`}
-                      className="h-12 px-7 bg-arena-green text-white font-cond font-bold text-base rounded-full uppercase tracking-[0.12em] inline-flex items-center gap-2 hover:bg-[#00925a] transition-colors press"
+                      className="h-12 px-7 bg-arena-green text-white font-cond font-bold text-base rounded-full uppercase tracking-[0.12em] inline-flex items-center gap-2 hover:bg-arena-green-hover transition-colors press"
                     >
                       Go to Trading Window <ArrowRight className="w-4 h-4" />
                     </Link>
@@ -1353,7 +1353,7 @@ export default function LiveAuctionArenaPage() {
                     </div>
 
                     <div className="px-3 py-2.5 border-r border-b border-ink bg-ink text-white">
-                      <span className="kicker block !text-[#4ade80]">Max Affordable Bid</span>
+                      <span className="kicker block !text-signal">Max Affordable Bid</span>
                       <span className="block mt-1 font-display text-2xl leading-none text-white">
                         ${(snapshot?.myAffordability?.maxAffordableBid ?? myTeamLive.purse).toFixed(2)}M
                       </span>
@@ -1521,7 +1521,7 @@ export default function LiveAuctionArenaPage() {
                     !customBidAmount ||
                     parseFloat(customBidAmount) < minNextBid
                   }
-                  className="h-12 px-8 bg-arena-green text-white font-cond font-bold text-base rounded-full uppercase tracking-[0.12em] hover:bg-[#00925a] transition-colors disabled:opacity-40 flex items-center justify-center gap-2 press"
+                  className="h-12 px-8 bg-arena-green text-white font-cond font-bold text-base rounded-full uppercase tracking-[0.12em] hover:bg-arena-green-hover transition-colors disabled:opacity-40 flex items-center justify-center gap-2 press"
                 >
                   <Gavel className="w-4 h-4" />
                   <span>Submit Bid</span>

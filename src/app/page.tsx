@@ -44,7 +44,7 @@ export default function HomePage() {
             <h1 className="font-display text-[64px] sm:text-[88px] lg:text-[104px] leading-[0.84] tracking-wide">
               The IPL-style
               <br />
-              football <span className="text-[#4ade80]">auction</span>
+              football <span className="text-signal">auction</span>
               <br />
               arena
             </h1>
@@ -55,7 +55,7 @@ export default function HomePage() {
             <div className="mt-9 flex flex-col sm:flex-row gap-3">
               <Link
                 href="/register"
-                className="h-12 px-7 rounded-full bg-arena-green text-white font-cond text-base font-bold uppercase tracking-[0.12em] hover:bg-[#00925a] transition-colors flex items-center justify-center gap-2 press group"
+                className="h-12 px-7 rounded-full bg-arena-green text-white font-cond text-base font-bold uppercase tracking-[0.12em] hover:bg-arena-green-hover transition-colors flex items-center justify-center gap-2 press group"
               >
                 Enter the Arena
                 <ArrowRight className="w-5 h-5 transition-transform group-hover:translate-x-1" />
@@ -73,7 +73,7 @@ export default function HomePage() {
           <ol className="lg:col-span-5 ledger border-y border-white/15 animate-rise [animation-delay:120ms]">
             {MATCHDAY.map(([title, text], i) => (
               <li key={title} className="group flex items-start gap-4 py-3.5">
-                <span className="font-display text-3xl leading-none text-white/25 group-hover:text-[#4ade80] transition-colors w-9">
+                <span className="font-display text-3xl leading-none text-white/25 group-hover:text-signal transition-colors w-9">
                   {String(i + 1).padStart(2, '0')}
                 </span>
                 <span className="min-w-0">

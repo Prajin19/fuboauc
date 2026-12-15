@@ -3,14 +3,63 @@
 @tailwind utilities;
 
 @layer base {
+  /*
+   * Theme tokens (src/lib/theme/tokens.ts) as "r g b". These are Default Light; a chosen theme
+   * overrides them inline on <html> (ThemeProvider, and the boot script in layout.tsx before paint).
+   */
   :root {
-    --background: #ffffff;
-    --foreground: #111111;
+    --c-canvas: 255 255 255;
+    --c-card: 255 255 255;
+    --c-surface: 245 245 245;
+    --c-surface-2: 229 229 229;
+    --c-hairline: 202 202 203;
+    --c-hairline-soft: 229 229 229;
+    --c-ink: 17 17 17;
+    --c-charcoal: 57 57 59;
+    --c-muted: 112 112 114;
+    --c-emph: 43 43 46;
+    --c-on-emph: 255 255 255;
+    --c-ink-fill: 17 17 17;
+    --c-ink-fill-2: 57 57 59;
+    --c-on-ink-fill: 255 255 255;
+    --c-ink-accent: 0 125 72;
+    --c-ink-danger: 211 0 5;
+    --c-ink-signal: 74 222 128;
+    --c-ink-signal-danger: 255 107 107;
+    --c-accent: 0 125 72;
+    --c-on-accent: 255 255 255;
+    --c-accent-hover: 0 146 90;
+    --c-accent-text: 0 125 72;
+    --c-accent-ink: 17 17 17;
+    --c-tint: 233 244 238;
+    --c-danger: 211 0 5;
+    --c-on-danger: 255 255 255;
+    --c-danger-text: 211 0 5;
+    --c-band: 17 17 17;
+    --c-on-band: 255 255 255;
+    --c-band-muted: 148 148 148;
+    --c-band-accent: 0 125 72;
+    --c-band-danger: 211 0 5;
+    --c-band-signal: 74 222 128;
+    --c-band-signal-danger: 255 107 107;
+    --c-pitch: 13 40 24;
+    --c-pitch-2: 18 52 31;
+    --c-pitch-3: 26 74 44;
+    --c-pitch-4: 47 143 91;
+    --c-pitch-text: 13 40 24;
+    /* Read in context: dark surfaces below re-point these at colours that read on them. */
+    --c-white: 255 255 255;
+    --c-white-ink: var(--c-ink-fill);
+    --c-signal: var(--c-ink-signal);
+    --c-signal-danger: var(--c-ink-signal-danger);
+    --background: rgb(var(--c-canvas));
+    --foreground: rgb(var(--c-ink));
+    color-scheme: light;
   }
 
   body {
-    background-color: #ffffff;
-    color: #111111;
+    background-color: rgb(var(--c-canvas));
+    color: rgb(var(--c-ink));
     font-feature-settings: "cv02", "cv03", "cv04", "cv11";
   }
 
@@ -22,7 +71,7 @@
   }
 
   :focus-visible {
-    outline: 2px solid #007d48;
+    outline: 2px solid rgb(var(--c-accent-text));
     outline-offset: 2px;
   }
 }
@@ -41,29 +90,31 @@
     line-height: 1.2;
     letter-spacing: 0.16em;
     text-transform: uppercase;
-    color: #707072;
+    color: rgb(var(--c-muted));
   }
-  .band .kicker,
+  .band .kicker {
+    color: rgb(var(--c-band-muted));
+  }
   .kicker-light {
-    color: rgba(255, 255, 255, 0.55);
+    color: rgb(var(--c-white) / 0.55);
   }
 
   /* Dark broadcast band: ink (or pitch green) with faint mowing stripes and a little grain. */
   .band {
     position: relative;
     isolation: isolate;
-    background-color: #111111;
-    color: #ffffff;
+    background-color: rgb(var(--c-band));
+    color: rgb(var(--c-on-band));
   }
   .band-pitch {
-    background-color: #0d2818;
+    background-color: rgb(var(--c-pitch));
   }
   .band::before {
     content: "";
     position: absolute;
     inset: 0;
     z-index: -1;
-    background-image: repeating-linear-gradient(90deg, rgba(255, 255, 255, 0.024) 0 72px, transparent 72px 144px);
+    background-image: repeating-linear-gradient(90deg, rgb(var(--c-white) / 0.024) 0 72px, transparent 72px 144px);
     pointer-events: none;
   }
   .band::after {
@@ -87,8 +138,8 @@
 
   /* Light well with a faint dot grid (empty states, hub backgrounds). */
   .dot-grid {
-    background-color: #f5f5f5;
-    background-image: radial-gradient(rgba(17, 17, 17, 0.07) 1px, transparent 1px);
+    background-color: rgb(var(--c-surface));
+    background-image: radial-gradient(rgb(var(--c-ink) / 0.07) 1px, transparent 1px);
     background-size: 14px 14px;
   }
 
@@ -99,11 +150,75 @@
 
   /* A ruled list: rows split by hairlines instead of boxed cards. */
   .ledger > * + * {
-    border-top: 1px solid #e5e5e5;
+    border-top: 1px solid rgb(var(--c-hairline-soft));
   }
   .band .ledger > * + *,
   .ledger-dark > * + * {
-    border-top-color: rgba(255, 255, 255, 0.1);
+    border-top-color: rgb(var(--c-white) / 0.1);
+  }
+
+  /*
+   * Surfaces. A dark surface sets the colours read on it, so text-white, text-signal, text-arena-green
+   * and a bg-white chip's text-ink stay readable in every theme (a yellow band gets dark "white" text).
+   * --c-white-ink is the text colour for a bg-white chip on that surface.
+   */
+  .band,
+  .bg-pitch,
+  .bg-pitch-2,
+  .bg-pitch-3,
+  .bg-arena-purple {
+    --c-white: var(--c-on-band);
+    --c-white-ink: var(--c-band);
+    --c-accent-text: var(--c-band-accent);
+    --c-danger-text: var(--c-band-danger);
+    --c-signal: var(--c-band-signal);
+    --c-signal-danger: var(--c-band-signal-danger);
+  }
+  .bg-ink,
+  .bg-ink\/85,
+  .bg-arena-cyan,
+  .hover\:bg-ink:hover,
+  .group:hover .group-hover\:bg-ink {
+    --c-white: var(--c-on-ink-fill);
+    --c-white-ink: var(--c-ink-fill);
+    --c-accent-text: var(--c-ink-accent);
+    --c-danger-text: var(--c-ink-danger);
+    --c-signal: var(--c-ink-signal);
+    --c-signal-danger: var(--c-ink-signal-danger);
+  }
+  .bg-arena-green,
+  .hover\:bg-arena-green:hover,
+  .group:hover .group-hover\:bg-arena-green,
+  .hover\:bg-arena-green-hover:hover {
+    --c-white: var(--c-on-accent);
+    --c-white-ink: var(--c-accent);
+  }
+  .bg-arena-rose,
+  .hover\:bg-arena-rose:hover {
+    --c-white: var(--c-on-danger);
+    --c-white-ink: var(--c-danger);
+  }
+  .bg-arena-gold {
+    --c-white: var(--c-on-emph);
+    --c-white-ink: var(--c-emph);
+  }
+  .bg-white,
+  .hover\:bg-white:hover {
+    --c-ink: var(--c-white-ink);
+  }
+
+  /*
+   * Kit themes (club and custom): a band can be mid-toned (sky blue, red), where see-through white
+   * captions fade. There they take the band's muted caption colour, or full strength from 80%
+   * (not on an element with its own ink fill, such as a photo caption strip). Default themes keep
+   * their look, and 25-30% stays as faint decoration.
+   */
+  [data-theme-kit] :is(.band, .bg-pitch, .bg-pitch-2, .bg-pitch-3)
+    :is(.text-white\/40, .text-white\/45, .text-white\/50, .text-white\/55, .text-white\/60, .text-white\/65, .text-white\/70, .text-white\/75, .\!text-white\/50, .\!text-white\/55):not([class*="bg-ink"]) {
+    color: rgb(var(--c-band-muted)) !important;
+  }
+  [data-theme-kit] :is(.band, .bg-pitch, .bg-pitch-2, .bg-pitch-3) :is(.text-white\/80, .text-white\/90):not([class*="bg-ink"]) {
+    color: rgb(var(--c-white)) !important;
   }
 
   /* Micro-interactions: cards lift on hover, controls give under the press, links underline from the left. */
@@ -149,17 +264,17 @@
   background: transparent;
 }
 ::-webkit-scrollbar-thumb {
-  background: #d4d4d4;
+  background: rgb(var(--c-hairline));
   border-radius: 9999px;
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: #a3a3a3;
+  background: rgb(var(--c-muted) / 0.6);
 }
 /* Firefox has no ::-webkit-scrollbar; Chrome ignores those rules wherever these are set, so only here. */
 @supports not selector(::-webkit-scrollbar) {
   * {
     scrollbar-width: thin;
-    scrollbar-color: #d4d4d4 transparent;
+    scrollbar-color: rgb(var(--c-hairline)) transparent;
   }
 }
 

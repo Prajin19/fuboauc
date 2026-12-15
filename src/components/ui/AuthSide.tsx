@@ -15,7 +15,7 @@ export function AuthSide({ kicker, title, facts }: { kicker: string; title: Reac
       <ol className="ledger border-t border-white/15 max-w-md">
         {facts.map((fact, i) => (
           <li key={fact} className="flex items-baseline gap-4 py-3">
-            <span className="font-display text-2xl leading-none text-[#4ade80]">{String(i + 1).padStart(2, '0')}</span>
+            <span className="font-display text-2xl leading-none text-signal">{String(i + 1).padStart(2, '0')}</span>
             <span className="text-sm text-white/65">{fact}</span>
           </li>
         ))}

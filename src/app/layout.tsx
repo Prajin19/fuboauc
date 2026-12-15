@@ -4,6 +4,8 @@ import './globals.css';
 import Navbar from '@/components/layout/Navbar';
 import { NotificationProvider } from '@/components/common/NotificationContext';
 import { Mark } from '@/components/icons';
+import { ThemeProvider } from '@/components/theme/ThemeProvider';
+import { THEME_BOOT_SCRIPT } from '@/lib/theme/runtime';
 
 // Three tiers: Inter for text and UI, Bebas Neue for the uppercase display tier, Barlow Condensed
 // for the broadcast-caption tier (labels, tabs, table heads, numbers).
@@ -28,24 +30,30 @@ export default function RootLayout({
   children: React.ReactNode;
 }) {
   return (
-    <html lang="en" className={`${inter.variable} ${bebas.variable} ${barlow.variable}`}>
-      <body className="min-h-screen bg-background text-foreground flex flex-col font-sans selection:bg-arena-green selection:text-white">
-        <NotificationProvider>
-          <Navbar />
-          <main className="flex-1">{children}</main>
-          {/* Phones: room for the bottom tab bar */}
-          <footer className="band pb-20 md:pb-0">
-            <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-5 flex flex-col sm:flex-row items-center justify-between gap-2">
-              <div className="flex items-center gap-2.5">
-                <Mark className="w-5 h-5 text-arena-green" />
-                <span className="font-display text-lg leading-none tracking-wide">Auction Arena</span>
+    // The boot script puts the user's theme on <html> before React loads, hence suppressHydrationWarning.
+    <html lang="en" className={`${inter.variable} ${bebas.variable} ${barlow.variable}`} suppressHydrationWarning>
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: THEME_BOOT_SCRIPT }} />
+      </head>
+      <body className="min-h-screen bg-background text-foreground flex flex-col font-sans selection:bg-arena-green selection:text-on-accent">
+        <ThemeProvider>
+          <NotificationProvider>
+            <Navbar />
+            <main className="flex-1">{children}</main>
+            {/* Phones: room for the bottom tab bar */}
+            <footer className="band pb-20 md:pb-0">
+              <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-5 flex flex-col sm:flex-row items-center justify-between gap-2">
+                <div className="flex items-center gap-2.5">
+                  <Mark className="w-5 h-5 text-arena-green" />
+                  <span className="font-display text-lg leading-none tracking-wide">Auction Arena</span>
+                </div>
+                <span className="kicker">
+                  Live auctions &middot; Trades &middot; Tactical XI &middot; Tournaments &middot; &copy; {new Date().getFullYear()}
+                </span>
               </div>
-              <span className="kicker">
-                Live auctions &middot; Trades &middot; Tactical XI &middot; Tournaments &middot; &copy; {new Date().getFullYear()}
-              </span>
-            </div>
-          </footer>
-        </NotificationProvider>
+            </footer>
+          </NotificationProvider>
+        </ThemeProvider>
       </body>
     </html>
   );

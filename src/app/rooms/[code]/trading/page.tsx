@@ -549,7 +549,7 @@ export default function TradingArenaPage() {
                   <span
                     className={`w-2 h-2 rounded-full ${
                       windowSnapshot?.status === 'OPEN'
-                        ? 'bg-[#4ade80] animate-pulse'
+                        ? 'bg-signal animate-pulse'
                         : windowSnapshot?.status === 'PAUSED'
                         ? 'bg-white'
                         : 'bg-white/40'

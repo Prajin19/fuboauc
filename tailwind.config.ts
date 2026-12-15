@@ -3,7 +3,11 @@ import type { Config } from "tailwindcss";
 // Matchday design system: black ink, white canvas and pitch green, nothing else (red only for
 // danger and urgency). Flat square containers, pill-shaped controls, condensed labels, pitch
 // textures on dark bands. Every page uses the `arena` roles below, so the role names stay and only
-// their values follow the system.
+// their values follow the system: the active theme supplies the values.
+
+/** A theme colour: its CSS variable, with Tailwind's opacity modifier. */
+const v = (token: string) => `rgb(var(--c-${token}) / <alpha-value>)`;
+
 const config: Config = {
   darkMode: ["class"],
   content: [
@@ -14,30 +18,55 @@ const config: Config = {
   ],
   theme: {
     extend: {
+      // Every colour is a theme token (src/lib/theme/tokens.ts) held in a CSS variable as "r g b", so
+      // one set of variables re-colours the whole app and opacity modifiers (bg-ink/80) still work.
+      // Dark surfaces (bands, ink fills, accent fills) re-point white, signal and the -text roles at
+      // colours that read on them: see "Surfaces" in globals.css.
       colors: {
-        background: "#ffffff",
-        foreground: "#111111",
-        ink: "#111111",
-        canvas: "#ffffff",
-        cloud: "#f5f5f5",
-        charcoal: "#39393b",
-        hairline: { DEFAULT: "#cacacb", soft: "#e5e5e5" },
-        // Deep pitch greens for dark bands and the pitch, and a pale green for tinted wells.
-        pitch: { DEFAULT: "#0d2818", 2: "#12341f", 3: "#1a4a2c" },
-        mint: "#e9f4ee",
+        background: v("canvas"),
+        foreground: v("ink"),
+        ink: v("ink"),
+        canvas: v("canvas"),
+        cloud: v("surface"),
+        charcoal: v("charcoal"),
+        hairline: { DEFAULT: v("hairline"), soft: v("hairline-soft") },
+        // Deep band greens (or the kit's deep colour) for dark bands and photo backdrops, and the pale accent wash.
+        pitch: { DEFAULT: v("pitch"), 2: v("pitch-2"), 3: v("pitch-3") },
+        mint: v("tint"),
+        // White means "light on a dark surface": plain white on the page, the surface's text colour inside one.
+        white: v("white"),
+        // The bright accent and alarm colours that read on dark surfaces (was #4ade80 and #ff6b6b).
+        signal: { DEFAULT: v("signal"), danger: v("signal-danger") },
+        "on-accent": v("on-accent"),
         arena: {
-          dark: "#f5f5f5", // wells and inputs, and the text on solid accent fills
-          card: "#ffffff",
-          cardBorder: "#e5e5e5",
-          surface: "#f5f5f5",
-          hover: "#e5e5e5",
-          cyan: "#111111", // primary: ink
-          green: "#007d48", // success
-          gold: "#2b2b2e", // emphasis (prices, pending, notices): near-black, so green stays the one accent
-          rose: "#d30005", // danger, urgency: sale red
-          purple: "#0d2818", // category accent (legends): deep pitch green
-          muted: "#707072"
-        }
+          dark: v("surface"), // wells and inputs
+          card: v("card"),
+          cardBorder: v("hairline-soft"),
+          surface: v("surface"),
+          hover: v("surface-2"),
+          cyan: v("ink"), // primary: ink
+          green: { DEFAULT: v("accent-text"), hover: v("accent-hover") }, // success and calls to action
+          gold: v("emph"), // emphasis (prices, pending, notices)
+          rose: v("danger-text"), // danger, urgency
+          purple: v("pitch"), // category accent (legends)
+          muted: v("muted"),
+        },
+      },
+      // Fills differ from text where a role has a solid form: bg-ink is the dark fill (top bar, chips),
+      // bg-arena-green the accent fill, bg-arena-rose the danger fill.
+      backgroundColor: {
+        ink: v("ink-fill"),
+        charcoal: v("ink-fill-2"),
+        arena: {
+          cyan: v("ink-fill"),
+          green: { DEFAULT: v("accent"), hover: v("accent-hover") },
+          rose: v("danger"),
+        },
+      },
+      // text-arena-dark is only used on solid fills: it is the fill's own text colour. Pitch green as
+      // text (the legends category) gets a version that reads on the page.
+      textColor: {
+        arena: { dark: v("white"), purple: v("pitch-text") },
       },
       fontFamily: {
         sans: ["var(--font-inter)", "Helvetica", "Arial", "sans-serif"],

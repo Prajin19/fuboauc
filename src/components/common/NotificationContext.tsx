@@ -221,53 +221,53 @@ export function NotificationProvider({ children }: { children: React.ReactNode }
         {notifications.map((n) => {
           const typeStyles = {
             success: {
-              border: 'border-arena-green/50 bg-canvas',
+              border: 'border-l-arena-green',
               badge: 'bg-arena-green/20 text-arena-green border-arena-green/40',
-              icon: <Check className="w-5 h-5 text-arena-green shrink-0" />,
+              icon: <Check className="w-5 h-5 text-signal shrink-0" />,
               progress: 'bg-arena-green',
             },
             error: {
-              border: 'border-arena-rose/50 bg-canvas',
+              border: 'border-l-arena-rose',
               badge: 'bg-arena-rose/20 text-arena-rose border-arena-rose/40',
-              icon: <Alert className="w-5 h-5 text-arena-rose shrink-0" />,
+              icon: <Alert className="w-5 h-5 text-signal-danger shrink-0" />,
               progress: 'bg-arena-rose',
             },
             warning: {
-              border: 'border-arena-gold/50 bg-canvas',
+              border: 'border-l-white',
               badge: 'bg-arena-gold/20 text-arena-gold border-arena-gold/40',
-              icon: <Alert className="w-5 h-5 text-arena-gold shrink-0" />,
-              progress: 'bg-arena-gold',
+              icon: <Alert className="w-5 h-5 text-white shrink-0" />,
+              progress: 'bg-white',
             },
             info: {
-              border: 'border-arena-cyan/50 bg-canvas',
+              border: 'border-l-white/30',
               badge: 'bg-arena-cyan/20 text-arena-cyan border-arena-cyan/40',
-              icon: <Info className="w-5 h-5 text-arena-cyan shrink-0" />,
-              progress: 'bg-arena-cyan',
+              icon: <Info className="w-5 h-5 text-white/70 shrink-0" />,
+              progress: 'bg-white/50',
             },
           }[n.type];
 
           return (
             <div
               key={n.id}
-              className={`pointer-events-auto relative overflow-hidden rounded-xl border p-4 backdrop-blur-md transition-all duration-300 animate-in slide-in-from-top-2 sm:slide-in-from-right-4 fade-in ${typeStyles.border}`}
+              className={`pointer-events-auto relative overflow-hidden bg-ink text-white border-l-4 p-4 pr-3 animate-rise ${typeStyles.border}`}
             >
               <div className="flex items-start gap-3">
                 {typeStyles.icon}
                 <div className="flex-1 min-w-0 pr-2">
                   <div className="flex items-center gap-2">
-                    <h4 className="text-xs font-black uppercase tracking-[0.12em] font-cond text-ink truncate">
+                    <h4 className="font-cond text-sm font-bold uppercase tracking-[0.1em] text-white truncate">
                       {n.title}
                     </h4>
                   </div>
                   {n.description && (
-                    <p className="text-[11px] text-arena-muted mt-1 leading-snug break-words">
+                    <p className="text-xs text-white/65 mt-1 leading-snug break-words">
                       {n.description}
                     </p>
                   )}
                 </div>
                 <button
                   onClick={() => dismiss(n.id)}
-                  className="text-arena-muted hover:text-ink transition-colors p-1 rounded-full hover:bg-ink/5 shrink-0"
+                  className="text-white/50 hover:text-white transition-colors p-1 rounded-full hover:bg-white/10 shrink-0"
                   aria-label="Dismiss notification"
                 >
                   <Close className="w-3.5 h-3.5" />
@@ -276,9 +276,9 @@ export function NotificationProvider({ children }: { children: React.ReactNode }
 
               {/* Countdown progress bar */}
               {n.duration && n.duration > 0 && (
-                <div className="absolute bottom-0 left-0 right-0 h-0.5 bg-ink/5 overflow-hidden">
+                <div className="absolute bottom-0 left-0 right-0 h-[3px] bg-white/10 overflow-hidden">
                   <div
-                    className={`h-full ${typeStyles.progress} opacity-70`}
+                    className={`h-full ${typeStyles.progress}`}
                     style={{
                       animation: `shrinkWidth ${n.duration}ms linear forwards`,
                     }}
@@ -293,43 +293,51 @@ export function NotificationProvider({ children }: { children: React.ReactNode }
       {/* Branded Arena Confirmation Modal */}
       {confirmDialog?.isOpen && (
         <div
-          className="fixed inset-0 z-[10000] bg-black/85 backdrop-blur-sm flex items-center justify-center p-4 animate-in fade-in duration-200"
+          className="fixed inset-0 z-[10000] bg-ink/80 flex items-center justify-center p-4 animate-fade-in"
           role="dialog"
           aria-modal="true"
           aria-labelledby="confirm-modal-title"
           aria-describedby="confirm-modal-desc"
         >
-          <div className="w-full max-w-md bg-canvas border border-arena-cardBorder rounded-2xl p-6 relative animate-in zoom-in-95 duration-150">
+          <div
+            className={`w-full max-w-md bg-canvas border-t-4 p-6 sm:p-7 relative animate-rise ${
+              confirmDialog.options.variant === 'destructive'
+                ? 'border-arena-rose'
+                : confirmDialog.options.variant === 'warning'
+                ? 'border-ink'
+                : 'border-arena-green'
+            }`}
+          >
             {/* Top Icon Banner */}
             <div className="flex items-center gap-3.5 mb-4">
               {confirmDialog.options.variant === 'destructive' ? (
-                <div className="w-10 h-10 rounded-xl bg-arena-rose/20 border border-arena-rose/40 flex items-center justify-center text-arena-rose shrink-0">
+                <div className="w-11 h-11 rounded-full bg-arena-rose flex items-center justify-center text-white shrink-0">
                   <Trash className="w-5 h-5" />
                 </div>
               ) : confirmDialog.options.variant === 'warning' ? (
-                <div className="w-10 h-10 rounded-xl bg-arena-gold/20 border border-arena-gold/40 flex items-center justify-center text-arena-gold shrink-0">
+                <div className="w-11 h-11 rounded-full bg-ink flex items-center justify-center text-white shrink-0">
                   <Alert className="w-5 h-5" />
                 </div>
               ) : (
-                <div className="w-10 h-10 rounded-xl bg-arena-green/20 border border-arena-green/40 flex items-center justify-center text-arena-green shrink-0">
+                <div className="w-11 h-11 rounded-full bg-arena-green flex items-center justify-center text-white shrink-0">
                   <Play className="w-5 h-5 fill-current" />
                 </div>
               )}
               <div>
                 <h3
                   id="confirm-modal-title"
-                  className="text-base font-black uppercase tracking-[0.12em] font-cond text-ink"
+                  className="font-display text-3xl leading-none tracking-wide text-ink"
                 >
                   {confirmDialog.options.title}
                 </h3>
-                <span className="text-[11px] text-arena-muted font-cond uppercase tracking-widest">
+                <span className="kicker">
                   Auction Arena Authorization
                 </span>
               </div>
             </div>
 
             {/* Description / Content */}
-            <div id="confirm-modal-desc" className="text-xs text-arena-muted leading-relaxed my-4 space-y-2">
+            <div id="confirm-modal-desc" className="text-sm text-charcoal leading-relaxed my-5 space-y-2">
               {typeof confirmDialog.options.description === 'string' ? (
                 <p>{confirmDialog.options.description}</p>
               ) : (
@@ -338,11 +346,11 @@ export function NotificationProvider({ children }: { children: React.ReactNode }
             </div>
 
             {/* Actions */}
-            <div className="flex items-center justify-end gap-3 mt-6 pt-4 border-t border-arena-cardBorder/60">
+            <div className="flex items-center justify-end gap-2 mt-6 pt-4 border-t border-hairline-soft">
               <button
                 type="button"
                 onClick={() => confirmDialog.resolve(false)}
-                className="px-4 py-2.5 rounded-full bg-arena-surface hover:bg-arena-cardBorder border border-arena-cardBorder text-arena-muted hover:text-ink text-xs font-bold uppercase tracking-[0.12em] font-cond transition-all"
+                className="h-10 px-5 rounded-full border border-hairline hover:border-ink text-ink text-sm font-bold uppercase tracking-[0.12em] font-cond transition-colors press"
               >
                 {confirmDialog.options.cancelText || 'Cancel'}
               </button>
@@ -353,10 +361,10 @@ export function NotificationProvider({ children }: { children: React.ReactNode }
                 onClick={() => confirmDialog.resolve(true)}
                 className={
                   confirmDialog.options.variant === 'destructive'
-                    ? 'px-5 py-2.5 rounded-full bg-arena-rose text-white font-black text-xs uppercase tracking-[0.12em] font-cond hover:brightness-110 active:scale-95 transition-all'
+                    ? 'h-10 px-5 rounded-full bg-arena-rose text-white font-bold text-sm uppercase tracking-[0.12em] font-cond hover:brightness-110 transition press'
                     : confirmDialog.options.variant === 'warning'
-                    ? 'px-5 py-2.5 rounded-full bg-arena-gold text-arena-dark font-black text-xs uppercase tracking-[0.12em] font-cond shadow-gold-glow hover:opacity-80 active:scale-95 transition-all'
-                    : 'px-6 py-2.5 rounded-full bg-arena-green text-arena-dark font-black text-xs uppercase tracking-[0.12em] font-cond hover:brightness-110 active:scale-95 transition-all'
+                    ? 'h-10 px-5 rounded-full bg-ink text-white font-bold text-sm uppercase tracking-[0.12em] font-cond hover:bg-charcoal transition-colors press'
+                    : 'h-10 px-6 rounded-full bg-arena-green text-white font-bold text-sm uppercase tracking-[0.12em] font-cond hover:bg-arena-green-hover transition-colors press'
                 }
               >
                 {confirmDialog.options.confirmText || 'Confirm'}

@@ -131,8 +131,8 @@ export function PhaseBannerView({ code, phase, remainingSeconds, pagePhases = []
     >
       <div className="flex items-center gap-3 min-w-0">
         <span className="relative flex w-2 h-2 shrink-0">
-          <span className="absolute inset-0 rounded-full bg-[#4ade80] opacity-60 animate-ping" />
-          <span className="relative w-2 h-2 rounded-full bg-[#4ade80]" />
+          <span className="absolute inset-0 rounded-full bg-signal opacity-60 animate-ping" />
+          <span className="relative w-2 h-2 rounded-full bg-signal" />
         </span>
         <span className="font-cond text-sm font-bold uppercase tracking-[0.14em]">{info.label}</span>
         <span className="text-xs text-white/55">{info.hint}</span>
@@ -147,7 +147,7 @@ export function PhaseBannerView({ code, phase, remainingSeconds, pagePhases = []
         {elsewhere && (
           <Link
             href={`/rooms/${code}${info.page}`}
-            className="font-cond text-xs font-bold uppercase tracking-[0.12em] text-[#4ade80] hover:text-white transition-colors"
+            className="font-cond text-xs font-bold uppercase tracking-[0.12em] text-signal hover:text-white transition-colors"
           >
             Go to {info.label.toLowerCase()} →
           </Link>

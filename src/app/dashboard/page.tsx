@@ -86,7 +86,7 @@ export default function DashboardPage() {
           <div className="flex flex-col sm:flex-row gap-3">
             <Link
               href="/rooms/create"
-              className="h-11 px-5 rounded-full bg-arena-green text-white font-cond font-bold text-sm uppercase tracking-[0.12em] hover:bg-[#00925a] transition-colors flex items-center justify-center gap-1.5 press"
+              className="h-11 px-5 rounded-full bg-arena-green text-white font-cond font-bold text-sm uppercase tracking-[0.12em] hover:bg-arena-green-hover transition-colors flex items-center justify-center gap-1.5 press"
             >
               <Plus className="w-4 h-4" />
               <span>Create Room</span>
@@ -104,7 +104,7 @@ export default function DashboardPage() {
               />
               <button
                 type="submit"
-                className="px-4 bg-white text-ink font-cond font-bold text-sm uppercase tracking-[0.12em] hover:bg-hairline-soft transition-colors"
+                className="px-4 bg-white text-ink font-cond font-bold text-sm uppercase tracking-[0.12em] hover:bg-white/90 transition-colors"
               >
                 Join
               </button>
@@ -245,7 +245,7 @@ export default function DashboardPage() {
                     <div className="grid grid-cols-3 border-t border-white/10 bg-white/[0.03]">
                       <div className="px-5 py-3">
                         <span className="kicker">Purse</span>
-                        <span className="block font-display text-2xl leading-none text-[#4ade80] mt-1">${tm.purse.toFixed(1)}M</span>
+                        <span className="block font-display text-2xl leading-none text-signal mt-1">${tm.purse.toFixed(1)}M</span>
                       </div>
                       <div className="px-5 py-3 border-l border-white/10">
                         <span className="kicker">Players</span>
@@ -374,7 +374,7 @@ function CreateLink({ label }: { label: string }) {
   return (
     <Link
       href="/rooms/create"
-      className="inline-flex items-center gap-1.5 h-10 px-5 rounded-full bg-arena-green text-white font-cond font-bold text-sm uppercase tracking-[0.12em] hover:bg-[#00925a] transition-colors press"
+      className="inline-flex items-center gap-1.5 h-10 px-5 rounded-full bg-arena-green text-white font-cond font-bold text-sm uppercase tracking-[0.12em] hover:bg-arena-green-hover transition-colors press"
     >
       <Plus className="w-4 h-4" />
       <span>{label}</span>

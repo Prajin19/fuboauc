@@ -18,6 +18,7 @@ import { ScrollStrip } from '@/components/common/ScrollStrip';
 import { getFormationConfig, isSlotCompatible, slotLabel } from '@/modules/lineup/formation.service';
 import { useNotification, useConfirm } from '@/components/common/NotificationContext';
 import { PhaseBannerView, useRoomPhase } from '@/components/common/PhaseBanner';
+import { TeamCrest } from '@/components/ui/TeamCrest';
 
 /** What is picked (tapped) or dragged: a bench player, or a place on the pitch. */
 type Pick = { from: 'bench'; playerId: string } | { from: 'slot'; slotId: string };
@@ -360,8 +361,8 @@ export default function LineupPitchBuilderPage() {
   if (loading) {
     return (
       <div className="min-h-screen bg-arena-dark flex flex-col items-center justify-center p-4">
-        <div className="w-16 h-16 border-4 border-arena-cyan/30 border-t-arena-cyan rounded-full animate-spin mb-4" />
-        <h2 className="text-xl font-bold font-display uppercase tracking-widest text-ink">Loading your squad</h2>
+        <div className="w-14 h-14 border-4 border-hairline-soft border-t-arena-green rounded-full animate-spin mb-4" />
+        <h2 className="kicker !text-sm">Loading your squad</h2>
       </div>
     );
   }
@@ -369,13 +370,13 @@ export default function LineupPitchBuilderPage() {
   if (error || !lineupData) {
     return (
       <div className="min-h-screen bg-arena-dark flex items-center justify-center p-4">
-        <div className="max-w-md w-full bg-arena-card border border-arena-cardBorder rounded-2xl p-8 text-center shadow-card-depth">
-          <Alert className="w-12 h-12 text-arena-rose mx-auto mb-4" />
-          <h2 className="text-xl font-bold text-ink uppercase font-display">Lineup Builder Unavailable</h2>
-          <p className="text-xs text-arena-muted my-4">{error || 'Could not locate team lineup.'}</p>
+        <div className="max-w-md w-full border-t-4 border-arena-rose bg-arena-surface p-8">
+          <Alert className="w-10 h-10 text-arena-rose mb-3" />
+          <h2 className="font-display text-3xl leading-none tracking-wide text-ink">Lineup Builder Unavailable</h2>
+          <p className="text-sm text-arena-muted my-4">{error || 'Could not locate team lineup.'}</p>
           <Link
             href={`/rooms/${code}`}
-            className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-arena-cyan text-arena-dark font-bold text-xs uppercase"
+            className="inline-flex items-center gap-2 h-10 px-5 rounded-full bg-ink text-white font-cond font-bold text-sm uppercase tracking-[0.12em] press"
           >
             <ArrowLeft className="w-4 h-4" /> Return to Room Lobby
           </Link>
@@ -476,44 +477,47 @@ export default function LineupPitchBuilderPage() {
 
   const statusStyle =
     lineupData.status === 'LOCKED'
-      ? 'bg-ink text-white'
+      ? 'bg-white text-ink'
       : lineupData.status === 'SUBMITTED'
       ? 'bg-arena-green text-white'
-      : 'bg-arena-surface text-ink';
+      : 'border border-white/30 text-white';
 
   return (
     <div className="min-h-screen bg-canvas text-ink">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-6 space-y-4">
-        <header className="flex flex-wrap items-center justify-between gap-3">
-          <div className="flex items-center gap-3 min-w-0">
+      <header className="band band-pitch pitch-marks">
+        <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 sm:py-5 flex flex-wrap items-center justify-between gap-3">
+          <div className="flex items-center gap-3 sm:gap-4 min-w-0">
             <Link
               href={`/rooms/${code}/squad`}
-              className="p-2 rounded-full bg-arena-surface hover:bg-arena-cardBorder text-ink transition-colors"
+              className="w-10 h-10 shrink-0 rounded-full border border-white/20 hover:border-white text-white flex items-center justify-center transition-colors press"
               title="Return to Squad Headquarters"
               aria-label="Return to Squad Headquarters"
             >
               <ArrowLeft className="w-4 h-4" />
             </Link>
+            <TeamCrest name={lineupData.teamName} size={40} className="hidden sm:block shrink-0" />
             <div className="min-w-0">
-              <p className="text-[11px] text-arena-muted truncate">
-                <span className="font-cond font-bold">#{code}</span> · {lineupData.teamName}
+              <p className="kicker truncate">
+                <span className="text-signal">#{code}</span> · {lineupData.teamName}
               </p>
-              <h1 className="font-display text-3xl sm:text-4xl uppercase leading-none tracking-wide">Final Eleven</h1>
+              <h1 className="font-display text-4xl sm:text-5xl leading-[0.9] tracking-wide">Final Eleven</h1>
             </div>
           </div>
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-3">
             {!canEdit && lineupData.status !== 'LOCKED' && (
-              <span className="text-[11px] text-arena-muted">View only</span>
+              <span className="kicker">View only</span>
             )}
             <span
-              className={`px-3 py-1 rounded-full text-[11px] font-bold uppercase tracking-[0.12em] font-cond flex items-center gap-1.5 ${statusStyle}`}
+              className={`px-3 py-1 rounded-full text-xs font-bold uppercase tracking-[0.14em] font-cond flex items-center gap-1.5 ${statusStyle}`}
             >
               {lineupData.status === 'LOCKED' && <Lock className="w-3 h-3" />}
               {lineupData.status.toLowerCase()}
             </span>
           </div>
-        </header>
+        </div>
+      </header>
 
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-4">
         <PhaseBannerView
           code={code}
           phase={phase}

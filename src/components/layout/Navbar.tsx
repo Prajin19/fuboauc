@@ -161,7 +161,7 @@ export default function Navbar() {
                   className="flex items-center gap-2 pl-1 pr-1 sm:pr-3 py-1 rounded-full border border-white/15 hover:border-white/50 transition-colors press"
                   aria-label={`Profile: ${currentUser.username}`}
                 >
-                  <span className="w-7 h-7 rounded-full bg-arena-green flex items-center justify-center font-cond text-xs font-bold tracking-wider">
+                  <span className="w-7 h-7 rounded-full bg-arena-green text-white flex items-center justify-center font-cond text-xs font-bold tracking-wider">
                     {currentUser.username.substring(0, 2).toUpperCase()}
                   </span>
                   <span className="hidden sm:block text-xs font-semibold max-w-[110px] truncate">{currentUser.username}</span>
@@ -185,7 +185,7 @@ export default function Navbar() {
                 </Link>
                 <Link
                   href="/register"
-                  className="px-4 py-1.5 rounded-full bg-arena-green text-white font-cond text-[13px] font-bold uppercase tracking-[0.12em] hover:bg-[#00925a] transition-colors whitespace-nowrap press"
+                  className="px-4 py-1.5 rounded-full bg-arena-green text-white font-cond text-[13px] font-bold uppercase tracking-[0.12em] hover:bg-arena-green-hover transition-colors whitespace-nowrap press"
                 >
                   Join Arena
                 </Link>

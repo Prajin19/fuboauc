@@ -211,9 +211,20 @@ model User {
   sentDirectMessages  DirectMessage[]     @relation("SentMessages")
   conversations1      DirectConversation[] @relation("User1Conversations")
   conversations2      DirectConversation[] @relation("User2Conversations")
+  preference          UserPreference?
 
   @@index([email])
   @@index([username])
+}
+
+/// Personal settings, one row per user (only when they have saved something). Kept out of User so
+/// queries on User never depend on it.
+model UserPreference {
+  userId    String   @id
+  /// The chosen theme, e.g. {"kind":"club","club":"arsenal","kit":"home"} (src/lib/theme/preference.ts).
+  theme     Json?
+  updatedAt DateTime @updatedAt
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
 }
 
 model Session {
