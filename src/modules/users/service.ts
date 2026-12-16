@@ -85,8 +85,9 @@ export async function getUserDashboard(userId: string): Promise<UserDashboardDat
   });
 
   // 2. Joined rooms
+  // (Practice auctions against AI teams are left out of the dashboard.)
   const joinedMemberships = await prisma.roomMembership.findMany({
-    where: { userId },
+    where: { userId, room: { isDemo: false } },
     include: {
       room: {
         include: {
@@ -104,7 +105,7 @@ export async function getUserDashboard(userId: string): Promise<UserDashboardDat
 
   // 3. Rooms created by this user
   const createdRooms = await prisma.room.findMany({
-    where: { adminId: userId },
+    where: { adminId: userId, isDemo: false },
     include: {
       teams: { select: { id: true } },
     },
@@ -113,7 +114,7 @@ export async function getUserDashboard(userId: string): Promise<UserDashboardDat
 
   // 4. Current team memberships
   const teamMembers = await prisma.teamMember.findMany({
-    where: { userId },
+    where: { userId, team: { room: { isDemo: false } } },
     include: {
       team: {
         include: {
@@ -127,6 +128,7 @@ export async function getUserDashboard(userId: string): Promise<UserDashboardDat
   // 5. Recent activity
   const recentPurchases = await prisma.playerPurchase.findMany({
     where: {
+      room: { isDemo: false },
       team: {
         members: { some: { userId } },
       },

@@ -12,7 +12,7 @@ import {
 } from '@/modules/auction/auction-state.service';
 import { nobodyElseCanBid } from '@/modules/auction/bidding.service';
 import { markAuctionReadyAutomatically } from '@/modules/rooms/service';
-import { announceLotClosed, startLotTimer, stopLotTimer } from './auction-timer';
+import { announceLotClosed, notifyBidPlaced, startLotTimer, stopLotTimer } from './auction-timer';
 import { driveRoomPhase, startAuctionNow } from './phase-driver';
 
 /**
@@ -97,23 +97,40 @@ export function clearAuctionVotes(roomId: string) {
   votes.delete(roomId);
 }
 
+/** Whether a team has voted to skip the player on the block now (read only). */
+export function hasSkipVote(roomId: string, lotId: string, teamId: string): boolean {
+  const v = votes.get(roomId);
+  return Boolean(v && v.lotId === lotId && v.skip.has(teamId));
+}
+
 async function tally(io: SocketIOServer, roomId: string) {
   const [room, auction, settings, teams, sockets] = await Promise.all([
     prisma.room.findUnique({ where: { id: roomId }, select: { status: true } }),
     prisma.auction.findUnique({ where: { roomId } }),
-    prisma.roomSettings.findUnique({ where: { roomId }, select: { squadSize: true } }),
+    prisma.roomSettings.findUnique({ where: { roomId }, select: { squadSize: true, maxPlayers: true, auctionMode: true } }),
     prisma.team.findMany({
       where: { roomId },
-      select: { id: true, captainId: true, members: { select: { userId: true } }, _count: { select: { squad: true } } },
+      select: {
+        id: true,
+        captainId: true,
+        aiPersonality: true,
+        members: { select: { userId: true } },
+        _count: { select: { squad: true } },
+      },
     }),
     io.in(`auction:${roomId}`).fetchSockets(),
   ]);
   const online = new Set(sockets.map((s) => (s.data as any)?.auth?.userId).filter(Boolean));
+  // The AI teams of a practice auction are always there, and cast their own skip votes: they
+  // count as full only when they cannot add another player.
   const connected = teams
-    .filter((t) => online.has(t.captainId) || t.members.some((m) => online.has(m.userId)))
+    .filter((t) => t.aiPersonality !== null || online.has(t.captainId) || t.members.some((m) => online.has(m.userId)))
     .map((t) => t.id);
   const squadSize = settings?.squadSize ?? 15;
-  const full = new Set(teams.filter((t) => t._count.squad >= squadSize).map((t) => t.id));
+  const aiFullAt = settings?.auctionMode ? settings.maxPlayers : squadSize;
+  const full = new Set(
+    teams.filter((t) => t._count.squad >= (t.aiPersonality !== null ? aiFullAt : squadSize)).map((t) => t.id)
+  );
   const v = votesFor(roomId, auction?.currentLotId ?? null);
   const count = (set: Set<string>): VoteTally => {
     const ids = connected.filter((id) => full.has(id) || set.has(id));
@@ -131,7 +148,8 @@ async function tally(io: SocketIOServer, roomId: string) {
     ready: { yes: readyIds.length, needed: teams.length, teamIds: readyIds },
   };
   const allFull = connected.length > 0 && connected.every((id) => full.has(id));
-  return { status, auction, allFull, roomStatus: room?.status ?? null, connected };
+  const aiTeamIds = new Set(teams.filter((t) => t.aiPersonality !== null).map((t) => t.id));
+  return { status, auction, allFull, roomStatus: room?.status ?? null, connected, aiTeamIds };
 }
 
 /** Records a team's vote and acts on the result. Only members of a team in the room can vote. */
@@ -169,7 +187,8 @@ export function castAuctionVote(io: SocketIOServer, roomId: string, userId: stri
  * then sold to the bidder at once).
  */
 export function onBidPlaced(io: SocketIOServer, roomId: string, lotId: string, teamId: string, amount: number) {
-  return serialized(roomId, async () => {
+  // Queued before the hook runs, so votes the hook casts count after this bid's withdrawals.
+  const checked = serialized(roomId, async () => {
     // The team that led until this bid placed the highest bid below it.
     const outbid = await prisma.bid.findFirst({
       where: { lotId, amount: { lt: amount } },
@@ -186,6 +205,8 @@ export function onBidPlaced(io: SocketIOServer, roomId: string, lotId: string, t
     console.error(`[AuctionVotes] Could not check the votes after a bid in room ${roomId}:`, err);
     return null;
   });
+  notifyBidPlaced(io, roomId, lotId, teamId, amount);
+  return checked;
 }
 
 /** Re-checks the votes (after a join, leave, disconnect, sale or new lot) and acts on them. */
@@ -235,7 +256,7 @@ async function closeNow(io: SocketIOServer, roomId: string, lotId: string, leade
 }
 
 async function evaluateNow(io: SocketIOServer, roomId: string): Promise<AuctionVoteStatus> {
-  const { status, auction, allFull, roomStatus, connected } = await tally(io, roomId);
+  const { status, auction, allFull, roomStatus, connected, aiTeamIds } = await tally(io, roomId);
   // Lobby pages show the Ready count too.
   const target = inLobby(roomStatus) ? io.to(`auction:${roomId}`).to(`room:${roomId}`) : io.to(`auction:${roomId}`);
   target.emit('auction:votes', status);
@@ -290,8 +311,15 @@ async function evaluateNow(io: SocketIOServer, roomId: string): Promise<AuctionV
     const leader = lot?.status === LotStatus.IN_AUCTION ? lot.currentWinningTeamId : null;
     const v = votesFor(roomId, status.lotId);
     const others = connected.filter((id) => id !== leader);
+    // In a practice auction an AI team holding the highest bid gets him when the timer runs out,
+    // not the moment the person passes: until then the person can still bid.
+    const personStillCanBid =
+      leader !== null &&
+      aiTeamIds.has(leader) &&
+      connected.some((id) => !aiTeamIds.has(id) && !status.fullTeamIds.includes(id));
     if (
       leader &&
+      !personStillCanBid &&
       [leader, ...others].some((id) => v.skip.has(id)) &&
       others.every((id) => status.skip.teamIds.includes(id))
     ) {

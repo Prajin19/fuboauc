@@ -83,6 +83,13 @@ export function poolStartingPrice(player: Pick<Player, 'basePrice'>): number {
   return player.basePrice;
 }
 
+/**
+ * Fixed order for every catalog read a seeded draw walks: without it Postgres returns rows in
+ * physical order, which changes whenever rows are updated (for example by a re-seed), so the
+ * same seed could draw a different pool.
+ */
+const CATALOG_ORDER: Prisma.PlayerOrderByWithRelationInput = { id: 'asc' };
+
 type RoundsData = Array<{
   roundNumber: number;
   players: Array<{ player: Player; selectionOrder: number; basePrice: number }>;
@@ -222,12 +229,16 @@ function dealIntoRounds(
 export async function topUpPoolForTeams(tx: Tx, roomId: string, teamCount: number): Promise<number> {
   const room = await tx.room.findUnique({ where: { id: roomId }, include: { settings: true } });
   if (!room) throw new Error('Room not found');
-  const existing = await tx.roomAuctionPlayer.findMany({ where: { roomId }, include: { player: true } });
+  const existing = await tx.roomAuctionPlayer.findMany({
+    where: { roomId },
+    include: { player: true },
+    orderBy: [{ selectionOrder: 'asc' }, { playerId: 'asc' }],
+  });
   const missing = assignPositions(guaranteedPoolPositions(teamCount), existing.map((e) => e.player)).ownUnfilled;
   const target = teamCount * ((room.settings?.squadSize ?? 15) + POOL_SPARE_PER_TEAM);
   if (missing.length === 0 && existing.length >= target) return 0;
 
-  const catalog = await tx.player.findMany();
+  const catalog = await tx.player.findMany({ orderBy: CATALOG_ORDER });
   const used = new Set(existing.map((e) => e.playerId));
   const prng = createPrng(`${room.settings?.randomSeed ?? roomId}-top-up`);
   const { picked } = pickForPositions(catalog, missing, used, DEFAULT_CATEGORY_WEIGHTS, prng);
@@ -264,7 +275,10 @@ export async function topUpPoolForTeams(tx: Tx, roomId: string, teamCount: numbe
  * eleven (empty when it can supply them all).
  */
 export async function catalogShortfallForTeams(client: Tx, teams: number): Promise<PlayerPosition[]> {
-  const catalog = await client.player.findMany({ select: { id: true, primaryPosition: true, secondaryPosition: true } });
+  const catalog = await client.player.findMany({
+    select: { id: true, primaryPosition: true, secondaryPosition: true },
+    orderBy: CATALOG_ORDER,
+  });
   return Array.from(new Set(assignPositions(elevenPerTeamPositions(teams), catalog).ownUnfilled));
 }
 
@@ -374,7 +388,7 @@ async function buildAndPersistPool(
     // While registration is open more teams can still join, so plan for the room's capacity;
     // once it is closed, plan for the teams that actually joined.
     const plannedTeams = room.status === RoomStatus.WAITING ? Math.max(room.maxTeams, teamCount) : Math.max(2, teamCount);
-    const catalog = await tx.player.findMany();
+    const catalog = await tx.player.findMany({ orderBy: CATALOG_ORDER });
     if (catalog.length < 50) {
       throw new Error('Player catalog contains insufficient players. Please run seed script first.');
     }
@@ -402,7 +416,7 @@ async function buildAndPersistPool(
   }
 
   // 2. Fetch all global players from catalog
-  const allPlayers = await tx.player.findMany();
+  const allPlayers = await tx.player.findMany({ orderBy: CATALOG_ORDER });
   if (allPlayers.length < 50) {
     throw new Error('Player catalog contains insufficient players. Please run seed script first.');
   }

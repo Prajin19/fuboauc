@@ -8,6 +8,7 @@ import { registerTournamentHandlers } from './tournament.handler';
 import { restoreActiveAuctions, setAuctionLifecycleHooks } from './auction-timer';
 import { clearAuctionVotes, evaluateAuctionVotes, refreshLobby } from './auction-votes';
 import { driveRoomPhase, restoreRoomPhases } from './phase-driver';
+import { demoOnAuctionCompleted, demoOnBidPlaced, demoOnLotChanged, demoOnLotClosed } from './demo-driver';
 import { evaluateTradingVotes, noteLeftRoom } from './trading-votes';
 import {
   socketAuthMiddleware,
@@ -105,12 +106,19 @@ export function initSocketServer(httpServer: NetServer): SocketIOServer {
   globalForSocket.__socketSessionSweep = startSessionSweep(io, SESSION_SWEEP_INTERVAL_MS);
 
   // Lot timer -> votes (re-checked on every new lot) and automatic phases (auction finished).
+  // The AI teams of practice auctions follow the same events (the demo driver ignores other rooms).
   setAuctionLifecycleHooks({
-    onLotChanged: (srv, roomId) => evaluateAuctionVotes(srv, roomId),
+    onLotChanged: (srv, roomId) => {
+      void demoOnLotChanged(srv, roomId);
+      return evaluateAuctionVotes(srv, roomId);
+    },
     onAuctionCompleted: (srv, roomId) => {
       clearAuctionVotes(roomId);
+      void demoOnAuctionCompleted(srv, roomId);
       return driveRoomPhase(srv, roomId);
     },
+    onBidPlaced: (srv, roomId, lotId, teamId, amount) => demoOnBidPlaced(srv, roomId, lotId, teamId, amount),
+    onLotClosed: (srv, roomId, result) => demoOnLotClosed(srv, roomId, result),
   });
 
   // Automatically restore and resume running auctions on server boot, then re-arm the

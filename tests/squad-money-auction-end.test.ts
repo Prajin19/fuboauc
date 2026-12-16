@@ -85,27 +85,28 @@ const userIds: string[] = [];
 const tokens = new Map<string, string>();
 const stamp = `${Date.now()}${Math.floor(Math.random() * 1000)}`;
 
+// One delete per table for all of this file's rooms (children before parents), and an explicit
+// timeout: Vitest's 10 s hook default is too tight for this cleanup under full-suite load.
 afterAll(async () => {
   await fx.cleanup();
-  for (const roomId of roomIds) {
-    await prisma.bid.deleteMany({ where: { lot: { roomId } } });
-    await prisma.squad.deleteMany({ where: { team: { roomId } } });
-    await prisma.playerPurchase.deleteMany({ where: { roomId } });
-    await prisma.teamPurseTransaction.deleteMany({ where: { roomId } });
-    await prisma.auctionEvent.deleteMany({ where: { roomId } });
-    await prisma.auctionLot.deleteMany({ where: { roomId } });
-    await prisma.auctionRound.deleteMany({ where: { roomId } });
-    await prisma.auction.deleteMany({ where: { roomId } });
-    await prisma.roomAuctionPlayer.deleteMany({ where: { roomId } });
-    await prisma.teamMember.deleteMany({ where: { team: { roomId } } });
-    await prisma.team.deleteMany({ where: { roomId } });
-    await prisma.roomMembership.deleteMany({ where: { roomId } });
-    await prisma.roomSettings.deleteMany({ where: { roomId } });
-    await prisma.room.deleteMany({ where: { id: roomId } });
-  }
+  const roomId = { in: roomIds };
+  await prisma.bid.deleteMany({ where: { lot: { roomId } } });
+  await prisma.squad.deleteMany({ where: { team: { roomId } } });
+  await prisma.playerPurchase.deleteMany({ where: { roomId } });
+  await prisma.teamPurseTransaction.deleteMany({ where: { roomId } });
+  await prisma.auctionEvent.deleteMany({ where: { roomId } });
+  await prisma.auctionLot.deleteMany({ where: { roomId } });
+  await prisma.auctionRound.deleteMany({ where: { roomId } });
+  await prisma.auction.deleteMany({ where: { roomId } });
+  await prisma.roomAuctionPlayer.deleteMany({ where: { roomId } });
+  await prisma.teamMember.deleteMany({ where: { team: { roomId } } });
+  await prisma.team.deleteMany({ where: { roomId } });
+  await prisma.roomMembership.deleteMany({ where: { roomId } });
+  await prisma.roomSettings.deleteMany({ where: { roomId } });
+  await prisma.room.deleteMany({ where: { id: roomId } });
   await prisma.session.deleteMany({ where: { userId: { in: userIds } } });
   await prisma.user.deleteMany({ where: { id: { in: userIds } } });
-});
+}, 60_000);
 
 /**
  * Catalog players by main position that are not in `exclude` (also marks them taken).

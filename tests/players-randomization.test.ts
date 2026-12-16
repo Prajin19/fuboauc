@@ -203,6 +203,16 @@ describe('Phase 3 — Player Database & Intelligent Randomization Engine Tests',
     }, true);
 
     const run1PlayerIds = run1.rounds.flatMap((r) => r.players.map((p) => p.id));
+    const default1 = await generateRoomAuctionPool(testRoomId1, { seed: fixedSeed }, true);
+
+    // Re-seeding the catalog in parallel files (upserts) moves rows on disk, which changes the
+    // order of an unordered read. Do the same here: rewrite the first catalog rows in disk order
+    // with their own values, so a draw that depended on row order would now pick differently.
+    const diskOrder = await prisma.$queryRawUnsafe<Array<{ id: string }>>('SELECT "id" FROM "Player" LIMIT 20');
+    await prisma.$executeRawUnsafe(
+      'UPDATE "Player" SET "name" = "name" WHERE "id" = ANY($1)',
+      diskOrder.map((p) => p.id)
+    );
 
     // Run 2 with the same seed
     const run2 = await generateRoomAuctionPool(testRoomId1, {
@@ -214,6 +224,12 @@ describe('Phase 3 — Player Database & Intelligent Randomization Engine Tests',
     const run2PlayerIds = run2.rounds.flatMap((r) => r.players.map((p) => p.id));
 
     expect(run1PlayerIds).toEqual(run2PlayerIds);
+
+    // The default draw (a playable pool per team) is just as deterministic.
+    const default2 = await generateRoomAuctionPool(testRoomId1, { seed: fixedSeed }, true);
+    const ids = (pool: typeof default1) => pool.rounds.flatMap((r) => r.players.map((p) => p.id));
+    expect(ids(default1).length).toBeGreaterThan(0);
+    expect(ids(default2)).toEqual(ids(default1));
   });
 
   it('12. should produce different player sequences with different seeds', async () => {

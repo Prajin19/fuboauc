@@ -3,7 +3,7 @@
 import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { ArrowRight, Alert, Spinner, Plus } from '@/components/icons';
+import { ArrowRight, Alert, Spinner, Plus, Gavel } from '@/components/icons';
 import { Masthead } from '@/components/ui/Masthead';
 import { StatStrip } from '@/components/ui/StatStrip';
 import { Tabs } from '@/components/ui/Tabs';
@@ -90,6 +90,13 @@ export default function DashboardPage() {
             >
               <Plus className="w-4 h-4" />
               <span>Create Room</span>
+            </Link>
+            <Link
+              href="/demo"
+              className="h-11 px-5 rounded-full border border-white/25 hover:border-white text-white font-cond font-bold text-sm uppercase tracking-[0.12em] transition-colors flex items-center justify-center gap-1.5 press"
+            >
+              <Gavel className="w-4 h-4" />
+              <span>Practice vs AI</span>
             </Link>
 
             {/* Join Private Room Code Form */}

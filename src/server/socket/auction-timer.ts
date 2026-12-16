@@ -22,12 +22,23 @@ import { getSocketServer } from './index';
 export interface AuctionLifecycleHooks {
   onLotChanged?: (io: SocketIOServer, roomId: string) => unknown;
   onAuctionCompleted?: (io: SocketIOServer, roomId: string) => unknown;
+  /** A bid was placed on the live lot (by any team, through any route). */
+  onBidPlaced?: (io: SocketIOServer, roomId: string, lotId: string, teamId: string, amount: number) => unknown;
+  /** A lot was just closed, sold or unsold (before the pause that leads to the next lot). */
+  onLotClosed?: (io: SocketIOServer, roomId: string, result: FinalizeLotResult) => unknown;
 }
 const globalForHooks = globalThis as unknown as { __auctionLifecycleHooks?: AuctionLifecycleHooks };
 const lifecycleHooks: AuctionLifecycleHooks = (globalForHooks.__auctionLifecycleHooks ??= {});
 
 export function setAuctionLifecycleHooks(hooks: AuctionLifecycleHooks) {
   Object.assign(lifecycleHooks, hooks);
+}
+
+/** Runs the onBidPlaced hook (see auction-votes onBidPlaced). */
+export function notifyBidPlaced(io: SocketIOServer, roomId: string, lotId: string, teamId: string, amount: number) {
+  void Promise.resolve()
+    .then(() => lifecycleHooks.onBidPlaced?.(io, roomId, lotId, teamId, amount))
+    .catch((err) => console.error(`[AuctionTimer] Bid hook failed for room ${roomId}:`, err));
 }
 
 function sanitizeLot(lot: any) {
@@ -365,6 +376,7 @@ export async function announceLotClosed(io: SocketIOServer, roomId: string, fina
         timestamp: new Date().toISOString(),
       });
     }
+    void lifecycleHooks.onLotClosed?.(io, roomId, finalizeResult);
   }
 
   // Send updated snapshot immediately so clients see SOLD/UNSOLD state

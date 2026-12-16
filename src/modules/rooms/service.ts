@@ -286,7 +286,8 @@ export async function joinRoomByCode(userId: string, code: string): Promise<{ su
     },
   });
 
-  if (!room) {
+  // A practice auction against AI teams is one person's: nobody joins it.
+  if (!room || room.isDemo) {
     throw new Error('Invalid room invitation code');
   }
 

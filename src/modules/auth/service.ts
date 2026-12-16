@@ -72,10 +72,11 @@ export async function loginUser(input: LoginInput): Promise<AuthResponse> {
   const identifier = input.identifier.trim();
   const isEmail = identifier.includes('@');
 
+  // AI managers of practice auctions never sign in.
   const user = await prisma.user.findFirst({
     where: isEmail
-      ? { email: identifier.toLowerCase() }
-      : { username: identifier },
+      ? { email: identifier.toLowerCase(), isBot: false }
+      : { username: identifier, isBot: false },
   });
 
   if (!user) {

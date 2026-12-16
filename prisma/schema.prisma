@@ -89,6 +89,14 @@ enum AuctionMode {
   FINANCIAL_STRATEGY
 }
 
+/// How an AI-controlled team in a practice (demo) auction bids.
+enum AiPersonality {
+  AGGRESSIVE
+  BUDGET_CONSCIOUS
+  STAR_FOCUSED
+  BALANCED_SQUAD
+}
+
 enum AuctionEventType {
   AUCTION_INITIALIZED
   AUCTION_STARTED
@@ -198,6 +206,8 @@ model User {
   avatarUrl    String?
   bio          String?
   role         UserRole      @default(USER)
+  /// An AI manager of practice auctions: never logs in, hidden from user search.
+  isBot        Boolean       @default(false)
   createdAt    DateTime      @default(now())
   updatedAt    DateTime      @updatedAt
 
@@ -250,6 +260,8 @@ model Room {
   status       RoomStatus     @default(WAITING)
   maxTeams     Int            @default(8)
   currentRound Int            @default(0)
+  /// A one-person practice auction against AI teams: hidden from room lists, no trading or tournament.
+  isDemo       Boolean        @default(false)
   createdAt    DateTime       @default(now())
   updatedAt    DateTime       @updatedAt
 
@@ -326,6 +338,8 @@ model Team {
   purse        Float
   initialPurse Float    @default(100.0)
   captainId    String
+  /// Set for an AI-controlled team in a practice auction; null for teams run by people.
+  aiPersonality AiPersonality?
   createdAt    DateTime @default(now())
 
   room             Room             @relation(fields: [roomId], references: [id], onDelete: Cascade)

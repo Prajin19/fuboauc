@@ -19,7 +19,7 @@ const barlow = Barlow_Condensed({
 });
 
 export const metadata: Metadata = {
-  title: 'Fantasy Football Auction Arena | Live IPL-Style Football Auctions',
+  title: 'Fantasy Football Auction Arena | Live Football Auctions',
   description:
     'Real-time live football player auctions, squad building, dynamic player trading, tactical XI pitch management, and match simulations.',
 };

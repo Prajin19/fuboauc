@@ -21,6 +21,13 @@ import { RoomVisibility, RoomStatus, LotStatus, AuctionStatus } from '@prisma/cl
  * lot-closing path. Runs only against the guarded fuboauc_test database.
  */
 
+/**
+ * Every team's starting purse. A bid must leave money for a legal eleven, so with $100M the
+ * randomly drawn opening lot is sometimes priced above the team's maximum affordable bid. These
+ * tests check that sales are recorded atomically, not purse limits, so give each team the most
+ * a room allows: every opening bid is then affordable.
+ */
+const PURSE = 1000;
 const stamp = `${Date.now()}${Math.floor(Math.random() * 1000)}`;
 const createdRoomIds: string[] = [];
 const createdUserIds: string[] = [];
@@ -53,7 +60,7 @@ async function setupArena(): Promise<Arena> {
   const room = await createRoom(adminId, {
     name: `Sale Integrity ${seq}`,
     visibility: RoomVisibility.PRIVATE,
-    initialPurse: 100,
+    initialPurse: PURSE,
     squadSize: 15,
     minPlayers: 11,
     playersPerRound: 4,
@@ -185,7 +192,7 @@ describe('P0 C2 — Lot sale integrity across every closing path', () => {
     expect(r.ledger[0].amount).toBe(-price);
 
     const team = await prisma.team.findUniqueOrThrow({ where: { id: teamId } });
-    expect(team.purse).toBeCloseTo(100 - price, 6);
+    expect(team.purse).toBeCloseTo(PURSE - price, 6);
     expect(r.ledger[0].balanceAfter).toBeCloseTo(team.purse, 6);
 
     expect(r.soldEvents).toHaveLength(1);
@@ -228,7 +235,7 @@ describe('P0 C2 — Lot sale integrity across every closing path', () => {
     expect(rap.status).toBe('UNSOLD'); // eligible for the existing unsold-return workflow
 
     const teams = await prisma.team.findMany({ where: { roomId: arena.roomId } });
-    for (const t of teams) expect(t.purse).toBe(100);
+    for (const t of teams) expect(t.purse).toBe(PURSE);
   });
 
   it('3. admin advance while the lot is still running changes nothing (idempotent)', async () => {
@@ -264,7 +271,7 @@ describe('P0 C2 — Lot sale integrity across every closing path', () => {
     expect(r.soldEvents).toHaveLength(1);
 
     const team = await prisma.team.findUniqueOrThrow({ where: { id: teamId } });
-    expect(team.purse).toBeCloseTo(100 - price, 6);
+    expect(team.purse).toBeCloseTo(PURSE - price, 6);
     await assertRoomFinancialIntegrity(arena.roomId);
   });
 
@@ -291,7 +298,7 @@ describe('P0 C2 — Lot sale integrity across every closing path', () => {
     expect(r.ledger).toHaveLength(1);
     expect(r.soldEvents).toHaveLength(1);
     const team = await prisma.team.findUniqueOrThrow({ where: { id: teamId } });
-    expect(team.purse).toBeCloseTo(100 - price, 6);
+    expect(team.purse).toBeCloseTo(PURSE - price, 6);
   });
 
   it('6. admin end auction while a lot awaits sale processing performs the full purchase', async () => {
@@ -311,7 +318,7 @@ describe('P0 C2 — Lot sale integrity across every closing path', () => {
     expect((r.soldEvents[0].details as any).closedBy).toBe('ADMIN_END');
 
     const team = await prisma.team.findUniqueOrThrow({ where: { id: teamId } });
-    expect(team.purse).toBeCloseTo(100 - price, 6);
+    expect(team.purse).toBeCloseTo(PURSE - price, 6);
 
     const room = await prisma.room.findUniqueOrThrow({ where: { id: arena.roomId }, include: { auction: true } });
     expect(room.status).toBe(RoomStatus.TRADING);
@@ -370,7 +377,7 @@ describe('P0 C2 — Lot sale integrity across every closing path', () => {
     expect(auction.status).toBe(AuctionStatus.LOT_ACTIVE);
 
     // Once the purse is valid again the same lot sells exactly once.
-    await prisma.team.update({ where: { id: teamId }, data: { purse: 100 } });
+    await prisma.team.update({ where: { id: teamId }, data: { purse: PURSE } });
     const ok = await finalizeCurrentLot(arena.roomId, { requireExpired: true });
     expect(ok?.isSold).toBe(true);
     await assertRoomFinancialIntegrity(arena.roomId);
@@ -390,7 +397,7 @@ describe('P0 C2 — Lot sale integrity across every closing path', () => {
     await expect(finalizeCurrentLot(arena.roomId)).rejects.toThrow();
 
     const team = await prisma.team.findUniqueOrThrow({ where: { id: teamId } });
-    expect(team.purse).toBe(100);
+    expect(team.purse).toBe(PURSE);
     expect(await prisma.playerPurchase.count({ where: { roomId: arena.roomId } })).toBe(0);
     expect(await prisma.teamPurseTransaction.count({ where: { roomId: arena.roomId } })).toBe(0);
     expect(await prisma.auctionEvent.count({ where: { roomId: arena.roomId, type: 'PLAYER_SOLD' } })).toBe(0);

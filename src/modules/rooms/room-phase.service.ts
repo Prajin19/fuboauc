@@ -40,6 +40,8 @@ export interface RoomPhaseState {
 
 interface PhaseContext {
   state: RoomPhaseState;
+  /** A practice auction against AI teams: it finishes with its auction. */
+  isDemo: boolean;
   auctionCompletedAt: Date | null;
   tradingWindow: { status: TradingWindowStatus; closesAt: Date | null } | null;
 }
@@ -47,7 +49,7 @@ interface PhaseContext {
 async function readPhase(roomId: string): Promise<PhaseContext> {
   const room = await prisma.room.findUnique({
     where: { id: roomId },
-    select: { id: true, status: true, tradingWindow: true },
+    select: { id: true, status: true, tradingWindow: true, isDemo: true },
   });
   if (!room) throw new Error('Room not found');
   const now = new Date();
@@ -60,6 +62,7 @@ async function readPhase(roomId: string): Promise<PhaseContext> {
   const window = room.tradingWindow;
   const ctx = (s: RoomPhaseState, completedAt: Date | null = null): PhaseContext => ({
     state: s,
+    isDemo: room.isDemo,
     auctionCompletedAt: completedAt,
     tradingWindow: window ? { status: window.status, closesAt: window.closesAt } : null,
   });
@@ -184,6 +187,15 @@ export async function advanceRoomPhase(roomId: string): Promise<{ state: RoomPha
     const now = Date.now();
 
     if (state.phase === 'TRADING') {
+      // A practice auction against AI teams has no trading or tournament: AUCTION -> DONE (once).
+      if (ctx.isDemo) {
+        const finished = await prisma.room.updateMany({
+          where: { id: roomId, status: RoomStatus.TRADING, isDemo: true },
+          data: { status: RoomStatus.COMPLETED },
+        });
+        if (finished.count > 0) entered.push('DONE');
+        continue;
+      }
       // AUCTION -> TRADING: open the window for this auction's trading (once).
       if (ctx.auctionCompletedAt && (await openTradingWindowForPhase(roomId, ctx.auctionCompletedAt))) {
         entered.push('TRADING');

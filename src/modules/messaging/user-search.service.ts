@@ -17,6 +17,7 @@ export async function searchUsers(
   const users = await prisma.user.findMany({
     where: {
       id: { not: currentUserId },
+      isBot: false, // AI managers of practice auctions are not people to message
       ...(trimmed
         ? {
             username: {
