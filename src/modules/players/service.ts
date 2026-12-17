@@ -7,6 +7,7 @@ import { CATALOG_CSV_PATH, parseCatalogCsv } from './csv-catalog';
 import { catalogData } from './catalog-data';
 import { toScoutingPlayerDto } from './scouting-dto';
 import { playerPriceTier } from './rating-pricing';
+import { loadNationalityCodes, nationalityKey } from './nationality-codes';
 
 /** The player catalog from prisma/data/players.csv; throws if any row is wrong. */
 export function loadPlayerCatalog(file = path.join(process.cwd(), CATALOG_CSV_PATH)): PlayerInput[] {
@@ -22,10 +23,12 @@ export function loadPlayerCatalog(file = path.join(process.cwd(), CATALOG_CSV_PA
  * Loads the player catalog (prisma/data/players.csv unless a catalog is given), matching players
  * by id: new players are created, players whose data differs from the file are updated, and
  * unchanged rows are not written, so running it again is cheap and only brings the table in line
- * with the file. Players that are not in the catalog are left alone.
+ * with the file. Players that are not in the catalog are left alone. Each player's flag code is
+ * merged in by name from prisma/data/nationality.csv.
  */
 export async function seedPlayersDatabase(customCatalog?: PlayerInput[]): Promise<{ count: number }> {
   const catalog = customCatalog || loadPlayerCatalog();
+  const flagCodes = loadNationalityCodes();
   const rows = catalog.map((p) => {
     const id = p.id || `player_${p.name.toLowerCase().replace(/[^a-z0-9]/g, '_')}`;
     const fields = {
@@ -34,6 +37,7 @@ export async function seedPlayersDatabase(customCatalog?: PlayerInput[]): Promis
       primaryPosition: p.primaryPosition,
       secondaryPosition: p.secondaryPosition || null,
       nationality: p.nationality ?? null,
+      nationalityCode: flagCodes.get(nationalityKey(p.name))?.code ?? null,
       age: p.age ?? null,
       activeYears: p.activeYears || null,
       careerStatus: p.careerStatus || 'ACTIVE',

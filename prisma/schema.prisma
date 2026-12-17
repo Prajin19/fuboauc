@@ -392,6 +392,9 @@ model Player {
   /// His best other position within a few points of his overall (derived), if any.
   secondaryPosition   PlayerPosition?
   nationality         String?
+  /// flag-icons country code (e.g. "ar", "gb-eng"), from prisma/data/nationality.csv: the flag behind
+  /// the auction lot card.
+  nationalityCode     String?
   age                 Int?
   activeYears         String?
   careerStatus        CareerStatus    @default(ACTIVE)

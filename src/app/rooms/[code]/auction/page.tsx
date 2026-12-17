@@ -15,6 +15,29 @@ import type { AuctionVoteStatus, VoteKind } from '@/server/socket/auction-votes'
 import { useNotification, useConfirm } from '@/components/common/NotificationContext';
 import { AuctionSnapshot, CurrentLotInfo } from '@/modules/auction/types';
 import { POSITION_TO_GROUP } from '@/modules/players/types';
+// National flags (local SVGs from the flag-icons package): the faded flag behind the lot card.
+import 'flag-icons/css/flag-icons.min.css';
+
+/**
+ * The player's national flag behind the lot card's right side, fading out to the left. Purely
+ * decorative and fixed (no club theme colour): the card's content stays above it.
+ */
+const LOT_FLAG_STYLE: React.CSSProperties = {
+  position: 'absolute',
+  inset: '0 0 0 auto',
+  width: '45%',
+  backgroundSize: 'cover',
+  backgroundPosition: 'center',
+  backgroundRepeat: 'no-repeat',
+  // 0.25, not 0.35: over a flag's white field (Japan, Finland) the small green "Current Highest Bid"
+  // label fell to 3.9:1 at 0.35; at 0.25 it stays above 4.5:1 even at the flag's opaque edge.
+  opacity: 0.25,
+  maskImage: 'linear-gradient(to left, #000, transparent)',
+  WebkitMaskImage: 'linear-gradient(to left, #000, transparent)',
+  pointerEvents: 'none',
+  zIndex: 0,
+};
+const FLAG_CODE = /^[a-z]{2}(-[a-z]{3})?$/;
 
 export default function LiveAuctionArenaPage() {
   const params = useParams();
@@ -1013,6 +1036,9 @@ export default function LiveAuctionArenaPage() {
           {currentLotPlayer ? (
             <div className={`relative bg-ink text-white notch overflow-hidden border-t-4 ${categoryGlow}`} style={{ ['--notch' as string]: '22px' }}>
               <div className="band pitch-marks">
+              {currentLotPlayer.nationalityCode && FLAG_CODE.test(currentLotPlayer.nationalityCode) && (
+                <div aria-hidden className={`fi-${currentLotPlayer.nationalityCode}`} style={LOT_FLAG_STYLE} />
+              )}
               {/* Spotlight Header: Position & Status */}
               <div className="flex flex-wrap items-center justify-between gap-3 px-6 sm:px-8 pt-5 relative z-10">
                 <div className="flex items-center gap-2 flex-wrap">

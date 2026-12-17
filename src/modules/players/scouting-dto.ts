@@ -18,6 +18,8 @@ export interface ScoutingPlayerDto {
   secondaryPosition: PlayerPosition | null;
   secondaryPositions: PlayerPosition[];
   nationality: string | null;
+  /** flag-icons country code ("ar", "gb-eng"), for the flag behind the auction lot card. */
+  nationalityCode: string | null;
   age: number | null;
   activeYears: string | null;
   careerStatus: string;
@@ -36,6 +38,7 @@ export function toScoutingPlayerDto(
     primaryPosition: PlayerPosition;
     secondaryPosition?: PlayerPosition | null;
     nationality?: string | null;
+    nationalityCode?: string | null;
     age?: number | null;
     activeYears?: string | null;
     careerStatus?: string;
@@ -56,6 +59,7 @@ export function toScoutingPlayerDto(
     secondaryPosition: player.secondaryPosition ?? null,
     secondaryPositions: player.secondaryPosition ? [player.secondaryPosition] : [],
     nationality: player.nationality ?? null,
+    nationalityCode: player.nationalityCode ?? null,
     age: player.age ?? null,
     activeYears: player.activeYears ?? null,
     careerStatus: player.careerStatus ?? 'ACTIVE',
