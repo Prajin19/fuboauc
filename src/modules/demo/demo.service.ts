@@ -212,9 +212,9 @@ export async function getDemoTeams(roomId: string, userId: string): Promise<Demo
 }
 
 export interface DemoResultTeam extends DemoTeamInfo {
+  /** Place by squad strength (squadStrength). The strength itself is never sent: it comes from
+   * player ratings, and a one-player squad's strength would give his rating away. */
   rank: number;
-  /** 0-100 squad strength (see squadStrength). */
-  score: number;
   formation: string;
   canFieldEleven: boolean;
   players: number;
@@ -227,9 +227,9 @@ export interface DemoResultTeam extends DemoTeamInfo {
 }
 
 /**
- * Final standings: every squad's strength (its best eleven by the hidden ratings, worked out on
- * the server; only the overall score is shown), strongest first; equal scores go to the team
- * with more money left.
+ * Final standings: squads ranked by strength (their best eleven by the hidden ratings, worked out
+ * on the server), strongest first; equal strength goes to the team with more money left. Only the
+ * rank is returned, never the strength.
  */
 export async function getDemoResults(roomId: string, userId: string): Promise<DemoResultTeam[]> {
   const [info, teams] = await Promise.all([
@@ -271,5 +271,5 @@ export async function getDemoResults(roomId: string, userId: string): Promise<De
       bench: s.bench.map((i) => ({ ...brief(i), position: players[i].primaryPosition })),
     };
   });
-  return rankByStrength(rows).map((r, i) => ({ ...r, rank: i + 1 }));
+  return rankByStrength(rows).map(({ score: _score, ...r }, i) => ({ ...r, rank: i + 1 }));
 }

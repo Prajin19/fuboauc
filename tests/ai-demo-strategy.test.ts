@@ -49,7 +49,7 @@ const team = (teamId: string, purse: number, squad: AiPlayer[] = [], initialPurs
   initialPurse,
   squad,
 });
-/** An eleven of the given positions from the catalog's weaker players (cheap, rated in the 70s-80s). */
+/** An eleven of the given positions from the catalog's lowest-rated players (the cheapest). */
 function squadOf(positions: PlayerPosition[], avoid: AiPlayer[] = []): AiPlayer[] {
   const used = new Set(avoid.map((a) => a.id));
   return positions.map((pos) => {
@@ -98,8 +98,8 @@ describe('AI demo: player value', () => {
 
   it('a star-focused manager pays relatively more for a star than a budget-conscious one', () => {
     const star = byName('Lionel Messi');
-    const solid = CATALOG.filter((p) => p.rating >= 79 && p.rating <= 81 && p.primaryPosition === star.primaryPosition)[0]
-      ?? CATALOG.filter((p) => p.rating >= 79 && p.rating <= 81)[0];
+    const solid = CATALOG.filter((p) => p.rating >= 100 && p.rating <= 102 && p.primaryPosition === star.primaryPosition)[0]
+      ?? CATALOG.filter((p) => p.rating >= 100 && p.rating <= 102)[0];
     const teams = [team('a', 100), team('b', 100), team('c', 100)];
     const ratio = (personality: 'STAR_FOCUSED' | 'BUDGET_CONSCIOUS') =>
       appraisalFor(star, teams, { personality }).ceiling / Math.max(0.5, appraisalFor(solid, teams, { personality }).ceiling);
@@ -118,7 +118,7 @@ describe('AI demo: player value', () => {
 describe('AI demo: appraisal limits', () => {
   it('will not buy with a full squad, against the position rules, or when the engine caps it below the opening price', () => {
     const p = byName('Kevin De Bruyne');
-    const full = squadOf(['GK', 'GK', 'CB', 'CB', 'CB', 'LB', 'RB', 'CDM', 'CM', 'CM', 'CAM', 'LW', 'RW', 'ST', 'ST', 'CM', 'CB', 'ST'], [p]);
+    const full = squadOf(['GK', 'GK', 'CB', 'CB', 'CB', 'LB', 'RB', 'DMF', 'CMF', 'CMF', 'AMF', 'LWF', 'RWF', 'CF', 'CF', 'CMF', 'CB', 'CF'], [p]);
     expect(full).toHaveLength(SIM_RULES.maxPlayers);
     expect(appraisalFor(p, [team('a', 50, full), team('b', 100)]).ceiling).toBe(0);
     expect(appraisalFor(p, [team('a', 100), team('b', 100)], { allowed: false }).ceiling).toBe(0);
@@ -138,7 +138,7 @@ describe('AI demo: appraisal limits', () => {
 
   it('keeps 5% of its budget back for anything but a gap in its eleven', () => {
     // A squad with a legal eleven: nothing it buys now fills a gap.
-    const eleven = squadOf(['GK', 'LB', 'CB', 'CB', 'RB', 'CDM', 'CM', 'CM', 'LW', 'ST', 'RW']);
+    const eleven = squadOf(['GK', 'LB', 'CB', 'CB', 'RB', 'DMF', 'CMF', 'CMF', 'LWF', 'CF', 'RWF']);
     for (const p of CATALOG.filter((x) => !eleven.some((e) => e.id === x.id)).slice(0, 40)) {
       const a = appraisalFor(p, [team('a', 30, eleven), team('b', 100)], { personality: 'AGGRESSIVE' });
       expect(a.motive).not.toBe('need');
@@ -150,10 +150,10 @@ describe('AI demo: appraisal limits', () => {
 
   it('values a player who fills a missing position above an equal player it does not need', () => {
     // Everything but a goalkeeper: a keeper is a need, an extra striker is not.
-    const outfield = squadOf(['LB', 'CB', 'CB', 'RB', 'CDM', 'CM', 'CM', 'LW', 'ST', 'RW']);
+    const outfield = squadOf(['LB', 'CB', 'CB', 'RB', 'DMF', 'CMF', 'CMF', 'LWF', 'CF', 'RWF']);
     const keeper = [...CATALOG].filter((p) => p.primaryPosition === 'GK').sort((a, b) => a.rating - b.rating)[3];
     const striker = [...CATALOG]
-      .filter((p) => p.primaryPosition === 'ST' && !outfield.some((o) => o.id === p.id))
+      .filter((p) => p.primaryPosition === 'CF' && !outfield.some((o) => o.id === p.id))
       .sort((a, b) => Math.abs(a.rating - keeper.rating) - Math.abs(b.rating - keeper.rating))[0];
     const teams = [team('a', 60, outfield), team('b', 100)];
     const forKeeper = appraisalFor(keeper, teams);
@@ -164,7 +164,7 @@ describe('AI demo: appraisal limits', () => {
   });
 
   it('spends what its other gaps leave for the last player who can fill a gap', () => {
-    const outfield = squadOf(['LB', 'CB', 'CB', 'RB', 'CDM', 'CM', 'CM', 'LW', 'ST', 'RW']);
+    const outfield = squadOf(['LB', 'CB', 'CB', 'RB', 'DMF', 'CMF', 'CMF', 'LWF', 'CF', 'RWF']);
     const keeper = CATALOG.find((p) => p.primaryPosition === 'GK')!;
     // Nobody else can keep goal: he is the last chance for a legal eleven.
     const remaining = market([keeper, ...outfield]).filter((p) => p.primaryPosition !== 'GK');
@@ -175,7 +175,7 @@ describe('AI demo: appraisal limits', () => {
   });
 
   it('takes a clear upgrade re-offered cheap even with its spending done, without touching the 5% it keeps', () => {
-    const eleven = squadOf(['GK', 'LB', 'CB', 'CB', 'RB', 'CDM', 'CM', 'CM', 'LW', 'ST', 'RW']);
+    const eleven = squadOf(['GK', 'LB', 'CB', 'CB', 'RB', 'DMF', 'CMF', 'CMF', 'LWF', 'CF', 'RWF']);
     const star = byName('Erling Haaland');
     // 93% of $100M spent and a legal eleven: nothing left in its spending plan.
     const teams = [team('a', 7, eleven), team('b', 7)];
@@ -287,7 +287,7 @@ describe('AI demo: bidding decisions', () => {
 
 describe('AI demo: squad strength and the winner', () => {
   it('counts an empty place in the eleven as nothing', () => {
-    const eleven = squadOf(['GK', 'LB', 'CB', 'CB', 'RB', 'CDM', 'CM', 'CM', 'LW', 'ST', 'RW']);
+    const eleven = squadOf(['GK', 'LB', 'CB', 'CB', 'RB', 'DMF', 'CMF', 'CMF', 'LWF', 'CF', 'RWF']);
     const full = squadStrength(eleven);
     const short = squadStrength(eleven.filter((p) => p.primaryPosition !== 'GK'));
     expect(full.canFieldEleven).toBe(true);
@@ -298,7 +298,7 @@ describe('AI demo: squad strength and the winner', () => {
   });
 
   it('a better eleven scores higher, and a tie goes to the team with more money left', () => {
-    const weak = squadOf(['GK', 'LB', 'CB', 'CB', 'RB', 'CDM', 'CM', 'CM', 'LW', 'ST', 'RW']);
+    const weak = squadOf(['GK', 'LB', 'CB', 'CB', 'RB', 'DMF', 'CMF', 'CMF', 'LWF', 'CF', 'RWF']);
     const strong = weak.map((p) => ({ ...p, rating: p.rating + 5 }));
     expect(squadStrength(strong).score).toBeGreaterThan(squadStrength(weak).score);
     const ranked = rankByStrength([

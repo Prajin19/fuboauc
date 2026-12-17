@@ -6,7 +6,8 @@ import {
   PlayerInSlot,
   TacticalStrengthStats,
 } from './types';
-import { getFormationConfig, isSlotCompatible } from './formation.service';
+import { DEFAULT_FORMATION, getFormationConfig, isSlotCompatible } from './formation.service';
+import { playablePositionsOf } from '../players/positions';
 import { validateLineup } from './lineup-validation.service';
 import { POSITION_TO_GROUP } from '../players/types';
 import { SquadPlayerItem } from '../squad/types';
@@ -21,6 +22,25 @@ export class LineupError extends Error {
 /** Refusal for locking a team's eleven for it (the admin's lock and auto-lock routes). */
 export const ELEVENS_ARE_LOCKED_BY_TEAMS =
   'Each team locks its own eleven with Lock Eleven; elevens not locked when squad submission ends are locked automatically.';
+
+export const SUBMISSION_DEADLINE_PASSED =
+  'Squad submission has closed: elevens can no longer be changed (any eleven not locked was locked automatically).';
+
+/**
+ * Whether the room's squad submission deadline has passed (or the tournament has started):
+ * from then on only the automatic lock may write an eleven.
+ */
+export async function isSubmissionClosed(roomId: string, now = Date.now()): Promise<boolean> {
+  // Loaded on use: the room phase module itself depends on this one.
+  const { getRoomPhase } = await import('../rooms/room-phase.service');
+  const phase = await getRoomPhase(roomId);
+  if (phase.phase === 'SIMULATION' || phase.phase === 'DONE') return true;
+  return phase.phase === 'SQUAD_SUBMISSION' && phase.phaseEndsAt !== null && Date.parse(phase.phaseEndsAt) <= now;
+}
+
+async function assertSubmissionOpen(roomId: string): Promise<void> {
+  if (await isSubmissionClosed(roomId)) throw new LineupError(SUBMISSION_DEADLINE_PASSED);
+}
 
 /**
  * Lineup writes of one team run one at a time (team row lock), and each reads the lineup
@@ -69,7 +89,8 @@ export async function getOrCreateTeamLineup(
 
   const isCaptain = currentUserId ? team.captainId === currentUserId : false;
   const isMember = currentUserId ? team.members.some((m) => m.userId === currentUserId) : false;
-  const canEdit = (isCaptain || isMember) && team.finalLineup?.status !== LineupStatus.LOCKED;
+  const canEdit =
+    (isCaptain || isMember) && team.finalLineup?.status !== LineupStatus.LOCKED && !(await isSubmissionClosed(team.roomId));
 
   // If lineup doesn't exist yet, create initial draft
   let lineup = team.finalLineup;
@@ -78,7 +99,7 @@ export async function getOrCreateTeamLineup(
       data: {
         teamId: team.id,
         roomId: team.roomId,
-        formation: Formation.F_433,
+        formation: DEFAULT_FORMATION,
         status: LineupStatus.DRAFT,
         version: 1,
       },
@@ -107,9 +128,7 @@ export async function getOrCreateTeamLineup(
       positionGroup: POSITION_TO_GROUP[p.primaryPosition],
       nationality: p.nationality,
       age: p.age,
-      // Hidden attributes (overallRating, performanceCategory, pace…goalkeeperRating)
-      // are deliberately omitted from responses. They stay in the database for
-      // validation, suggestions and tournament simulation.
+      playablePositions: playablePositionsOf(p),
       purchasePrice: s.purchasePrice,
       acquiredVia: s.acquiredVia,
       acquiredAt: s.acquiredAt.toISOString(),
@@ -129,7 +148,7 @@ export async function getOrCreateTeamLineup(
       startingXIPlayerIds.add(assigned.playerId);
       isEligible = isSlotCompatible(slot, playerItem);
       if (!isEligible) {
-        eligibilityReason = `Out of position: Requires ${slot.assignedPosition}, player is ${playerItem.primaryPosition}`;
+        eligibilityReason = `Cannot play ${slot.assignedPosition}`;
       }
     }
 
@@ -214,6 +233,7 @@ export async function saveLineupDraft(input: SaveLineupInput): Promise<FinalLine
   if (existingLineup && existingLineup.status === LineupStatus.LOCKED) {
     throw new LineupError('This lineup is locked and can no longer be modified.');
   }
+  await assertSubmissionOpen(team.roomId);
 
   // Concurrency check
   if (existingLineup && expectedVersion !== undefined && existingLineup.version !== expectedVersion) {
@@ -320,6 +340,7 @@ export async function submitFinalLineup(input: SaveLineupInput): Promise<FinalLi
   if (team.finalLineup?.status === LineupStatus.LOCKED) {
     throw new LineupError('Lineup is locked and cannot be resubmitted.');
   }
+  await assertSubmissionOpen(team.roomId);
 
   // Concurrency check
   if (
@@ -418,9 +439,9 @@ export interface LockElevenInput {
 /**
  * Lock Eleven: the team's final starting eleven, saved as LOCKED in one step. It must pass
  * the full lineup check: exactly 11 players, all from the team's own squad, nobody twice,
- * one goalkeeper in goal and every other player in a position he can play. A team locks
+ * one goalkeeper in goal and every player rated above 40 at his place. A team locks
  * once; afterwards its eleven cannot change (drafts, submissions and a second lock are
- * refused).
+ * refused), and after the submission deadline only the automatic lock may lock.
  */
 export async function lockEleven(input: LockElevenInput): Promise<FinalLineupDetails> {
   const { userId, teamId, formation, assignments } = input;
@@ -439,6 +460,8 @@ export async function lockEleven(input: LockElevenInput): Promise<FinalLineupDet
   if (existing?.status === LineupStatus.LOCKED) {
     throw new LineupError('This eleven is already locked and cannot be changed.');
   }
+  // After the deadline only the automatic lock (no user) may lock an eleven.
+  if (userId !== null) await assertSubmissionOpen(team.roomId);
 
   const validation = await validateLineup(teamId, formation, assignments);
   if (!validation.isValid) {

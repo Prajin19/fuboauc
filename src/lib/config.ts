@@ -55,11 +55,4 @@ export const FORMATION_CONFIGS = {
     attackerCount: 1,
     goalkeeperCount: 1,
   },
-  F_343: {
-    name: '3-4-3 Total Football',
-    defenderCount: 3,
-    midfielderCount: 4,
-    attackerCount: 3,
-    goalkeeperCount: 1,
-  },
 };

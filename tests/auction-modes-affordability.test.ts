@@ -16,10 +16,10 @@ import {
   BiddingValidationError,
 } from '../src/modules/auction/bidding.service';
 import {
-  getBaseTierPrice,
-  calculateModeBasePrice,
+  playerPriceTier,
+  PRICE_TIERS,
+  MIN_PLAYER_PRICE,
   calculateUnsoldDiscountedPrice,
-  calculateBasePrice,
 } from '../src/modules/players/rating-pricing';
 import { RoomVisibility, RoomStatus, AuctionMode } from '@prisma/client';
 
@@ -27,138 +27,30 @@ describe('Fix: Two Auction Modes and Dynamic Maximum Affordable Bidding', () => 
   // -------------------------------------------------------------
   // UNIT TESTS: PRICING & SCALING
   // -------------------------------------------------------------
-  describe('1. Mode-Specific Starting Price Tables', () => {
-    it('calculates correct starting prices for Rush Auction baseline ($100M / 15 players)', () => {
-      expect(getBaseTierPrice(97, 'RUSH')).toBe(5.0);
-      expect(getBaseTierPrice(92, 'RUSH')).toBe(4.0);
-      expect(getBaseTierPrice(87, 'RUSH')).toBe(3.0);
-      expect(getBaseTierPrice(82, 'RUSH')).toBe(2.0);
-      expect(getBaseTierPrice(77, 'RUSH')).toBe(1.5);
-      expect(getBaseTierPrice(72, 'RUSH')).toBe(1.0);
-      expect(getBaseTierPrice(66, 'RUSH')).toBe(0.5);
-
-      // Verify calculateModeBasePrice returns exact baseline when purse=100 and squad=15
-      expect(calculateModeBasePrice(97, 'RUSH', 100, 15)).toBe(5.0);
-      expect(calculateModeBasePrice(92, 'RUSH', 100, 15)).toBe(4.0);
-      expect(calculateModeBasePrice(87, 'RUSH', 100, 15)).toBe(3.0);
-      expect(calculateModeBasePrice(82, 'RUSH', 100, 15)).toBe(2.0);
-      expect(calculateModeBasePrice(77, 'RUSH', 100, 15)).toBe(1.5);
-      expect(calculateModeBasePrice(72, 'RUSH', 100, 15)).toBe(1.0);
-      expect(calculateModeBasePrice(66, 'RUSH', 100, 15)).toBe(0.5);
-    });
-
-    it('calculates correct starting prices for Financial Strategy baseline ($100M / 15 players)', () => {
-      expect(getBaseTierPrice(97, 'FINANCIAL_STRATEGY')).toBe(10.0);
-      expect(getBaseTierPrice(92, 'FINANCIAL_STRATEGY')).toBe(8.0);
-      expect(getBaseTierPrice(87, 'FINANCIAL_STRATEGY')).toBe(6.0);
-      expect(getBaseTierPrice(82, 'FINANCIAL_STRATEGY')).toBe(4.0);
-      expect(getBaseTierPrice(77, 'FINANCIAL_STRATEGY')).toBe(2.5);
-      expect(getBaseTierPrice(72, 'FINANCIAL_STRATEGY')).toBe(1.5);
-      expect(getBaseTierPrice(66, 'FINANCIAL_STRATEGY')).toBe(0.5);
-
-      // Verify calculateModeBasePrice returns exact baseline when purse=100 and squad=15
-      expect(calculateModeBasePrice(97, 'FINANCIAL_STRATEGY', 100, 15)).toBe(10.0);
-      expect(calculateModeBasePrice(92, 'FINANCIAL_STRATEGY', 100, 15)).toBe(8.0);
-      expect(calculateModeBasePrice(87, 'FINANCIAL_STRATEGY', 100, 15)).toBe(6.0);
-      expect(calculateModeBasePrice(82, 'FINANCIAL_STRATEGY', 100, 15)).toBe(4.0);
-      expect(calculateModeBasePrice(77, 'FINANCIAL_STRATEGY', 100, 15)).toBe(2.5);
-      expect(calculateModeBasePrice(72, 'FINANCIAL_STRATEGY', 100, 15)).toBe(1.5);
-      expect(calculateModeBasePrice(66, 'FINANCIAL_STRATEGY', 100, 15)).toBe(0.5);
-    });
-
-    it('asserts exact approved boundary ratings: 69, 70, 74, 75, 79, 80, 84, 85, 89, 90, 94, 95, and 99 for both modes', () => {
-      // Approved Rush baseline values:
-      // 95–99: $5.0M | 90–94: $4.0M | 85–89: $3.0M | 80–84: $2.0M | 75–79: $1.5M | 70–74: $1.0M | Below 70: $0.5M
-      const expectedRush: Record<number, number> = {
-        69: 0.5,
-        70: 1.0,
-        74: 1.0,
-        75: 1.5,
-        79: 1.5,
-        80: 2.0,
-        84: 2.0,
-        85: 3.0,
-        89: 3.0,
-        90: 4.0,
-        94: 4.0,
-        95: 5.0,
-        99: 5.0,
-      };
-
-      // Approved Financial Strategy baseline values:
-      // 95–99: $10.0M | 90–94: $8.0M | 85–89: $6.0M | 80–84: $4.0M | 75–79: $2.5M | 70–74: $1.5M | Below 70: $0.5M
-      const expectedFS: Record<number, number> = {
-        69: 0.5,
-        70: 1.5,
-        74: 1.5,
-        75: 2.5,
-        79: 2.5,
-        80: 4.0,
-        84: 4.0,
-        85: 6.0,
-        89: 6.0,
-        90: 8.0,
-        94: 8.0,
-        95: 10.0,
-        99: 10.0,
-      };
-
-      const boundaries = [69, 70, 74, 75, 79, 80, 84, 85, 89, 90, 94, 95, 99];
-
-      for (const rating of boundaries) {
-        // Assert exact unscaled base tier prices
-        expect(getBaseTierPrice(rating, 'RUSH')).toBe(expectedRush[rating]);
-        expect(getBaseTierPrice(rating, 'FINANCIAL_STRATEGY')).toBe(expectedFS[rating]);
-
-        // Assert exact baseline calculated prices (Purse = 100, Squad = 15, S = 1.0)
-        expect(calculateModeBasePrice(rating, 'RUSH', 100, 15)).toBe(expectedRush[rating]);
-        expect(calculateModeBasePrice(rating, 'FINANCIAL_STRATEGY', 100, 15)).toBe(expectedFS[rating]);
+  describe('1. Price Tiers by Overall Rating', () => {
+    it('prices a player by his tier: 108-110 top, 105-107, 101-104, 100 and below cheapest', () => {
+      for (const overall of [108, 109, 110]) expect(playerPriceTier(overall)).toEqual({ category: 'LEGEND', basePrice: 18 });
+      for (const overall of [105, 106, 107]) expect(playerPriceTier(overall)).toEqual({ category: 'STAR', basePrice: 12 });
+      for (const overall of [101, 102, 103, 104]) expect(playerPriceTier(overall)).toEqual({ category: 'ESTABLISHED', basePrice: 6.5 });
+      for (const overall of [90, 95, 97, 99, 100]) {
+        expect(playerPriceTier(overall)).toEqual({ category: 'EMERGING', basePrice: MIN_PLAYER_PRICE });
       }
+      expect(MIN_PLAYER_PRICE).toBe(2.5);
     });
 
-    it('applies configuration-based scaling formula: S = (Initial Purse / Squad Target) / (100 / 15)', () => {
-      // Example 1: $150M purse, 15 players -> S = 1.5
-      expect(calculateModeBasePrice(97, 'RUSH', 150, 15)).toBe(7.5); // 5.0 * 1.5 = 7.5
-      expect(calculateModeBasePrice(97, 'FINANCIAL_STRATEGY', 150, 15)).toBe(15.0); // 10.0 * 1.5 = 15.0
-
-      // Example 2: $80M purse, 16 players -> S = (80 / 16) / (100 / 15) = 5.0 / 6.6667 = 0.75
-      expect(calculateModeBasePrice(92, 'FINANCIAL_STRATEGY', 80, 16)).toBe(6.0); // 8.0 * 0.75 = 6.0
-      expect(calculateModeBasePrice(87, 'RUSH', 80, 16)).toBe(2.5); // 3.0 * 0.75 = 2.25 -> rounded to 2.5
-
-      // Minimum floor of $0.5M is strictly enforced
-      expect(calculateModeBasePrice(60, 'RUSH', 20, 15)).toBe(0.5);
-    });
-
-    it('asserts custom purse and squad scaling across multiple configurations and boundaries', () => {
-      // Config A: Double budget ($200M purse, 15 squad target -> S = 2.0)
-      expect(calculateModeBasePrice(99, 'RUSH', 200, 15)).toBe(10.0); // 5.0 * 2.0
-      expect(calculateModeBasePrice(99, 'FINANCIAL_STRATEGY', 200, 15)).toBe(20.0); // 10.0 * 2.0
-      expect(calculateModeBasePrice(85, 'RUSH', 200, 15)).toBe(6.0); // 3.0 * 2.0
-      expect(calculateModeBasePrice(85, 'FINANCIAL_STRATEGY', 200, 15)).toBe(12.0); // 6.0 * 2.0
-      expect(calculateModeBasePrice(70, 'RUSH', 200, 15)).toBe(2.0); // 1.0 * 2.0
-      expect(calculateModeBasePrice(70, 'FINANCIAL_STRATEGY', 200, 15)).toBe(3.0); // 1.5 * 2.0
-      expect(calculateModeBasePrice(69, 'RUSH', 200, 15)).toBe(1.0); // 0.5 * 2.0
-      expect(calculateModeBasePrice(69, 'FINANCIAL_STRATEGY', 200, 15)).toBe(1.0); // 0.5 * 2.0
-
-      // Config B: $150M purse, 15 squad target -> S = 1.5
-      expect(calculateModeBasePrice(95, 'RUSH', 150, 15)).toBe(7.5); // 5.0 * 1.5 = 7.5
-      expect(calculateModeBasePrice(95, 'FINANCIAL_STRATEGY', 150, 15)).toBe(15.0); // 10.0 * 1.5 = 15.0
-      expect(calculateModeBasePrice(80, 'RUSH', 150, 15)).toBe(3.0); // 2.0 * 1.5 = 3.0
-      expect(calculateModeBasePrice(80, 'FINANCIAL_STRATEGY', 150, 15)).toBe(6.0); // 4.0 * 1.5 = 6.0
-      expect(calculateModeBasePrice(75, 'RUSH', 150, 15)).toBe(2.5); // 1.5 * 1.5 = 2.25 -> 2.5
-      expect(calculateModeBasePrice(75, 'FINANCIAL_STRATEGY', 150, 15)).toBe(4.0); // 2.5 * 1.5 = 3.75 -> 4.0
-
-      // Config C: Compressed purse ($50M purse, 15 squad target -> S = 0.5)
-      expect(calculateModeBasePrice(95, 'RUSH', 50, 15)).toBe(2.5); // 5.0 * 0.5 = 2.5
-      expect(calculateModeBasePrice(95, 'FINANCIAL_STRATEGY', 50, 15)).toBe(5.0); // 10.0 * 0.5 = 5.0
-      expect(calculateModeBasePrice(84, 'FINANCIAL_STRATEGY', 50, 15)).toBe(2.0); // 4.0 * 0.5 = 2.0
-      expect(calculateModeBasePrice(70, 'FINANCIAL_STRATEGY', 50, 15)).toBe(1.0); // 1.5 * 0.5 = 0.75 -> 1.0
-      expect(calculateModeBasePrice(69, 'FINANCIAL_STRATEGY', 50, 15)).toBe(0.5); // 0.5 * 0.5 = 0.25 -> floor 0.5
-    });
-
-    it('preserves legacy category pricing for rooms without mode', () => {
-      const legacyMaradona = calculateBasePrice(97, 'LEGEND', 100);
-      expect(legacyMaradona).toBe(19.0); // Legacy Legend 97 = 12 + 7*1 = 19
+    it('one flat price per tier, so a price never tells an exact rating; a higher tier always costs more', () => {
+      const pricesByTier = new Map<string, Set<number>>();
+      let previous = 0;
+      for (let overall = 85; overall <= 115; overall++) {
+        const { category, basePrice } = playerPriceTier(overall);
+        pricesByTier.set(category, (pricesByTier.get(category) ?? new Set()).add(basePrice));
+        expect(basePrice).toBeGreaterThanOrEqual(previous);
+        expect(basePrice * 2).toBe(Math.round(basePrice * 2));
+        previous = basePrice;
+      }
+      expect(Array.from(pricesByTier.values(), (prices) => prices.size)).toEqual([1, 1, 1, 1]);
+      // The tiers are listed from the top down, each with its own floor.
+      expect(PRICE_TIERS.map((t) => t.minOverall)).toEqual([108, 105, 101, 0]);
     });
   });
 

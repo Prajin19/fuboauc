@@ -7,6 +7,7 @@ import { prisma } from '../src/lib/prisma';
 import { initSocketServer, waitForDatabase } from '../src/server/socket';
 import { stopLotTimer } from '../src/server/socket/auction-timer';
 import { driveRoomPhase, phaseTimings, startAuctionNow, stopRoomPhaseTimer } from '../src/server/socket/phase-driver';
+import { replayDurationMs } from '../src/modules/simulation/replay-playback';
 import { evaluateAuctionVotes, refreshLobby } from '../src/server/socket/auction-votes';
 import { TradingSkipStatus, tradingVoteTimings } from '../src/server/socket/trading-votes';
 import { placeBid } from '../src/modules/auction/bidding.service';
@@ -19,7 +20,12 @@ import {
   getRoomPhase,
   SQUAD_SUBMISSION_MINUTES,
 } from '../src/modules/rooms/room-phase.service';
-import { ELEVENS_ARE_LOCKED_BY_TEAMS, lockEleven, saveLineupDraft } from '../src/modules/lineup/lineup.service';
+import {
+  ELEVENS_ARE_LOCKED_BY_TEAMS,
+  lockEleven,
+  saveLineupDraft,
+  SUBMISSION_DEADLINE_PASSED,
+} from '../src/modules/lineup/lineup.service';
 import {
   createTradeProposal,
   getTradeOfferById,
@@ -99,8 +105,10 @@ let catalog: Player[] = [];
 beforeAll(async () => {
   const db = await prisma.$queryRawUnsafe<Array<{ current_database: string }>>('SELECT current_database()');
   expect(db[0].current_database).toBe('fuboauc_test');
-  // No automatic match loop unless a test asks for one.
+  // No automatic match loop unless a test asks for one. Each match's result is saved as soon as
+  // it kicks off (no replay time): a test of the replay pacing sets replayScale itself.
   phaseTimings.simulationIntervalMs = 60_000;
+  phaseTimings.replayScale = 0;
 
   catalog = await prisma.player.findMany({ orderBy: [{ overallRating: 'desc' }, { id: 'asc' }] });
 
@@ -173,7 +181,8 @@ function tokenFor(u: User) {
   return issueSessionToken({ userId: u.id, email: u.email, username: u.username, role: u.role });
 }
 
-const isKeeper = (p: Player) => p.primaryPosition === 'GK' || p.secondaryPosition === 'GK';
+/** Can keep goal: rated above 40 there (some outfield players can). */
+const isKeeper = (p: Player) => p.ratingGK > 40;
 
 /** A legal 4-3-3 from players not in `used` (players are unique within a room). */
 function pickEleven(used: Set<string>) {
@@ -451,6 +460,25 @@ describe('AUCTION -> TRADING -> SQUAD_SUBMISSION -> SIMULATION without the admin
     }
   }, 60_000);
 
+  it('once the submission deadline has passed, no eleven can be saved or locked, even before the timer moves the room on', async () => {
+    const r = await postAuctionRoom(['eleven', 'eleven']);
+    const [a] = r.teams;
+    await toSquadSubmission(r.roomId);
+    const eleven = { userId: a.captain.id, teamId: a.id, formation: Formation.F_433, assignments: a.assignments };
+    await saveLineupDraft(eleven);
+    // The deadline passes; the phase timer has not run yet, so the room is still in SQUAD_SUBMISSION.
+    await prisma.tradingWindow.update({
+      where: { roomId: r.roomId },
+      data: { closesAt: new Date(Date.now() - SQUAD_SUBMISSION_MINUTES * 60_000 - 1000) },
+    });
+
+    await expect(saveLineupDraft(eleven)).rejects.toThrow(SUBMISSION_DEADLINE_PASSED);
+    await expect(lockEleven(eleven)).rejects.toThrow(SUBMISSION_DEADLINE_PASSED);
+    const lineup = await prisma.finalLineup.findUniqueOrThrow({ where: { teamId: a.id } });
+    expect(lineup.status).not.toBe(LineupStatus.LOCKED);
+    expect(lineup.lockedAt).toBeNull();
+  }, 60_000);
+
   it('the admin cannot start the tournament by hand (socket or route); it still starts by itself', async () => {
     const r = await postAuctionRoom(['eleven', 'eleven']);
     await toSquadSubmission(r.roomId);
@@ -573,6 +601,55 @@ describe('SIMULATION: results one by one, the winner last (d)', () => {
     expect((await prisma.room.findUniqueOrThrow({ where: { id: r.roomId } })).status).toBe(RoomStatus.COMPLETED);
     expect((await getRoomPhase(r.roomId)).phase).toBe('DONE');
   }, 90_000);
+
+  it('shows each match live first: kick-off sends the replay, the result is saved only after the replay time', async () => {
+    const r = await postAuctionRoom(['eleven', 'eleven']);
+    await toSquadSubmission(r.roomId);
+    for (const t of r.teams) await lock(t);
+    expect((await advanceRoomPhase(r.roomId)).state.phase).toBe('SIMULATION');
+
+    const c = await connect(await tokenFor(r.teams[0].captain));
+    const joined = waitFor(c, 'tournament:snapshot');
+    c.emit('tournament:join-room', { roomCode: r.code });
+    await joined;
+    const started = waitFor<any>(c, 'tournament:match-started', () => true, 30_000);
+    const simulated = waitFor<any>(c, 'tournament:match-simulated', () => true, 30_000);
+    const done = waitFor<any>(c, 'room:phase', (s) => s.phase === 'DONE', 30_000);
+
+    // The join above armed the loop at the long test interval: start it over, with a short replay.
+    stopRoomPhaseTimer(r.roomId);
+    const scale = 0.05; // a ~41 s replay plays in ~2 s
+    phaseTimings.simulationIntervalMs = 150;
+    phaseTimings.replayScale = scale;
+    try {
+      await driveRoomPhase(io, r.roomId);
+      const { live } = await started;
+      const kickedOffAt = Date.now();
+      expect(live.replay.entries.length).toBeGreaterThan(30);
+      expect(live.elapsedMs).toBeLessThan(1000);
+
+      // While it plays the result is not saved, and a page loaded now gets the live match.
+      expect((await prisma.match.findUniqueOrThrow({ where: { id: live.matchId } })).status).toBe(MatchStatus.SCHEDULED);
+      const res = await tournamentRoute(request(`/api/rooms/${r.code}/tournament`, await tokenFor(r.teams[1].captain)), {
+        params: { code: r.code },
+      });
+      const during = await res.json();
+      expect(during.live.matchId).toBe(live.matchId);
+      expect(during.live.elapsedMs).toBeGreaterThanOrEqual(0);
+
+      // Full time: saved with the replay's score, after the replay has played.
+      const { match } = await simulated;
+      expect(match.id).toBe(live.matchId);
+      expect(Date.now() - kickedOffAt).toBeGreaterThanOrEqual(replayDurationMs(live.replay) * scale - 300);
+      expect([match.homeScore, match.awayScore]).toEqual(live.replay.score);
+      const stored = await prisma.matchReplay.findUniqueOrThrow({ where: { matchId: live.matchId } });
+      expect((stored.data as { seed: string }).seed).toBe(live.replay.seed);
+      await done;
+    } finally {
+      phaseTimings.simulationIntervalMs = 60_000;
+      phaseTimings.replayScale = 0;
+    }
+  }, 60_000);
 
   it('starts by itself when the last team locks before the squad deadline (deadline timer armed)', async () => {
     const r = await postAuctionRoom(['eleven', 'eleven']);

@@ -47,6 +47,14 @@
     --c-pitch-3: 26 74 44;
     --c-pitch-4: 47 143 91;
     --c-pitch-text: 13 40 24;
+    --c-primary: 17 17 17;
+    --c-on-primary: 255 255 255;
+    --c-secondary: 0 125 72;
+    --c-on-secondary: 255 255 255;
+    --c-secondary-strong: 0 125 72;
+    --c-nav: 17 17 17;
+    --c-on-nav: 255 255 255;
+    --c-nav-muted: 148 148 148;
     /* Read in context: dark surfaces below re-point these at colours that read on them. */
     --c-white: 255 255 255;
     --c-white-ink: var(--c-ink-fill);
@@ -55,6 +63,16 @@
     --background: rgb(var(--c-canvas));
     --foreground: rgb(var(--c-ink));
     color-scheme: light;
+  }
+
+  /* The kit colour contract as plain colours (the slot rules under "Kit themes" below read these). */
+  :root,
+  [data-theme] {
+    --primary: rgb(var(--c-primary));
+    --secondary: rgb(var(--c-secondary));
+    --on-primary: rgb(var(--c-on-primary));
+    --on-secondary: rgb(var(--c-on-secondary));
+    --secondary-strong: rgb(var(--c-secondary-strong));
   }
 
   body {
@@ -219,6 +237,47 @@
   }
   [data-theme-kit] :is(.band, .bg-pitch, .bg-pitch-2, .bg-pitch-3) :is(.text-white\/80, .text-white\/90):not([class*="bg-ink"]) {
     color: rgb(var(--c-white)) !important;
+  }
+
+  /*
+   * Kit themes: the secondary kit colour in the same slots for every club, Home and Away (tokens from
+   * secondarySlots in src/lib/theme/tokens.ts). Default themes keep their own look.
+   * nav: the top bar and phone tab bar, its text and icons; on it, the primary marks the brand,
+   * the active section and its own call to action. cta: hero calls to action. avatar: the profile
+   * initials. badge, underline: the active tab's count and bar. footer: a thin secondary rule.
+   */
+  [data-theme-kit] .slot-nav {
+    background-color: rgb(var(--c-nav));
+    --c-white: var(--c-on-nav);
+    --c-white-ink: var(--c-nav);
+  }
+  [data-theme-kit] .slot-nav :is(.text-white\/45, .text-white\/50, .text-white\/55, .text-white\/70):not(:hover) {
+    color: rgb(var(--c-nav-muted));
+  }
+  [data-theme-kit] .slot-nav .slot-on-nav,
+  [data-theme-kit] .slot-nav .slot-on-nav:hover {
+    background-color: var(--primary);
+    --c-white: var(--c-on-primary);
+  }
+  [data-theme-kit] .slot-cta,
+  [data-theme-kit] .slot-cta:hover,
+  [data-theme-kit] .slot-avatar {
+    background-color: var(--secondary);
+    --c-white: var(--c-on-secondary);
+    --c-ink: var(--c-on-secondary);
+  }
+  [data-theme-kit] .slot-cta:hover {
+    opacity: 0.9;
+  }
+  [data-theme-kit] .slot-badge {
+    background-color: var(--secondary-strong);
+    --c-white: var(--c-on-secondary);
+  }
+  [data-theme-kit] .slot-underline {
+    background-color: var(--secondary-strong);
+  }
+  [data-theme-kit] .slot-footer {
+    border-top: 2px solid var(--secondary);
   }
 
   /* Micro-interactions: cards lift on hover, controls give under the press, links underline from the left. */

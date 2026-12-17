@@ -5,7 +5,7 @@ import { requireRoomMember, requireMatchInRoom } from '@/lib/route-auth';
 
 /**
  * Public player fields only. Hidden attributes (overallRating, performanceCategory,
- * pace…goalkeeperRating) and pricing are never selected.
+ * stats, position ratings) and pricing are never selected.
  */
 const PUBLIC_PLAYER_SELECT = {
   id: true,
@@ -67,6 +67,8 @@ export async function GET(
         },
         statistics: true,
         mvpPlayer: { select: PUBLIC_PLAYER_SELECT },
+        // The replay holds names, positions, events and performance numbers only.
+        replay: { select: { data: true } },
       },
     });
 
@@ -76,9 +78,12 @@ export async function GET(
 
     const winnerId = determineMatchWinner(match);
 
+    const { replay, ...rest } = match;
     return NextResponse.json({
       match: {
-        ...match,
+        ...rest,
+        // Matches played before replays existed have none: the page shows them without animation.
+        replay: replay?.data ?? null,
         winnerTeamId: winnerId,
       },
     });

@@ -12,6 +12,26 @@ import { generateSessionToken } from '@/lib/auth';
 import { NextRequest } from 'next/server';
 import { POST as importRouteHandler } from '@/app/api/players/import/route';
 import { markTestFileExclusive, TEST_DB_FILE_LOCK_KEY } from './setup/db-file-lock-flag';
+import { CSV_NUMBER_COLUMNS } from '@/modules/players/csv-catalog';
+import { POSITIONS } from '@/modules/players/positions';
+
+/**
+ * A row in the catalog's CSV format for a made-up player: every stat 70, rated 40 (cannot
+ * play) everywhere but at his Best Fit, where he has `overall`.
+ */
+function catalogRow(overrides: Record<string, unknown> = {}, bestFit = 'CF', overall = 100): Record<string, unknown> {
+  const row: Record<string, unknown> = { 'Player Name': 'Test Import Player' };
+  for (const column of Object.keys(CSV_NUMBER_COLUMNS)) row[column] = 70;
+  for (const pos of POSITIONS) row[pos] = 40;
+  row[bestFit] = overall;
+  row['Best Fit'] = bestFit;
+  return { ...row, ...overrides };
+}
+
+function toCsv(rows: Array<Record<string, unknown>>): string {
+  const header = Object.keys(rows[0]);
+  return [header.join(','), ...rows.map((r) => header.map((h) => String(r[h] ?? '')).join(','))].join('\n');
+}
 
 // This file commits temporary `test_import_*` rows into the GLOBAL Player catalog, which
 // every other test file samples when generating auction pools. Run it only while no
@@ -31,6 +51,8 @@ describe('Fix 7: Player Database Import & Management', () => {
     'test_import_idempotent_01',
     'test_import_api_admin_01',
     'test_import_scouting_check_01',
+    'test_import_validate_only',
+    'player_test_import_derived_id',
   ];
 
   beforeAll(async () => {
@@ -105,14 +127,14 @@ describe('Fix 7: Player Database Import & Management', () => {
     expect(granted).toEqual([{ mode: 'ExclusiveLock', granted: true }]);
   });
 
-  it('1. successfully parses, validates, and imports valid CSV player data', async () => {
-    const csvData = `id,name,position,nationality,age,basePrice,pace,shooting,passing,dribbling,defending,physical,overallRating
-test_import_csv_01,Gabriel Martin,LW,Brazil,23,6.5,88,82,78,86,45,74,84`;
+  it('1. parses, validates and imports a catalog CSV row: overall, Best Fit, second position and price', async () => {
+    const csvData = toCsv([
+      catalogRow({ id: 'test_import_csv_01', 'Player Name': 'Test Import Gabriel Martin', LMF: 99, Finishing: 88 }, 'LWF', 101),
+    ]);
 
     const parsed = parseCsvContent(csvData);
     expect(parsed).toHaveLength(1);
     expect(parsed[0].id).toBe('test_import_csv_01');
-    expect(parsed[0].primaryPosition).toBe('LW');
 
     const report = await validatePlayerImport(parsed);
     expect(report.totalRows).toBe(1);
@@ -126,149 +148,115 @@ test_import_csv_01,Gabriel Martin,LW,Brazil,23,6.5,88,82,78,86,45,74,84`;
     expect(result.insertedCount).toBe(1);
     expect(result.insertedPlayers[0].id).toBe('test_import_csv_01');
 
-    // Verify DB record in fuboauc_test
-    const dbRecord = await prisma.player.findUnique({
-      where: { id: 'test_import_csv_01' },
-    });
-    expect(dbRecord).not.toBeNull();
-    expect(dbRecord?.name).toBe('Gabriel Martin');
-    expect(dbRecord?.primaryPosition).toBe('LW');
-    expect(dbRecord?.nationality).toBe('Brazil');
-    expect(dbRecord?.overallRating).toBe(84);
-    expect(dbRecord?.basePrice).toBe(6.5);
+    const dbRecord = await prisma.player.findUnique({ where: { id: 'test_import_csv_01' } });
+    expect(dbRecord?.name).toBe('Test Import Gabriel Martin');
+    expect(dbRecord?.primaryPosition).toBe('LWF');
+    expect(dbRecord?.secondaryPosition).toBe('LMF'); // rated 99, within 3 of his 101
+    expect(dbRecord?.overallRating).toBe(101);
+    expect(dbRecord?.ratingLWF).toBe(101);
+    expect(dbRecord?.ratingGK).toBe(40);
+    expect(dbRecord?.finishing).toBe(88);
+    expect(dbRecord?.performanceCategory).toBe('ESTABLISHED');
+    expect(dbRecord?.basePrice).toBe(6.5); // the ESTABLISHED tier price
+    expect(dbRecord?.nationality).toBeNull();
+  });
+
+  it('1b. refuses a CSV that lacks catalog columns', () => {
+    expect(() => parseCsvContent('Player Name,Best Fit\nSomeone,CF')).toThrow(/missing columns/);
   });
 
   // -------------------------------------------------------------------------
   // 2. Valid JSON import
   // -------------------------------------------------------------------------
-  it('2. successfully parses, validates, and imports valid JSON player data', async () => {
+  it('2. parses, validates and imports JSON objects with the catalog keys (id from the name when absent)', async () => {
     const jsonData = [
-      {
-        id: 'test_import_json_01',
-        name: 'Lucas Silva',
-        position: 'CM',
-        nationality: 'Portugal',
-        age: 26,
-        basePrice: 5.0,
-        pace: 76,
-        shooting: 74,
-        passing: 84,
-        dribbling: 80,
-        defending: 72,
-        physical: 76,
-        overallRating: 82,
-      },
-      {
-        id: 'test_import_json_02',
-        name: 'Mateo Kovac',
-        primaryPosition: 'CB',
-        nationality: 'Croatia',
-        age: 28,
-        pace: 72,
-        shooting: 50,
-        passing: 68,
-        dribbling: 66,
-        defending: 85,
-        physical: 82,
-        overallRating: 83,
-      },
+      catalogRow({ id: 'test_import_json_01', 'Player Name': 'Test Import Lucas Silva' }, 'CMF', 105),
+      catalogRow({ id: 'test_import_json_02', 'Player Name': 'Test Import Mateo Kovac' }, 'CB', 98),
+      catalogRow({ 'Player Name': 'Test Import Derived Id' }, 'GK', 96),
     ];
 
     const parsed = parseJsonContent(jsonData);
-    expect(parsed).toHaveLength(2);
+    expect(parsed).toHaveLength(3);
 
     const report = await validatePlayerImport(parsed);
-    expect(report.totalRows).toBe(2);
-    expect(report.validRows).toBe(2);
-    expect(report.newPlayers).toBe(2);
+    expect(report.validRows).toBe(3);
+    expect(report.newPlayers).toBe(3);
 
     const result = await executePlayerImport(parsed);
-    expect(result.success).toBe(true);
-    expect(result.insertedCount).toBe(2);
+    expect(result.insertedCount).toBe(3);
 
     const p1 = await prisma.player.findUnique({ where: { id: 'test_import_json_01' } });
     const p2 = await prisma.player.findUnique({ where: { id: 'test_import_json_02' } });
-    expect(p1?.name).toBe('Lucas Silva');
-    expect(p2?.name).toBe('Mateo Kovac');
+    const p3 = await prisma.player.findUnique({ where: { id: 'player_test_import_derived_id' } });
+    expect(p1?.performanceCategory).toBe('STAR');
+    expect(p2?.overallRating).toBe(98);
+    expect(p3?.primaryPosition).toBe('GK');
   });
 
   // -------------------------------------------------------------------------
   // 3. Missing required fields
   // -------------------------------------------------------------------------
-  it('3. rejects rows with missing required fields (ID, name, position, nationality)', async () => {
+  it('3. rejects rows missing the name, a stat or the Best Fit', async () => {
     const invalidRows = [
-      { name: 'Missing ID', position: 'ST', nationality: 'France', age: 24, overallRating: 80, pace: 80, shooting: 80, passing: 80, dribbling: 80, defending: 80, physical: 80 },
-      { id: 'missing_name', position: 'CB', nationality: 'Spain', age: 25, overallRating: 80, pace: 80, shooting: 80, passing: 80, dribbling: 80, defending: 80, physical: 80 },
-      { id: 'missing_pos', name: 'No Position', nationality: 'Italy', age: 26, overallRating: 80, pace: 80, shooting: 80, passing: 80, dribbling: 80, defending: 80, physical: 80 },
-      { id: 'missing_nat', name: 'No Nation', position: 'GK', age: 27, overallRating: 80, pace: 80, shooting: 80, passing: 80, dribbling: 80, defending: 80, physical: 80 },
+      catalogRow({ 'Player Name': '' }),
+      catalogRow({ Finishing: '' }),
+      catalogRow({ 'Best Fit': '' }),
     ];
 
     const report = await validatePlayerImport(invalidRows);
-    expect(report.totalRows).toBe(4);
-    expect(report.invalidRows).toBe(4);
-    expect(report.validRows).toBe(0);
+    expect(report.totalRows).toBe(3);
+    expect(report.invalidRows).toBe(3);
     expect(report.newPlayers).toBe(0);
-    expect(report.errors[0].errors).toContain('Player ID is required');
-    expect(report.errors[1].errors).toContain('Player name is required');
-    expect(report.errors[2].errors).toContain('Primary position is required');
-    expect(report.errors[3].errors).toContain('Nationality is required');
+    expect(report.errors[0].errors).toContain('Player Name is required');
+    expect(report.errors[1].errors.some((e) => e.startsWith('Finishing must be a whole number'))).toBe(true);
+    expect(report.errors[2].errors.some((e) => e.startsWith('Best Fit must be one of'))).toBe(true);
   });
 
   // -------------------------------------------------------------------------
   // 4. Invalid positions
   // -------------------------------------------------------------------------
-  it('4. rejects rows with invalid or unsupported position names', async () => {
-    const badPositions = [
-      { id: 'bad_pos_1', name: 'Test Striker', position: 'FORWARD', nationality: 'England', age: 22, overallRating: 80, pace: 80, shooting: 80, passing: 80, dribbling: 80, defending: 80, physical: 80 },
-      { id: 'bad_pos_2', name: 'Test Mid', position: 'MID', nationality: 'Germany', age: 23, overallRating: 80, pace: 80, shooting: 80, passing: 80, dribbling: 80, defending: 80, physical: 80 },
-      { id: 'bad_pos_3', name: 'Test Goalie', position: 'GOALIE', nationality: 'Spain', age: 24, overallRating: 80, pace: 80, shooting: 80, passing: 80, dribbling: 80, defending: 80, physical: 80 },
-    ];
-
-    const report = await validatePlayerImport(badPositions);
+  it('4. rejects an unknown Best Fit, and a Best Fit that is not his best position', async () => {
+    const report = await validatePlayerImport([
+      catalogRow({ 'Best Fit': 'FORWARD' }),
+      catalogRow({ 'Best Fit': 'ST' }),
+      catalogRow({ 'Best Fit': 'CB', CB: 90 }, 'CF', 100),
+    ]);
     expect(report.invalidRows).toBe(3);
-    expect(report.errors[0].errors.some((e) => e.includes("Position 'FORWARD' is invalid"))).toBe(true);
-    expect(report.errors[1].errors.some((e) => e.includes("Position 'MID' is invalid"))).toBe(true);
-    expect(report.errors[2].errors.some((e) => e.includes("Position 'GOALIE' is invalid"))).toBe(true);
+    expect(report.errors[0].errors[0]).toMatch(/Best Fit must be one of .*\(got 'FORWARD'\)/);
+    expect(report.errors[1].errors[0]).toMatch(/Best Fit must be one of/);
+    expect(report.errors[2].errors[0]).toMatch(/Best Fit CB is rated 90, below his best position rating 100 \(CF\)/);
   });
 
   // -------------------------------------------------------------------------
   // 5. Invalid numeric values
   // -------------------------------------------------------------------------
-  it('5. rejects rows with invalid age, overall rating, or attribute numbers', async () => {
-    const badNumerics = [
-      // Age out of bounds
-      { id: 'bad_num_1', name: 'Too Young', position: 'ST', nationality: 'Brazil', age: 10, overallRating: 80, pace: 80, shooting: 80, passing: 80, dribbling: 80, defending: 80, physical: 80 },
-      // Overall out of bounds
-      { id: 'bad_num_2', name: 'Superhuman', position: 'ST', nationality: 'Brazil', age: 25, overallRating: 150, pace: 80, shooting: 80, passing: 80, dribbling: 80, defending: 80, physical: 80 },
-      // Stat out of bounds
-      { id: 'bad_num_3', name: 'Minus Pace', position: 'ST', nationality: 'Brazil', age: 25, overallRating: 80, pace: -5, shooting: 80, passing: 80, dribbling: 80, defending: 80, physical: 80 },
-      // Non-numeric string
-      { id: 'bad_num_4', name: 'String Stat', position: 'ST', nationality: 'Brazil', age: 'twenty', overallRating: 80, pace: 80, shooting: 80, passing: 80, dribbling: 80, defending: 80, physical: 80 },
-    ];
-
-    const report = await validatePlayerImport(badNumerics);
+  it('5. rejects negative, too large, fractional and non-numeric values', async () => {
+    const report = await validatePlayerImport([
+      catalogRow({ Speed: -5 }),
+      catalogRow({ CF: 151 }),
+      catalogRow({ Tackling: 7.5 }),
+      catalogRow({ Stamina: 'twenty' }),
+    ]);
     expect(report.invalidRows).toBe(4);
-    expect(report.errors[0].errors.some((e) => e.includes('Age must be an integer'))).toBe(true);
-    expect(report.errors[1].errors.some((e) => e.includes('Overall rating must be an integer between 40 and 99'))).toBe(true);
-    expect(report.errors[2].errors.some((e) => e.includes('Pace must be an integer between 1 and 99'))).toBe(true);
-    expect(report.errors[3].errors.some((e) => e.includes('Age must be a valid number'))).toBe(true);
+    expect(report.errors[0].errors[0]).toMatch(/^Speed must be a whole number from 0 to 150/);
+    expect(report.errors[1].errors[0]).toMatch(/^CF must be a whole number/);
+    expect(report.errors[2].errors[0]).toMatch(/^Tackling must be a whole number/);
+    expect(report.errors[3].errors[0]).toMatch(/^Stamina must be a whole number/);
   });
 
   // -------------------------------------------------------------------------
   // 6. Duplicate IDs within an uploaded file
   // -------------------------------------------------------------------------
   it('6. rejects duplicate IDs within the same import file and flags them', async () => {
-    const fileWithDuplicates = [
-      { id: 'dup_file_id_01', name: 'First Instance', position: 'ST', nationality: 'Argentina', age: 25, overallRating: 85, pace: 85, shooting: 85, passing: 85, dribbling: 85, defending: 40, physical: 75 },
-      { id: 'dup_file_id_01', name: 'Second Instance', position: 'RW', nationality: 'Argentina', age: 26, overallRating: 86, pace: 86, shooting: 86, passing: 86, dribbling: 86, defending: 40, physical: 75 },
-      { id: 'unique_file_id_02', name: 'Unique Record', position: 'CB', nationality: 'France', age: 27, overallRating: 82, pace: 75, shooting: 40, passing: 70, dribbling: 65, defending: 84, physical: 80 },
-    ];
-
-    const report = await validatePlayerImport(fileWithDuplicates);
+    const report = await validatePlayerImport([
+      catalogRow({ id: 'dup_file_id_01', 'Player Name': 'Test Import First Instance' }),
+      catalogRow({ id: 'dup_file_id_01', 'Player Name': 'Test Import Second Instance' }, 'RWF', 104),
+      catalogRow({ id: 'unique_file_id_02', 'Player Name': 'Test Import Unique Record' }, 'CB', 102),
+    ]);
     expect(report.totalRows).toBe(3);
     expect(report.duplicateRows).toBe(1);
     expect(report.duplicateIds).toContain('dup_file_id_01');
-    expect(report.invalidRows).toBe(1); // second instance is marked invalid
+    expect(report.invalidRows).toBe(1);
     expect(report.errors.some((e) => e.errors[0].includes("Duplicate player ID 'dup_file_id_01'"))).toBe(true);
   });
 
@@ -276,130 +264,64 @@ test_import_csv_01,Gabriel Martin,LW,Brazil,23,6.5,88,82,78,86,45,74,84`;
   // 7. Existing player IDs being skipped
   // -------------------------------------------------------------------------
   it('7. detects existing database player IDs and skips them without failing the batch', async () => {
-    // Official catalog player already in fuboauc_test
-    const existingPlayer = await prisma.player.findFirst();
+    const existingPlayer = await prisma.player.findFirst({ where: { id: { startsWith: 'player_' } } });
     expect(existingPlayer).not.toBeNull();
     const existingId = existingPlayer!.id;
 
-    const batch = [
-      {
-        id: existingId, // already exists
-        name: 'Should Be Skipped',
-        position: 'CM',
-        nationality: 'Spain',
-        age: 30,
-        overallRating: 85,
-        pace: 75,
-        shooting: 75,
-        passing: 85,
-        dribbling: 80,
-        defending: 70,
-        physical: 75,
-      },
-    ];
+    const batch = [catalogRow({ id: existingId, 'Player Name': 'Test Import Should Be Skipped' }, 'CMF', 99)];
 
     const report = await validatePlayerImport(batch);
-    expect(report.totalRows).toBe(1);
     expect(report.existingSkipped).toBe(1);
     expect(report.newPlayers).toBe(0);
     expect(report.existingIds).toContain(existingId);
 
     const result = await executePlayerImport(batch);
-    expect(result.success).toBe(true);
     expect(result.insertedCount).toBe(0);
 
-    // Verify existing player data was NOT altered
     const checkDb = await prisma.player.findUnique({ where: { id: existingId } });
     expect(checkDb?.name).toBe(existingPlayer!.name);
+    expect(checkDb?.overallRating).toBe(existingPlayer!.overallRating);
   });
 
   // -------------------------------------------------------------------------
   // 8. Repeated import not creating duplicates (Idempotency)
   // -------------------------------------------------------------------------
   it('8. ensures repeated imports are idempotent and do not duplicate records', async () => {
-    const playerRow = [
-      {
-        id: 'test_import_idempotent_01',
-        name: 'Idempotent Test Player',
-        position: 'ST',
-        nationality: 'Italy',
-        age: 24,
-        overallRating: 81,
-        pace: 82,
-        shooting: 81,
-        passing: 74,
-        dribbling: 79,
-        defending: 38,
-        physical: 75,
-      },
-    ];
+    const playerRow = [catalogRow({ id: 'test_import_idempotent_01', 'Player Name': 'Test Import Idempotent' }, 'CF', 103)];
 
-    // First import: inserts 1
     const res1 = await executePlayerImport(playerRow);
     expect(res1.insertedCount).toBe(1);
 
-    // Second import with identical payload: skips 1, inserts 0
     const res2 = await executePlayerImport(playerRow);
     expect(res2.insertedCount).toBe(0);
     expect(res2.report.existingSkipped).toBe(1);
-    expect(res2.report.newPlayers).toBe(0);
 
-    // Verify only 1 instance exists in database
-    const count = await prisma.player.count({
-      where: { id: 'test_import_idempotent_01' },
-    });
-    expect(count).toBe(1);
+    expect(await prisma.player.count({ where: { id: 'test_import_idempotent_01' } })).toBe(1);
   });
 
   // -------------------------------------------------------------------------
   // 9. Unauthorized users being rejected
   // -------------------------------------------------------------------------
   it('9. rejects unauthorized requests: 401 for unauthenticated, 403 for non-admin users', async () => {
-    // 9a. No session token -> 401
     const unauthReq = new NextRequest('http://localhost:3000/api/players/import', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ data: [], action: 'validate' }),
     });
-    const unauthRes = await importRouteHandler(unauthReq);
-    expect(unauthRes.status).toBe(401);
+    expect((await importRouteHandler(unauthReq)).status).toBe(401);
 
-    // 9b. Normal user with role: USER -> 403
     const normalReq = new NextRequest('http://localhost:3000/api/players/import', {
       method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        Authorization: `Bearer ${normalToken}`,
-      },
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${normalToken}` },
       body: JSON.stringify({ data: [], action: 'validate' }),
     });
-    const normalRes = await importRouteHandler(normalReq);
-    expect(normalRes.status).toBe(403);
+    expect((await importRouteHandler(normalReq)).status).toBe(403);
 
-    // 9c. Admin user -> 200 OK (with valid payload)
     const adminReq = new NextRequest('http://localhost:3000/api/players/import', {
       method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        Authorization: `Bearer ${adminToken}`,
-      },
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${adminToken}` },
       body: JSON.stringify({
-        data: [
-          {
-            id: 'test_import_api_admin_01',
-            name: 'Admin Authorized Player',
-            position: 'CAM',
-            nationality: 'Netherlands',
-            age: 25,
-            overallRating: 84,
-            pace: 80,
-            shooting: 82,
-            passing: 86,
-            dribbling: 85,
-            defending: 50,
-            physical: 70,
-          },
-        ],
+        data: [catalogRow({ id: 'test_import_api_admin_01', 'Player Name': 'Test Import Admin Authorized' }, 'AMF', 106)],
         action: 'confirm',
       }),
     });
@@ -409,100 +331,54 @@ test_import_csv_01,Gabriel Martin,LW,Brazil,23,6.5,88,82,78,86,45,74,84`;
     expect(adminData.success).toBe(true);
     expect(adminData.insertedCount).toBe(1);
 
-    // Verify response does not leak internal numerical ratings
-    expect(adminData.insertedPlayers[0].pace).toBeUndefined();
-    expect(adminData.insertedPlayers[0].overallRating).toBeUndefined();
-    expect(adminData.report.validPlayers[0].pace).toBeUndefined();
-    expect(adminData.report.validPlayers[0].overallRating).toBeUndefined();
+    // The response carries the overall, never the individual stats or position ratings.
+    expect(adminData.insertedPlayers[0].overallRating).toBe(106);
+    expect(adminData.insertedPlayers[0].finishing).toBeUndefined();
+    expect(adminData.report.validPlayers[0].overallRating).toBe(106);
+    expect(adminData.report.validPlayers[0].finishing).toBeUndefined();
+    expect(adminData.report.validPlayers[0].ratingAMF).toBeUndefined();
 
-    // 9d. Validate action response also sanitizes internal ratings
     const validateReq = new NextRequest('http://localhost:3000/api/players/import', {
       method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        Authorization: `Bearer ${adminToken}`,
-      },
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${adminToken}` },
       body: JSON.stringify({
-        data: [
-          {
-            id: 'test_import_validate_only',
-            name: 'Validate Only Player',
-            position: 'ST',
-            nationality: 'France',
-            age: 24,
-            overallRating: 85,
-            pace: 90,
-            shooting: 85,
-            passing: 75,
-            dribbling: 84,
-            defending: 40,
-            physical: 76,
-          },
-        ],
+        data: toCsv([catalogRow({ id: 'test_import_validate_only', 'Player Name': 'Test Import Validate Only' })]),
+        format: 'csv',
         action: 'validate',
       }),
     });
     const validateRes = await importRouteHandler(validateReq);
     expect(validateRes.status).toBe(200);
     const validateData = await validateRes.json();
-    expect(validateData.success).toBe(true);
     expect(validateData.report.validPlayers[0].id).toBe('test_import_validate_only');
-    expect(validateData.report.validPlayers[0].pace).toBeUndefined();
-    expect(validateData.report.validPlayers[0].overallRating).toBeUndefined();
+    expect(validateData.report.validPlayers[0].speed).toBeUndefined();
+    expect(await prisma.player.count({ where: { id: 'test_import_validate_only' } })).toBe(0);
   });
 
   // -------------------------------------------------------------------------
-  // 10. Public APIs continuing to hide internal ratings
+  // 10. Public APIs: overall, Best Fit and key stats only
   // -------------------------------------------------------------------------
-  it('10. verifies public player APIs strictly hide numerical ratings for imported players', async () => {
-    // Insert a player with ratings
+  it('10. public player APIs show Best Fit and price for imported players, and no rating of any kind', async () => {
     await executePlayerImport([
-      {
-        id: 'test_import_scouting_check_01',
-        name: 'Hidden Ratings Player',
-        position: 'RW',
-        nationality: 'Spain',
-        age: 22,
-        overallRating: 88,
-        performanceCategory: 'STAR',
-        pace: 92,
-        shooting: 84,
-        passing: 81,
-        dribbling: 89,
-        defending: 40,
-        physical: 72,
-        basePrice: 9.0,
-      },
+      catalogRow({ id: 'test_import_scouting_check_01', 'Player Name': 'Test Import Public Card', Speed: 95, Dribbling: 91 }, 'RWF', 107),
     ]);
 
-    // Query through public service getPlayerById
     const publicPlayer = await getPlayerById('test_import_scouting_check_01');
+    expect(publicPlayer.name).toBe('Test Import Public Card');
+    expect(publicPlayer.primaryPosition).toBe('RWF');
+    expect(publicPlayer.bestFit).toBe('RWF');
+    expect(publicPlayer.basePrice).toBe(12); // the STAR tier price
 
-    // Safe scouting fields must be present
-    expect(publicPlayer.id).toBe('test_import_scouting_check_01');
-    expect(publicPlayer.name).toBe('Hidden Ratings Player');
-    expect(publicPlayer.primaryPosition).toBe('RW');
-    expect(publicPlayer.nationality).toBe('Spain');
-    expect(publicPlayer.basePrice).toBe(9.0);
-
-    // Internal simulation ratings MUST NOT exist on public DTO
     const rawDto = publicPlayer as any;
-    expect(rawDto.overallRating).toBeUndefined();
-    expect(rawDto.performanceCategory).toBeUndefined();
-    expect(rawDto.pace).toBeUndefined();
-    expect(rawDto.shooting).toBeUndefined();
-    expect(rawDto.passing).toBeUndefined();
-    expect(rawDto.dribbling).toBeUndefined();
-    expect(rawDto.defending).toBeUndefined();
-    expect(rawDto.physical).toBeUndefined();
-    expect(rawDto.goalkeeperRating).toBeUndefined();
+    for (const hidden of ['overallRating', 'keyStats', 'performanceCategory', 'speed', 'dribbling', 'finishing', 'tackling', 'ratingRWF', 'ratingGK', 'pkTaker']) {
+      expect(rawDto[hidden]).toBeUndefined();
+    }
 
-    // Catalog listing must also hide internal attributes
-    const catalog = await getPlayers({ search: 'Hidden Ratings Player' });
-    expect(catalog.players.length).toBeGreaterThan(0);
+    const catalog = await getPlayers({ search: 'Test Import Public Card' });
     const catalogPlayer = catalog.players.find((p) => p.id === 'test_import_scouting_check_01') as any;
+    expect(catalogPlayer.basePrice).toBe(12);
     expect(catalogPlayer.overallRating).toBeUndefined();
-    expect(catalogPlayer.pace).toBeUndefined();
+    expect(catalogPlayer.finishing).toBeUndefined();
   });
 
   // -------------------------------------------------------------------------
@@ -529,8 +405,8 @@ test_import_csv_01,Gabriel Martin,LW,Brazil,23,6.5,88,82,78,86,45,74,84`;
     };
 
     const batch = [
-      { id: 'ok_first', name: 'P1', position: 'ST', nationality: 'Brazil', age: 25, overallRating: 80, pace: 80, shooting: 80, passing: 80, dribbling: 80, defending: 80, physical: 80 },
-      { id: 'fail_on_second', name: 'P2', position: 'CB', nationality: 'Brazil', age: 25, overallRating: 80, pace: 80, shooting: 80, passing: 80, dribbling: 80, defending: 80, physical: 80 },
+      catalogRow({ id: 'ok_first', 'Player Name': 'Test Import P1' }),
+      catalogRow({ id: 'fail_on_second', 'Player Name': 'Test Import P2' }, 'CB', 99),
     ];
 
     await expect(executePlayerImport(batch, mockPrisma as any)).rejects.toThrow('Simulated database write conflict');

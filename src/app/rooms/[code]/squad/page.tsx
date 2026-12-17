@@ -112,7 +112,7 @@ export default function SquadDashboardPage() {
       const matchesSearch =
         p.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
         p.primaryPosition.toLowerCase().includes(searchTerm.toLowerCase()) ||
-        p.nationality.toLowerCase().includes(searchTerm.toLowerCase());
+        (p.nationality ?? '').toLowerCase().includes(searchTerm.toLowerCase());
 
       const matchesPosition =
         positionFilter === 'ALL' ||
@@ -299,19 +299,20 @@ function SquadPlayerCard({ player }: { player: SquadPlayerItem }) {
         <h3 className="font-display text-xl leading-[0.95] tracking-wide text-ink group-hover:text-arena-green transition-colors">
           {player.name}
         </h3>
-        <span className="text-[11px] text-arena-muted block mt-1">
-          {player.nationality} • {player.age} yrs
-        </span>
-
+        {(player.nationality || player.age) && (
+          <span className="text-[11px] text-arena-muted block mt-1">
+            {[player.nationality, player.age ? `${player.age} yrs` : null].filter(Boolean).join(' • ')}
+          </span>
+        )}
         {/* Player Scouting Info */}
         <dl className="grid grid-cols-2 mt-3 border-t border-hairline-soft pt-2 font-cond text-xs">
           <div>
-            <dt className="text-arena-muted uppercase tracking-[0.1em] text-[10px] font-semibold">Position</dt>
+            <dt className="text-arena-muted uppercase tracking-[0.1em] text-[10px] font-semibold">Best Fit</dt>
             <dd className="font-bold text-ink">{player.primaryPosition}</dd>
           </div>
           <div>
-            <dt className="text-arena-muted uppercase tracking-[0.1em] text-[10px] font-semibold">Age</dt>
-            <dd className="font-bold text-ink">{player.age ? `${player.age} yrs` : '—'}</dd>
+            <dt className="text-arena-muted uppercase tracking-[0.1em] text-[10px] font-semibold">Also plays</dt>
+            <dd className="font-bold text-ink">{player.secondaryPosition || '—'}</dd>
           </div>
         </dl>
 

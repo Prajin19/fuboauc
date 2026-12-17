@@ -1,4 +1,5 @@
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
+import { enginePlayerInputs } from '../src/modules/simulation/rating-inputs';
 import { createServer } from 'http';
 import { io as ClientSocket, Socket as ClientSocketType } from 'socket.io-client';
 import { prisma } from '../src/lib/prisma';
@@ -151,7 +152,7 @@ describe('Fix 5 — Player Scouting Security & Internal Ratings Masking', () => 
   });
 
   // Scenario 1: Auction snapshot excludes overallRating
-  it('Scenario 1: Auction snapshot excludes overallRating from currentLot.player and serialized JSON', async () => {
+  it('Scenario 1: Auction snapshot excludes overallRating, key stats and raw stats from currentLot.player', async () => {
     const snapshot = await getAuctionSnapshot(roomId);
     expect(snapshot).not.toBeNull();
     expect(snapshot!.currentLot).toBeDefined();
@@ -160,10 +161,12 @@ describe('Fix 5 — Player Scouting Security & Internal Ratings Masking', () => 
     const player = snapshot!.currentLot!.player;
     expect((player as any).overallRating).toBeUndefined();
 
-    // Verify raw JSON serialization does not contain overallRating key
+    // Nor does the serialized player carry any rating
     const jsonStr = JSON.stringify(player);
     const parsed = JSON.parse(jsonStr);
     expect('overallRating' in parsed).toBe(false);
+    expect('keyStats' in parsed).toBe(false);
+    expect('finishing' in parsed).toBe(false); // the raw stats stay hidden
   });
 
   // Scenario 2: Auction snapshot excludes performanceCategory
@@ -217,6 +220,8 @@ describe('Fix 5 — Player Scouting Security & Internal Ratings Masking', () => 
     for (const p of result.players) {
       const parsed = JSON.parse(JSON.stringify(p));
       expect('overallRating' in parsed).toBe(false);
+    expect('keyStats' in parsed).toBe(false);
+    expect('finishing' in parsed).toBe(false); // the raw stats stay hidden
       expect('performanceCategory' in parsed).toBe(false);
       expect('pace' in parsed).toBe(false);
       expect('shooting' in parsed).toBe(false);
@@ -241,6 +246,8 @@ describe('Fix 5 — Player Scouting Security & Internal Ratings Masking', () => 
 
     const parsed = JSON.parse(JSON.stringify(playerDetail));
     expect('overallRating' in parsed).toBe(false);
+    expect('keyStats' in parsed).toBe(false);
+    expect('finishing' in parsed).toBe(false); // the raw stats stay hidden
     expect('performanceCategory' in parsed).toBe(false);
     expect('pace' in parsed).toBe(false);
     expect('shooting' in parsed).toBe(false);
@@ -310,6 +317,8 @@ describe('Fix 5 — Player Scouting Security & Internal Ratings Masking', () => 
     if (finalizeResult!.player) {
       const parsed = JSON.parse(JSON.stringify(finalizeResult!.player));
       expect('overallRating' in parsed).toBe(false);
+    expect('keyStats' in parsed).toBe(false);
+    expect('finishing' in parsed).toBe(false); // the raw stats stay hidden
       expect('performanceCategory' in parsed).toBe(false);
       expect('pace' in parsed).toBe(false);
     }
@@ -326,6 +335,8 @@ describe('Fix 5 — Player Scouting Security & Internal Ratings Masking', () => 
     if (reconnectSnapshot!.currentLot?.player) {
       const parsed = JSON.parse(JSON.stringify(reconnectSnapshot!.currentLot.player));
       expect('overallRating' in parsed).toBe(false);
+    expect('keyStats' in parsed).toBe(false);
+    expect('finishing' in parsed).toBe(false); // the raw stats stay hidden
       expect('performanceCategory' in parsed).toBe(false);
       expect('pace' in parsed).toBe(false);
       expect('defending' in parsed).toBe(false);
@@ -352,6 +363,8 @@ describe('Fix 5 — Player Scouting Security & Internal Ratings Masking', () => 
     for (const p of squad.allPlayers) {
       const parsedPlayer = JSON.parse(JSON.stringify(p));
       expect('overallRating' in parsedPlayer).toBe(false);
+    expect('keyStats' in parsedPlayer).toBe(false);
+    expect('finishing' in parsedPlayer).toBe(false); // the raw stats stay hidden
       expect('performanceCategory' in parsedPlayer).toBe(false);
       expect('pace' in parsedPlayer).toBe(false);
       expect('shooting' in parsedPlayer).toBe(false);
@@ -368,8 +381,8 @@ describe('Fix 5 — Player Scouting Security & Internal Ratings Masking', () => 
     const rawPlayer = {
       id: 'p-trade-1',
       name: 'Test Midfielder',
-      primaryPosition: 'CM',
-      secondaryPosition: 'CAM',
+      primaryPosition: 'CMF',
+      secondaryPosition: 'AMF',
       nationality: 'Spain',
       overallRating: 87,
       performanceCategory: 'STAR',
@@ -391,7 +404,7 @@ describe('Fix 5 — Player Scouting Security & Internal Ratings Masking', () => 
     expect('pace' in parsedItem).toBe(false);
     expect(parsedItem.id).toBe('p-trade-1');
     expect(parsedItem.name).toBe('Test Midfielder');
-    expect(parsedItem.primaryPosition).toBe('CM');
+    expect(parsedItem.primaryPosition).toBe('CMF');
     expect(parsedItem.nationality).toBe('Spain');
     expect(parsedItem.purchasePrice).toBe(12.5);
 
@@ -413,8 +426,8 @@ describe('Fix 5 — Player Scouting Security & Internal Ratings Masking', () => 
     expect(dbPlayers.length).toBeGreaterThan(0);
     const dbPlayer = dbPlayers[0];
     expect(dbPlayer.overallRating).toBeGreaterThan(0);
-    expect(dbPlayer.pace).toBeGreaterThan(0);
-    expect(dbPlayer.shooting).toBeGreaterThan(0);
+    expect(dbPlayer.finishing).toBeGreaterThan(0);
+    expect(dbPlayer.ratingCF).toBeGreaterThan(0);
     expect(dbPlayer.performanceCategory).toBeDefined();
 
     // Verify simulation engine can execute with full internal attributes
@@ -437,16 +450,9 @@ describe('Fix 5 — Player Scouting Security & Internal Ratings Masking', () => 
     const outfieldPlayer = {
       id: dbPlayer.id,
       name: dbPlayer.name,
-      overallRating: dbPlayer.overallRating,
-      pace: dbPlayer.pace,
-      shooting: dbPlayer.shooting,
-      passing: dbPlayer.passing,
-      dribbling: dbPlayer.dribbling,
-      defending: dbPlayer.defending,
-      physical: dbPlayer.physical,
-      goalkeeperRating: dbPlayer.goalkeeperRating,
+      ...enginePlayerInputs(dbPlayer, 'CF'),
       primaryPosition: dbPlayer.primaryPosition,
-      assignedPosition: 'ST' as any,
+      assignedPosition: 'CF' as any,
       isGoalkeeper: false,
     };
 
@@ -498,9 +504,9 @@ describe('Fix 5 — Player Scouting Security & Internal Ratings Masking', () => 
       fullName: 'Lionel Andrés Messi',
       photoUrl: 'https://example.com/messi.jpg',
       imageUrl: 'https://example.com/messi.jpg',
-      primaryPosition: PlayerPosition.RW,
-      secondaryPosition: PlayerPosition.CAM,
-      secondaryPositions: [PlayerPosition.CAM],
+      primaryPosition: PlayerPosition.RWF,
+      secondaryPosition: PlayerPosition.AMF,
+      secondaryPositions: [PlayerPosition.AMF],
       nationality: 'Argentina',
       age: 36,
       activeYears: '2004-Present',
@@ -525,12 +531,14 @@ describe('Fix 5 — Player Scouting Security & Internal Ratings Masking', () => 
 
     expect(jsonParsed.id).toBe('p-100');
     expect(jsonParsed.name).toBe('Lionel Messi');
-    expect(jsonParsed.primaryPosition).toBe('RW');
+    expect(jsonParsed.primaryPosition).toBe('RWF');
     expect(jsonParsed.nationality).toBe('Argentina');
     expect(jsonParsed.basePrice).toBe(25.0);
 
     // Verify hidden attributes are completely omitted
     expect('overallRating' in jsonParsed).toBe(false);
+    expect('keyStats' in jsonParsed).toBe(false);
+    expect('finishing' in jsonParsed).toBe(false); // the raw stats stay hidden
     expect('performanceCategory' in jsonParsed).toBe(false);
     expect('pace' in jsonParsed).toBe(false);
     expect('shooting' in jsonParsed).toBe(false);

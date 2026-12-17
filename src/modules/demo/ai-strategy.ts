@@ -169,9 +169,15 @@ export function positionScarcity(position: PlayerPosition, ctx: LotContext, limi
   return clamp(needing / (likely + 1), 0, 1);
 }
 
+/** Overall ratings run 90-110: worth grows by 1 every WORTH_STEP points above WORTH_FLOOR. */
+export const WORTH_FLOOR = 88;
+export const WORTH_STEP = 8;
+/** A player rated this high (the top price tier) is a star signing. */
+export const STAR_RATING = 108;
+
 /** How valuable a player of this rating is, before squad needs (steeper with starPower). */
 export function playerWorth(rating: number, starPower: number): number {
-  return Math.pow(Math.max(1, rating - 68) / 12, starPower);
+  return Math.pow(Math.max(1, rating - WORTH_FLOOR) / WORTH_STEP, starPower);
 }
 
 export function appraise(input: AppraisalInput): Appraisal {
@@ -279,7 +285,7 @@ export function appraise(input: AppraisalInput): Appraisal {
     const gain = bestEleven([...me.squad, p]).totalRating - bestEleven(me.squad).totalRating;
     if (gain >= 1) {
       role = 1 + 0.5 * Math.min(1, gain / 12);
-      motive = p.rating >= 90 ? 'star' : 'upgrade';
+      motive = p.rating >= STAR_RATING ? 'star' : 'upgrade';
       reason = 'an upgrade on its starting eleven';
       // Re-offered at under half his catalog price: up to half that price, from the money it
       // means to spend at most (the 5% it keeps back still stays).

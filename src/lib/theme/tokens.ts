@@ -23,6 +23,7 @@ export const TOKEN_NAMES = [
   'danger', 'on-danger', 'danger-text',
   'band', 'on-band', 'band-muted', 'band-accent', 'band-danger', 'band-signal', 'band-signal-danger',
   'pitch', 'pitch-2', 'pitch-3', 'pitch-4', 'pitch-text',
+  'primary', 'on-primary', 'secondary', 'on-secondary', 'secondary-strong', 'nav', 'on-nav', 'nav-muted',
 ] as const;
 
 export type TokenName = (typeof TOKEN_NAMES)[number];
@@ -71,6 +72,14 @@ export const DEFAULT_LIGHT: ThemeTokens = {
   'pitch-3': '#1a4a2c',
   'pitch-4': '#2f8f5b',
   'pitch-text': '#0d2818',
+  primary: '#111111',
+  'on-primary': '#ffffff',
+  secondary: '#007d48',
+  'on-secondary': '#ffffff',
+  'secondary-strong': '#007d48',
+  nav: '#111111',
+  'on-nav': '#ffffff',
+  'nav-muted': '#949494',
 };
 
 /** Default Dark (the Away kit of Auction Arena): the same black, white and green on dark ground. */
@@ -114,6 +123,14 @@ export const DEFAULT_DARK: ThemeTokens = {
   'pitch-3': '#1a4a2c',
   'pitch-4': '#2f8f5b',
   'pitch-text': '#7fd0a1',
+  primary: '#18191c',
+  'on-primary': '#ffffff',
+  secondary: '#008450',
+  'on-secondary': '#ffffff',
+  'secondary-strong': '#008450',
+  nav: '#050506',
+  'on-nav': '#ffffff',
+  'nav-muted': '#9a9a9c',
 };
 
 function darker(a: string, b: string) {
@@ -138,6 +155,57 @@ function capLuminance(hex: string, max: number) {
   let c = hex;
   for (let t = 0.05; luminance(c) > max && t <= 1; t += 0.05) c = mix(hex, '#000000', t);
   return c;
+}
+
+/** The first mix of `hex` toward black or white (smallest step first) that passes `ok`, or null. */
+function shiftUntil(hex: string, ok: (c: string) => boolean): string | null {
+  if (ok(hex)) return hex;
+  for (let t = 0.04; t <= 1.0001; t += 0.04) {
+    for (const end of ['#000000', WHITE]) {
+      const c = mix(hex, end, t);
+      if (ok(c)) return c;
+    }
+  }
+  return null;
+}
+
+/** Two kit colours of one hue family (or two neutrals) at about the same lightness: a bar in one merges into the other. */
+function tooClose(a: string, b: string) {
+  const dh = Math.abs(hue(a) - hue(b));
+  const sameFamily = isNeutral(a) && isNeutral(b) ? true : !isNeutral(a) && !isNeutral(b) && Math.min(dh, 360 - dh) < 30;
+  return sameFamily && contrast(a, b) < 1.5;
+}
+
+/**
+ * The secondary kit colour's fixed slots, the same for every club and custom theme (see "Kit themes" in
+ * globals.css): top bar (nav), calls to action, avatar, tab counts and underline, the footer rule.
+ * - on-*: black or white, whichever reads better (so a white, cream or gold secondary gets dark text).
+ * - secondary-strong: the secondary shifted until its text reads at 4.5:1 and it shows on the page at 3:1.
+ * - nav: the secondary; secondary-strong when the secondary can't carry its text or sits too close to the
+ *   primary (then pushed apart from it); the primary only if the bar would still be unreadable.
+ */
+function secondarySlots(p: string, s: string, canvas: string) {
+  const onPrimary = textOn(p);
+  const onSecondary = textOn(s);
+  const secondaryStrong =
+    shiftUntil(s, (c) => contrast(c, onSecondary) >= 4.5 && contrast(c, canvas) >= 3) ?? ensureContrast(s, onSecondary, 4.5);
+  let nav = s;
+  if (contrast(s, onSecondary) < 4.5 || tooClose(p, s)) {
+    nav = secondaryStrong;
+    if (tooClose(p, nav)) nav = shiftUntil(nav, (c) => !tooClose(p, c) && contrast(c, textOn(c)) >= 4.5) ?? nav;
+  }
+  let onNav = textOn(nav);
+  if (contrast(nav, onNav) < 4.5) [nav, onNav] = [p, onPrimary];
+  return {
+    primary: p,
+    'on-primary': onPrimary,
+    secondary: s,
+    'on-secondary': onSecondary,
+    'secondary-strong': secondaryStrong,
+    nav,
+    'on-nav': onNav,
+    'nav-muted': ensureContrast(mix(onNav, nav, 0.45), nav, 4.5),
+  };
 }
 
 /**
@@ -266,5 +334,6 @@ export function buildKitTheme(mode: ThemeMode, primary: string, secondary: strin
     'pitch-3': pitch3,
     'pitch-4': pitch4,
     'pitch-text': pitchText,
+    ...secondarySlots(p, s, canvas),
   };
 }

@@ -11,11 +11,10 @@ interface PlayerCardProps {
     photoUrl?: string | null;
     primaryPosition: PlayerPosition | string;
     secondaryPosition?: PlayerPosition | string | null;
-    nationality: string;
-    overallRating?: number;
+    nationality?: string | null;
     performanceCategory?: PlayerCategory | string;
     basePrice?: number;
-    age?: number;
+    age?: number | null;
     bio?: string;
     activeYears?: string | null;
     careerStatus?: string;
@@ -54,11 +53,11 @@ export default function PlayerCard({
           tag: 'DEFENDER',
           textColor: 'text-arena-gold',
         };
-      case 'CDM':
-      case 'CM':
-      case 'CAM':
-      case 'LM':
-      case 'RM':
+      case 'DMF':
+      case 'CMF':
+      case 'AMF':
+      case 'LMF':
+      case 'RMF':
         return {
           border: 'border-arena-cardBorder hover:border-ink',
           badge: 'bg-arena-purple text-white font-bold',
@@ -66,10 +65,10 @@ export default function PlayerCard({
           tag: 'MIDFIELDER',
           textColor: 'text-arena-purple',
         };
-      case 'ST':
       case 'CF':
-      case 'LW':
-      case 'RW':
+      case 'SS':
+      case 'LWF':
+      case 'RWF':
       default:
         return {
           border: 'border-arena-cardBorder hover:border-ink',
@@ -134,9 +133,11 @@ export default function PlayerCard({
             {player.careerStatus || style.tag}
           </span>
         </div>
-        <span className="absolute bottom-0 left-0 px-2 py-1 bg-ink font-cond text-[10px] font-bold uppercase tracking-[0.14em] text-white">
-          {player.nationality}
-        </span>
+        {player.nationality && (
+          <span className="absolute bottom-0 left-0 px-2 py-1 bg-ink font-cond text-[10px] font-bold uppercase tracking-[0.14em] text-white">
+            {player.nationality}
+          </span>
+        )}
       </div>
 
       <div className={`flex-1 flex flex-col ${isSmall ? 'px-2.5 py-2.5' : 'px-3.5 py-3'}`}>

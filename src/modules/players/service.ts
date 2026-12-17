@@ -1,76 +1,67 @@
+import { readFileSync } from 'fs';
+import path from 'path';
 import { prisma } from '@/lib/prisma';
-import { INITIAL_PLAYER_CATALOG } from './data/players-catalog';
 import { PLAYER_PHOTOS } from './data/player-photos';
-import { PlayerFilter, PlayerInput, POSITION_TO_GROUP, GROUP_TO_POSITIONS } from './types';
-import { calculateBasePrice } from './rating-pricing';
-import { PlayerPosition, PlayerCategory, CareerStatus } from '@prisma/client';
+import { PlayerFilter, PlayerInput, GROUP_TO_POSITIONS } from './types';
+import { CATALOG_CSV_PATH, parseCatalogCsv } from './csv-catalog';
+import { catalogData } from './catalog-data';
 import { toScoutingPlayerDto } from './scouting-dto';
+import { playerPriceTier } from './rating-pricing';
+
+/** The player catalog from prisma/data/players.csv; throws if any row is wrong. */
+export function loadPlayerCatalog(file = path.join(process.cwd(), CATALOG_CSV_PATH)): PlayerInput[] {
+  const { players, errors } = parseCatalogCsv(readFileSync(file, 'utf8'));
+  if (errors.length > 0) {
+    const shown = errors.slice(0, 5).map((e) => `row ${e.row}${e.name ? ` (${e.name})` : ''}: ${e.errors.join('; ')}`);
+    throw new Error(`${file}: ${errors.length} bad row(s)\n${shown.join('\n')}`);
+  }
+  return players;
+}
 
 /**
- * Seeds or updates the global player catalog safely via upsert.
- * Ensures existing records are never wiped and custom players can be added without code rewrites.
+ * Loads the player catalog (prisma/data/players.csv unless a catalog is given), matching players
+ * by id: new players are created, players whose data differs from the file are updated, and
+ * unchanged rows are not written, so running it again is cheap and only brings the table in line
+ * with the file. Players that are not in the catalog are left alone.
  */
 export async function seedPlayersDatabase(customCatalog?: PlayerInput[]): Promise<{ count: number }> {
-  const catalog = customCatalog || INITIAL_PLAYER_CATALOG;
-  let count = 0;
-
-  for (const p of catalog) {
-    const basePrice = p.basePrice ?? calculateBasePrice(p.overallRating, p.performanceCategory);
+  const catalog = customCatalog || loadPlayerCatalog();
+  const rows = catalog.map((p) => {
     const id = p.id || `player_${p.name.toLowerCase().replace(/[^a-z0-9]/g, '_')}`;
-    const photoUrl = p.photoUrl || PLAYER_PHOTOS[id] || null;
+    const fields = {
+      name: p.name,
+      photoUrl: p.photoUrl || PLAYER_PHOTOS[id] || null,
+      primaryPosition: p.primaryPosition,
+      secondaryPosition: p.secondaryPosition || null,
+      nationality: p.nationality ?? null,
+      age: p.age ?? null,
+      activeYears: p.activeYears || null,
+      careerStatus: p.careerStatus || 'ACTIVE',
+      previousClubs: p.previousClubs || [],
+      bio: p.bio || null,
+      basePrice: p.basePrice ?? playerPriceTier(p.overallRating).basePrice,
+      overallRating: p.overallRating,
+      performanceCategory: p.performanceCategory,
+      ...catalogData(p),
+    };
+    return { id, fields };
+  });
 
-    await prisma.player.upsert({
-      where: { id },
-      update: {
-        name: p.name,
-        photoUrl,
-        primaryPosition: p.primaryPosition,
-        secondaryPosition: p.secondaryPosition || null,
-        nationality: p.nationality,
-        age: p.age,
-        activeYears: p.activeYears || null,
-        careerStatus: p.careerStatus || 'ACTIVE',
-        previousClubs: p.previousClubs || [],
-        bio: p.bio || null,
-        basePrice,
-        overallRating: p.overallRating,
-        performanceCategory: p.performanceCategory,
-        pace: p.pace,
-        shooting: p.shooting,
-        passing: p.passing,
-        dribbling: p.dribbling,
-        defending: p.defending,
-        physical: p.physical,
-        goalkeeperRating: p.goalkeeperRating ?? (p.primaryPosition === 'GK' ? p.overallRating : 10),
-      },
-      create: {
-        id,
-        name: p.name,
-        photoUrl,
-        primaryPosition: p.primaryPosition,
-        secondaryPosition: p.secondaryPosition || null,
-        nationality: p.nationality,
-        age: p.age,
-        activeYears: p.activeYears || null,
-        careerStatus: p.careerStatus || 'ACTIVE',
-        previousClubs: p.previousClubs || [],
-        bio: p.bio || null,
-        basePrice,
-        overallRating: p.overallRating,
-        performanceCategory: p.performanceCategory,
-        pace: p.pace,
-        shooting: p.shooting,
-        passing: p.passing,
-        dribbling: p.dribbling,
-        defending: p.defending,
-        physical: p.physical,
-        goalkeeperRating: p.goalkeeperRating ?? (p.primaryPosition === 'GK' ? p.overallRating : 10),
-      },
-    });
-    count++;
+  const existing = new Map(
+    (await prisma.player.findMany({ where: { id: { in: rows.map((r) => r.id) } } })).map((e) => [e.id, e])
+  );
+  const fresh = rows.filter((r) => !existing.has(r.id));
+  if (fresh.length > 0) {
+    await prisma.player.createMany({ data: fresh.map((r) => ({ id: r.id, ...r.fields })), skipDuplicates: true });
+  }
+  for (const { id, fields } of rows) {
+    const current = existing.get(id) as Record<string, unknown> | undefined;
+    if (!current) continue;
+    const changed = Object.entries(fields).some(([key, value]) => JSON.stringify(current[key]) !== JSON.stringify(value));
+    if (changed) await prisma.player.update({ where: { id }, data: fields });
   }
 
-  return { count };
+  return { count: rows.length };
 }
 
 /** Maximum number of players returned by one catalog page. */

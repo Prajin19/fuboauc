@@ -1,4 +1,5 @@
 import { MatchEventType } from '@prisma/client';
+import type { MatchReplay } from './replay-types';
 
 export interface SimulatedEvent {
   minute: number;
@@ -39,4 +40,6 @@ export interface MatchSimulationResult {
   statistics: SimulatedStatistics;
   reportText: string;
   mvpPlayerId: string;
+  /** The public replay: timeline with commentary, match stats and player match ratings. */
+  replay: MatchReplay;
 }

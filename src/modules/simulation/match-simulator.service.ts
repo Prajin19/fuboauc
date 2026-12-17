@@ -1,9 +1,10 @@
 import { prisma } from '@/lib/prisma';
-import { MatchStatus, TournamentStatus } from '@prisma/client';
+import { MatchStatus, Prisma, TournamentStatus } from '@prisma/client';
 import { simulateFootballMatch, SimTeamInput, SimTeamPlayer } from './match-engine.service';
+import type { MatchSimulationResult } from './types';
+import { enginePlayerInputs } from './rating-inputs';
 import { checkAndAdvanceTournament, getTournamentSnapshot } from '@/modules/tournament/tournament-lifecycle.service';
 import { TournamentError } from '@/modules/tournament/readiness.service';
-import { MatchDetailItem } from '@/modules/tournament/types';
 
 /**
  * Prepares team lineup data for the match engine.
@@ -32,17 +33,13 @@ async function getSimTeamInput(teamId: string): Promise<SimTeamInput> {
   const players: SimTeamPlayer[] = lineup.players.map((lp) => ({
     id: lp.player.id,
     name: lp.player.name,
-    overallRating: lp.player.overallRating,
-    pace: lp.player.pace,
-    shooting: lp.player.shooting,
-    passing: lp.player.passing,
-    dribbling: lp.player.dribbling,
-    defending: lp.player.defending,
-    physical: lp.player.physical,
-    goalkeeperRating: lp.player.goalkeeperRating,
+    // His rating at the place he plays, and his stats as the engine's attributes.
+    ...enginePlayerInputs(lp.player, lp.assignedPosition),
     primaryPosition: lp.player.primaryPosition,
     assignedPosition: lp.assignedPosition,
     isGoalkeeper: lp.isGoalkeeper,
+    pitchX: lp.pitchCoordinateX,
+    pitchY: lp.pitchCoordinateY,
   }));
 
   return {
@@ -59,10 +56,27 @@ async function getSimTeamInput(teamId: string): Promise<SimTeamInput> {
   };
 }
 
+/** A match whose result has been worked out but not saved yet (it is being shown live). */
+export interface PreparedMatch {
+  match: {
+    id: string;
+    tournamentId: string;
+    roundNumber: number;
+    matchOrder: number;
+    stage: string;
+    homeTeamId: string;
+    homeTeamName: string;
+    awayTeamId: string;
+    awayTeamName: string;
+  };
+  result: MatchSimulationResult;
+}
+
 /**
- * Simulates a single scheduled match and records events, statistics, and reports.
+ * Works out a scheduled match's result from both elevens (nothing is saved). The seed is fixed
+ * per match, so preparing the same match again gives the same result and replay.
  */
-export async function simulateMatch(matchId: string, currentUserId?: string) {
+export async function prepareMatchSimulation(matchId: string, currentUserId?: string): Promise<PreparedMatch> {
   const match = await prisma.match.findUnique({
     where: { id: matchId },
     include: {
@@ -97,7 +111,6 @@ export async function simulateMatch(matchId: string, currentUserId?: string) {
     }
   }
 
-  // 1. Prepare simulation inputs for home and away teams
   const [homeSimInput, awaySimInput] = await Promise.all([
     getSimTeamInput(match.homeTeamId),
     getSimTeamInput(match.awayTeamId),
@@ -105,15 +118,33 @@ export async function simulateMatch(matchId: string, currentUserId?: string) {
 
   const isKnockout = match.stage !== 'LEAGUE';
   const seed = match.seed ?? `${match.id}-${match.homeTeamId}-${match.awayTeamId}`;
-
-  // 2. Run simulation engine
   const result = simulateFootballMatch(homeSimInput, awaySimInput, isKnockout, seed);
 
-  // 3. Atomically persist match results, statistics, and events in database
+  return {
+    match: {
+      id: match.id,
+      tournamentId: match.tournamentId,
+      roundNumber: match.roundNumber,
+      matchOrder: match.matchOrder,
+      stage: match.stage,
+      homeTeamId: match.homeTeamId,
+      homeTeamName: match.homeTeam.name,
+      awayTeamId: match.awayTeamId,
+      awayTeamName: match.awayTeam.name,
+    },
+    result,
+  };
+}
+
+/**
+ * Saves a prepared match: score, statistics, key events and the replay, in one transaction that
+ * only a still-scheduled match passes; then advances the tournament (next knockout round,
+ * champion).
+ */
+export async function saveMatchResult({ match, result }: PreparedMatch): Promise<void> {
   await prisma.$transaction(async (tx) => {
-    // Update Match record
-    await tx.match.update({
-      where: { id: match.id },
+    const updated = await tx.match.updateMany({
+      where: { id: match.id, status: MatchStatus.SCHEDULED },
       data: {
         homeScore: result.homeScore,
         awayScore: result.awayScore,
@@ -125,33 +156,17 @@ export async function simulateMatch(matchId: string, currentUserId?: string) {
         simulatedAt: new Date(),
       },
     });
+    if (updated.count === 0) {
+      throw new TournamentError(`Match "${match.id}" has already been simulated`);
+    }
 
-    // Create MatchStatistics record
     await tx.matchStatistics.create({
       data: {
         matchId: match.id,
-        homePossession: result.statistics.homePossession,
-        awayPossession: result.statistics.awayPossession,
-        homeShots: result.statistics.homeShots,
-        awayShots: result.statistics.awayShots,
-        homeShotsOnTarget: result.statistics.homeShotsOnTarget,
-        awayShotsOnTarget: result.statistics.awayShotsOnTarget,
-        homeFouls: result.statistics.homeFouls,
-        awayFouls: result.statistics.awayFouls,
-        homeCorners: result.statistics.homeCorners,
-        awayCorners: result.statistics.awayCorners,
-        homeOffsides: result.statistics.homeOffsides,
-        awayOffsides: result.statistics.awayOffsides,
-        homeYellowCards: result.statistics.homeYellowCards,
-        awayYellowCards: result.statistics.awayYellowCards,
-        homeRedCards: result.statistics.homeRedCards,
-        awayRedCards: result.statistics.awayRedCards,
-        homeSaves: result.statistics.homeSaves,
-        awaySaves: result.statistics.awaySaves,
+        ...result.statistics,
       },
     });
 
-    // Create MatchEvent records
     if (result.events.length > 0) {
       await tx.matchEvent.createMany({
         data: result.events.map((e) => ({
@@ -165,14 +180,26 @@ export async function simulateMatch(matchId: string, currentUserId?: string) {
         })),
       });
     }
+
+    await tx.matchReplay.create({
+      data: { matchId: match.id, version: result.replay.version, data: result.replay as unknown as Prisma.InputJsonValue },
+    });
   });
 
-  // 4. Trigger tournament progression check (advances bracket / playoffs / crowns champion)
+  // Advances the bracket / playoffs, crowns the champion.
   await checkAndAdvanceTournament(match.tournamentId);
+}
 
-  // 5. Fetch updated match details with relations
-  const updatedMatch = await prisma.match.findUnique({
-    where: { id: match.id },
+/**
+ * Simulates a single scheduled match at once and records its result, statistics, events and
+ * replay (the live tournament shows each match first: see the phase driver).
+ */
+export async function simulateMatch(matchId: string, currentUserId?: string) {
+  const prepared = await prepareMatchSimulation(matchId, currentUserId);
+  await saveMatchResult(prepared);
+
+  return prisma.match.findUnique({
+    where: { id: matchId },
     include: {
       homeTeam: true,
       awayTeam: true,
@@ -187,22 +214,19 @@ export async function simulateMatch(matchId: string, currentUserId?: string) {
       mvpPlayer: true,
     },
   });
-
-  return updatedMatch;
 }
 
 /**
- * Automatic simulation: plays the next scheduled match of the room's running tournament
- * (earliest round first), creating the next knockout round first when one is due. Returns
- * the simulated match (null when there was nothing to play) and whether the tournament is
- * now complete.
+ * The next match of the room's running tournament (earliest round first), worked out but not
+ * saved, creating the next knockout round first when one is due. prepared is null when there is
+ * nothing to play; completed says whether the tournament is over.
  */
-export async function simulateNextScheduledMatch(
+export async function prepareNextScheduledMatch(
   roomId: string
-): Promise<{ tournamentId: string | null; match: Awaited<ReturnType<typeof simulateMatch>> | null; completed: boolean }> {
+): Promise<{ tournamentId: string | null; prepared: PreparedMatch | null; completed: boolean }> {
   const tournament = await prisma.tournament.findFirst({ where: { roomId }, orderBy: { createdAt: 'desc' } });
-  if (!tournament) return { tournamentId: null, match: null, completed: false };
-  if (tournament.status === TournamentStatus.COMPLETED) return { tournamentId: tournament.id, match: null, completed: true };
+  if (!tournament) return { tournamentId: null, prepared: null, completed: false };
+  if (tournament.status === TournamentStatus.COMPLETED) return { tournamentId: tournament.id, prepared: null, completed: true };
 
   const nextScheduled = () =>
     prisma.match.findFirst({
@@ -214,18 +238,10 @@ export async function simulateNextScheduledMatch(
     await checkAndAdvanceTournament(tournament.id);
     next = await nextScheduled();
   }
+  if (next) return { tournamentId: tournament.id, prepared: await prepareMatchSimulation(next.id), completed: false };
 
-  let match: Awaited<ReturnType<typeof simulateMatch>> | null = null;
-  if (next) {
-    try {
-      match = await simulateMatch(next.id);
-    } catch (err) {
-      // Simulated by someone else in the meantime: nothing to report for this step.
-      if (!(err instanceof TournamentError && /already been simulated/.test(err.message))) throw err;
-    }
-  }
   const after = await prisma.tournament.findUnique({ where: { id: tournament.id }, select: { status: true } });
-  return { tournamentId: tournament.id, match, completed: after?.status === TournamentStatus.COMPLETED };
+  return { tournamentId: tournament.id, prepared: null, completed: after?.status === TournamentStatus.COMPLETED };
 }
 
 /**

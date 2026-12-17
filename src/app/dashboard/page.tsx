@@ -86,7 +86,7 @@ export default function DashboardPage() {
           <div className="flex flex-col sm:flex-row gap-3">
             <Link
               href="/rooms/create"
-              className="h-11 px-5 rounded-full bg-arena-green text-white font-cond font-bold text-sm uppercase tracking-[0.12em] hover:bg-arena-green-hover transition-colors flex items-center justify-center gap-1.5 press"
+              className="slot-cta h-11 px-5 rounded-full bg-arena-green text-white font-cond font-bold text-sm uppercase tracking-[0.12em] hover:bg-arena-green-hover transition-colors flex items-center justify-center gap-1.5 press"
             >
               <Plus className="w-4 h-4" />
               <span>Create Room</span>
@@ -111,7 +111,7 @@ export default function DashboardPage() {
               />
               <button
                 type="submit"
-                className="px-4 bg-white text-ink font-cond font-bold text-sm uppercase tracking-[0.12em] hover:bg-white/90 transition-colors"
+                className="slot-cta px-4 bg-white text-ink font-cond font-bold text-sm uppercase tracking-[0.12em] hover:bg-white/90 transition-colors"
               >
                 Join
               </button>

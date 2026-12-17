@@ -137,16 +137,16 @@ describe('FIX 13: Interactive Franchise Scoreboard with Team-Wise Squad Details 
     expect(classifyPosition('LWB')).toBe('DEF');
     expect(classifyPosition('RWB')).toBe('DEF');
 
-    expect(classifyPosition('CDM')).toBe('MID');
-    expect(classifyPosition('CM')).toBe('MID');
-    expect(classifyPosition('CAM')).toBe('MID');
-    expect(classifyPosition('LM')).toBe('MID');
-    expect(classifyPosition('RM')).toBe('MID');
+    expect(classifyPosition('DMF')).toBe('MID');
+    expect(classifyPosition('CMF')).toBe('MID');
+    expect(classifyPosition('AMF')).toBe('MID');
+    expect(classifyPosition('LMF')).toBe('MID');
+    expect(classifyPosition('RMF')).toBe('MID');
 
-    expect(classifyPosition('ST')).toBe('ATT');
     expect(classifyPosition('CF')).toBe('ATT');
-    expect(classifyPosition('LW')).toBe('ATT');
-    expect(classifyPosition('RW')).toBe('ATT');
+    expect(classifyPosition('SS')).toBe('ATT');
+    expect(classifyPosition('LWF')).toBe('ATT');
+    expect(classifyPosition('RWF')).toBe('ATT');
   });
 
   it('2. should display clean empty squad state before any purchases are made', async () => {

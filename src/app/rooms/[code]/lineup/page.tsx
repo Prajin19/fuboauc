@@ -15,7 +15,7 @@ import { usePointerDrag } from '@/components/pitch/usePointerDrag';
 import { initialsOf, shortNameOf } from '@/components/pitch/position-style';
 import PlayerPhoto from '@/components/player-card/PlayerPhoto';
 import { ScrollStrip } from '@/components/common/ScrollStrip';
-import { getFormationConfig, isSlotCompatible, slotLabel } from '@/modules/lineup/formation.service';
+import { getFormationConfig, isNaturalFit, isSlotCompatible, slotLabel } from '@/modules/lineup/formation.service';
 import { useNotification, useConfirm } from '@/components/common/NotificationContext';
 import { PhaseBannerView, useRoomPhase } from '@/components/common/PhaseBanner';
 import { TeamCrest } from '@/components/ui/TeamCrest';
@@ -23,7 +23,7 @@ import { TeamCrest } from '@/components/ui/TeamCrest';
 /** What is picked (tapped) or dragged: a bench player, or a place on the pitch. */
 type Pick = { from: 'bench'; playerId: string } | { from: 'slot'; slotId: string };
 
-const POSITION_ORDER = ['GK', 'CB', 'LB', 'RB', 'CDM', 'CM', 'CAM', 'LW', 'RW', 'ST'];
+const POSITION_ORDER = ['GK', 'CB', 'LB', 'RB', 'DMF', 'CMF', 'AMF', 'LMF', 'RMF', 'LWF', 'RWF', 'SS', 'CF'];
 const BENCH_FILTERS = [
   { id: 'ALL', label: 'All' },
   { id: 'GOALKEEPER', label: 'GK' },
@@ -398,9 +398,7 @@ export default function LineupPitchBuilderPage() {
       isEligible,
       eligibilityReason: isEligible
         ? undefined
-        : `Out of position: ${slotLabel(slot)} needs a ${slot.assignedPosition}, ${player!.name} plays ${player!.primaryPosition}${
-            player!.secondaryPosition ? `/${player!.secondaryPosition}` : ''
-          }`,
+        : `${player!.name} cannot play ${slot.assignedPosition}`,
     };
   });
 
@@ -429,7 +427,9 @@ export default function LineupPitchBuilderPage() {
     if (!activePlayer) return 'none';
     if (active?.from === 'slot' && active.slotId === slotId) return 'none';
     const slot = currentConfig.slots.find((s) => s.slotId === slotId)!;
-    return isSlotCompatible(slot, activePlayer) ? 'suits' : 'unsuited';
+    // Green: one of his own positions; faded: he cannot play it; otherwise playable at his rating there.
+    if (!isSlotCompatible(slot, activePlayer)) return 'unsuited';
+    return isNaturalFit(slot, activePlayer) ? 'suits' : 'none';
   };
 
   // The bench: everyone not on the pitch. With a place picked, those who can play it come first.
@@ -447,7 +447,10 @@ export default function LineupPitchBuilderPage() {
     )
     .sort((a, b) => {
       if (pickedSlot) {
-        const fit = Number(isSlotCompatible(pickedSlot.slot, b)) - Number(isSlotCompatible(pickedSlot.slot, a));
+        // For the picked place: players at their own positions first, then those who can play there.
+        const fitRank = (p: SquadPlayerItem) =>
+          isNaturalFit(pickedSlot.slot, p) ? 0 : isSlotCompatible(pickedSlot.slot, p) ? 1 : 2;
+        const fit = fitRank(a) - fitRank(b);
         if (fit !== 0) return fit;
       }
       return positionRank(a) - positionRank(b) || a.name.localeCompare(b.name);
@@ -456,7 +459,10 @@ export default function LineupPitchBuilderPage() {
 
   const benchHighlight = (player: SquadPlayerItem) => {
     if (picked?.from === 'bench' && picked.playerId === player.playerId && !drag) return 'picked' as const;
-    if (pickedSlot && !drag) return isSlotCompatible(pickedSlot.slot, player) ? ('suits' as const) : ('unsuited' as const);
+    if (pickedSlot && !drag) {
+      if (!isSlotCompatible(pickedSlot.slot, player)) return 'unsuited' as const;
+      return isNaturalFit(pickedSlot.slot, player) ? ('suits' as const) : ('none' as const);
+    }
     return 'none' as const;
   };
 

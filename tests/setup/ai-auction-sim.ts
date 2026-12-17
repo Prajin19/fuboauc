@@ -1,6 +1,6 @@
 import { AiPersonality, AuctionMode, Player, PlayerPosition } from '@prisma/client';
-import { INITIAL_PLAYER_CATALOG } from '../../src/modules/players/data/players-catalog';
-import { calculateBasePrice, calculateUnsoldDiscountedPrice, UNSOLD_RETURN_PRICE } from '../../src/modules/players/rating-pricing';
+import { loadPlayerCatalog } from '../../src/modules/players/service';
+import { playerPriceTier, calculateUnsoldDiscountedPrice, UNSOLD_RETURN_PRICE } from '../../src/modules/players/rating-pricing';
 import { DEFAULT_CATEGORY_WEIGHTS } from '../../src/modules/players/types';
 import { createPrng, pickPlayablePool } from '../../src/modules/auction/player-randomization.service';
 import { cheapestCompletion, positionRuleViolation, PositionedPlayer } from '../../src/modules/squad/squad-positions';
@@ -65,14 +65,14 @@ export interface SimResult {
 export const SIM_RULES: AuctionRules = { mode: AuctionMode.RUSH, bidIncrement: 0.5, minPlayers: 11, squadSize: 15, maxPlayers: 18 };
 
 export function catalogPlayers(): Player[] {
-  return INITIAL_PLAYER_CATALOG.map((p) => ({
-    id: `player_${p.name.toLowerCase().replace(/[^a-z0-9]/g, '_')}`,
+  return loadPlayerCatalog().map((p) => ({
+    id: p.id!,
     name: p.name,
     primaryPosition: p.primaryPosition,
     secondaryPosition: p.secondaryPosition ?? null,
     overallRating: p.overallRating,
     performanceCategory: p.performanceCategory,
-    basePrice: p.basePrice ?? calculateBasePrice(p.overallRating, p.performanceCategory),
+    basePrice: p.basePrice ?? playerPriceTier(p.overallRating).basePrice,
   })) as unknown as Player[];
 }
 

@@ -6,24 +6,19 @@ export interface SquadPlayerItem {
   playerId: string;
   name: string;
   photoUrl: string | null;
+  /** His Best Fit. */
   primaryPosition: PlayerPosition;
   secondaryPosition: PlayerPosition | null;
   positionGroup: PositionGroup;
-  nationality: string;
-  age: number;
+  nationality: string | null;
+  age: number | null;
   careerStatus?: string;
-  overallRating?: number;
   performanceCategory?: PlayerCategory;
+  /** Lineup builder only: the positions he can play (no ratings are ever sent). */
+  playablePositions?: PlayerPosition[];
   purchasePrice: number;
   acquiredVia: AcquisitionType;
   acquiredAt: string;
-  pace?: number;
-  shooting?: number;
-  passing?: number;
-  dribbling?: number;
-  defending?: number;
-  physical?: number;
-  goalkeeperRating?: number;
 }
 
 export interface SquadStats {

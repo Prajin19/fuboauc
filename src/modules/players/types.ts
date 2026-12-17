@@ -1,4 +1,5 @@
 import { PlayerPosition, PlayerCategory, CareerStatus } from '@prisma/client';
+import type { PlayerStats, PositionRatings } from './positions';
 
 export type PositionGroup = 'GOALKEEPER' | 'DEFENDER' | 'MIDFIELDER' | 'ATTACKER';
 
@@ -7,52 +8,55 @@ export const POSITION_TO_GROUP: Record<PlayerPosition, PositionGroup> = {
   CB: 'DEFENDER',
   LB: 'DEFENDER',
   RB: 'DEFENDER',
-  CDM: 'MIDFIELDER',
-  CM: 'MIDFIELDER',
-  CAM: 'MIDFIELDER',
-  LW: 'ATTACKER',
-  RW: 'ATTACKER',
-  ST: 'ATTACKER',
+  DMF: 'MIDFIELDER',
+  CMF: 'MIDFIELDER',
+  AMF: 'MIDFIELDER',
+  LMF: 'MIDFIELDER',
+  RMF: 'MIDFIELDER',
+  LWF: 'ATTACKER',
+  RWF: 'ATTACKER',
+  SS: 'ATTACKER',
+  CF: 'ATTACKER',
 };
 
 export const GROUP_TO_POSITIONS: Record<PositionGroup, PlayerPosition[]> = {
   GOALKEEPER: [PlayerPosition.GK],
   DEFENDER: [PlayerPosition.CB, PlayerPosition.LB, PlayerPosition.RB],
-  MIDFIELDER: [PlayerPosition.CDM, PlayerPosition.CM, PlayerPosition.CAM],
-  ATTACKER: [PlayerPosition.LW, PlayerPosition.RW, PlayerPosition.ST],
+  MIDFIELDER: [PlayerPosition.DMF, PlayerPosition.CMF, PlayerPosition.AMF, PlayerPosition.LMF, PlayerPosition.RMF],
+  ATTACKER: [PlayerPosition.LWF, PlayerPosition.RWF, PlayerPosition.SS, PlayerPosition.CF],
 };
 
-export interface PlayerAttributes {
-  pace: number;
-  shooting: number;
-  passing: number;
-  dribbling: number;
-  defending: number;
-  physical: number;
-  goalkeeperRating: number;
+/** The CSV's set-piece and role columns. */
+export interface PlayerSetPieces {
+  shortFkTaker: number;
+  longFkTaker: number;
+  captaincy: number;
+  fkTaker2: number;
+  leftCkTaker: number;
+  rightCkTaker: number;
+  pkTaker: number;
+  joinsAttack: number;
 }
 
-export interface PlayerInput {
+/** Everything a catalog row (prisma/data/players.csv) holds about a player besides his name. */
+export type PlayerCatalogFields = PlayerStats & PlayerSetPieces & PositionRatings;
+
+export interface PlayerInput extends PlayerCatalogFields {
   id?: string;
   name: string;
   photoUrl?: string | null;
   primaryPosition: PlayerPosition;
   secondaryPosition?: PlayerPosition | null;
-  nationality: string;
-  age: number;
+  nationality?: string | null;
+  age?: number | null;
   activeYears?: string | null;
   careerStatus?: CareerStatus;
   previousClubs?: string[];
   bio?: string | null;
+  /** His best position rating (at primaryPosition, his Best Fit). */
   overallRating: number;
+  /** Price tier, from overallRating (rating-pricing.ts). */
   performanceCategory: PlayerCategory;
-  pace: number;
-  shooting: number;
-  passing: number;
-  dribbling: number;
-  defending: number;
-  physical: number;
-  goalkeeperRating?: number;
   basePrice?: number;
 }
 
@@ -128,8 +132,7 @@ export interface PlayerImportResult {
     id: string;
     name: string;
     primaryPosition: PlayerPosition;
-    nationality: string;
-    age: number;
+    overallRating: number;
     basePrice: number;
   }>;
 }

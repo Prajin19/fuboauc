@@ -14,6 +14,7 @@ import { PhaseBannerView, useRoomPhase } from '@/components/common/PhaseBanner';
 import type { AuctionVoteStatus, VoteKind } from '@/server/socket/auction-votes';
 import { useNotification, useConfirm } from '@/components/common/NotificationContext';
 import { AuctionSnapshot, CurrentLotInfo } from '@/modules/auction/types';
+import { POSITION_TO_GROUP } from '@/modules/players/types';
 
 export default function LiveAuctionArenaPage() {
   const params = useParams();
@@ -750,13 +751,9 @@ export default function LiveAuctionArenaPage() {
   const categoryGlow =
     currentLotPlayer?.primaryPosition === 'GK'
       ? 'border-white'
-      : currentLotPlayer?.primaryPosition === 'ST' ||
-        currentLotPlayer?.primaryPosition === 'RW' ||
-        currentLotPlayer?.primaryPosition === 'LW'
+      : currentLotPlayer && POSITION_TO_GROUP[currentLotPlayer.primaryPosition] === 'ATTACKER'
       ? 'border-signal'
-      : currentLotPlayer?.primaryPosition === 'CAM' ||
-        currentLotPlayer?.primaryPosition === 'CM' ||
-        currentLotPlayer?.primaryPosition === 'CDM'
+      : currentLotPlayer && POSITION_TO_GROUP[currentLotPlayer.primaryPosition] === 'MIDFIELDER'
       ? 'border-arena-green'
       : 'border-white/40';
 
@@ -999,12 +996,14 @@ export default function LiveAuctionArenaPage() {
                   )}
                 </div>
 
-                <div className="text-right">
-                  <span className="kicker block">Nationality</span>
-                  <span className="font-cond text-base font-bold uppercase tracking-[0.08em]">
-                    {currentLotPlayer.nationality}
-                  </span>
-                </div>
+                {currentLotPlayer.nationality && (
+                  <div className="text-right">
+                    <span className="kicker block">Nationality</span>
+                    <span className="font-cond text-base font-bold uppercase tracking-[0.08em]">
+                      {currentLotPlayer.nationality}
+                    </span>
+                  </div>
+                )}
               </div>
 
               {/* Main Card Body */}
@@ -1029,9 +1028,11 @@ export default function LiveAuctionArenaPage() {
                     <span className="absolute top-2 right-3 font-display text-5xl leading-none text-white/90 drop-shadow-[0_1px_0_rgba(0,0,0,.4)]">
                       {currentLotPlayer.primaryPosition}
                     </span>
-                    <div className="absolute bottom-0 inset-x-0 px-3 py-1.5 bg-ink/85 font-cond text-xs font-semibold uppercase tracking-[0.12em] text-white/75">
-                      {currentLotPlayer.nationality} • {currentLotPlayer.age} yrs
-                    </div>
+                    {(currentLotPlayer.nationality || currentLotPlayer.age) && (
+                      <div className="absolute bottom-0 inset-x-0 px-3 py-1.5 bg-ink/85 font-cond text-xs font-semibold uppercase tracking-[0.12em] text-white/75">
+                        {[currentLotPlayer.nationality, currentLotPlayer.age ? `${currentLotPlayer.age} yrs` : null].filter(Boolean).join(' • ')}
+                      </div>
+                    )}
                   </div>
                 </div>
 
@@ -1041,31 +1042,35 @@ export default function LiveAuctionArenaPage() {
                     <h2 className="font-display text-5xl sm:text-6xl leading-[0.88] tracking-wide break-words">
                       {currentLotPlayer.name}
                     </h2>
-                    <p className="text-sm text-white/55 line-clamp-2 mt-2">
-                      {currentLotPlayer.bio || 'World class professional footballer.'}
-                    </p>
+                    {currentLotPlayer.bio && (
+                      <p className="text-sm text-white/55 line-clamp-2 mt-2">{currentLotPlayer.bio}</p>
+                    )}
                   </div>
 
-                  {/* Scouting Dossier */}
-                  <dl className="grid grid-cols-3 border-t border-l border-white/10">
-                    {[
-                      ['Position', currentLotPlayer.primaryPosition, undefined],
-                      ['Age', currentLotPlayer.age ? `${currentLotPlayer.age} yrs` : '—', undefined],
-                      ['Nationality', currentLotPlayer.nationality, undefined],
-                      ['Secondary', currentLotPlayer.secondaryPosition || 'None', undefined],
-                      ['Active Era', currentLotPlayer.activeYears || 'Active', undefined],
-                      [
-                        'Catalog Price',
-                        `$${currentLotPlayer.basePrice ? currentLotPlayer.basePrice.toFixed(1) : '1.0'}M`,
-                        'The player’s price in the catalog. Bidding starts at the Base Auction Price below.',
-                      ],
-                    ].map(([label, value, hint], i) => (
-                      <div key={label as string} className="px-3 py-2 border-r border-b border-white/10 min-w-0">
-                        <dt className="kicker" title={hint as string | undefined}>{label}</dt>
-                        <dd className={`font-cond text-base font-bold truncate ${i === 5 ? 'text-signal' : ''}`}>{value}</dd>
-                      </div>
-                    ))}
-                  </dl>
+                  {/* Scouting Dossier (positions, biography and price only: no ratings) */}
+                  {(() => {
+                    const dossier: Array<[string, string, string | undefined]> = [
+                      ['Best Fit', currentLotPlayer.bestFit ?? currentLotPlayer.primaryPosition, 'His best position.'],
+                      ['Also plays', currentLotPlayer.secondaryPosition || 'None', 'His second position.'],
+                    ];
+                    if (currentLotPlayer.age) dossier.push(['Age', `${currentLotPlayer.age} yrs`, undefined]);
+                    if (currentLotPlayer.nationality) dossier.push(['Nationality', currentLotPlayer.nationality, undefined]);
+                    dossier.push([
+                      'Catalog Price',
+                      `$${currentLotPlayer.basePrice ? currentLotPlayer.basePrice.toFixed(1) : '1.0'}M`,
+                      'The player’s price in the catalog. Bidding starts at the Base Auction Price below.',
+                    ]);
+                    return (
+                      <dl className={`grid ${dossier.length % 3 === 0 ? 'grid-cols-3' : 'grid-cols-2'} border-t border-l border-white/10`}>
+                        {dossier.map(([label, value, hint]) => (
+                          <div key={label} className="px-3 py-2 border-r border-b border-white/10 min-w-0">
+                            <dt className="kicker" title={hint}>{label}</dt>
+                            <dd className={`font-cond text-base font-bold truncate ${label === 'Catalog Price' ? 'text-signal' : ''}`}>{value}</dd>
+                          </div>
+                        ))}
+                      </dl>
+                    );
+                  })()}
 
                   {/* Pricing Comparison */}
                   <div className="grid grid-cols-[auto_1fr] items-end gap-6">

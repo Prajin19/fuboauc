@@ -43,14 +43,14 @@ export class AuctionPausedError extends AuctionStateError {
  * Standard classification of player positions into 4 scoreboard categories:
  * - GK: Goalkeepers
  * - DEF: Defenders (CB, LB, RB, LWB, RWB)
- * - MID: Midfielders (CDM, CM, CAM, LM, RM)
- * - ATT: Attackers (ST, CF, LW, RW)
+ * - MID: Midfielders (DMF, CMF, AMF, LMF, RMF)
+ * - ATT: Attackers (CF, SS, LWF, RWF)
  */
 export function classifyPosition(pos: string): 'GK' | 'DEF' | 'MID' | 'ATT' {
   if (pos === 'GK') return 'GK';
   if (['CB', 'LB', 'RB', 'LWB', 'RWB'].includes(pos)) return 'DEF';
-  if (['CDM', 'CM', 'CAM', 'LM', 'RM'].includes(pos)) return 'MID';
-  if (['ST', 'CF', 'LW', 'RW'].includes(pos)) return 'ATT';
+  if (['DMF', 'CMF', 'AMF', 'LMF', 'RMF'].includes(pos)) return 'MID';
+  if (['CF', 'SS', 'LWF', 'RWF'].includes(pos)) return 'ATT';
   return 'ATT';
 }
 

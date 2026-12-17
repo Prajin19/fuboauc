@@ -1,22 +1,7 @@
-import { PositionGroup } from '@/modules/players/types';
+import { PositionGroup, POSITION_TO_GROUP } from '@/modules/players/types';
 
-/** Which line a position code belongs to, including the pitch-only labels (LM/RM/LWB/RWB). */
-const CODE_GROUP: Record<string, PositionGroup> = {
-  GK: 'GOALKEEPER',
-  CB: 'DEFENDER',
-  LB: 'DEFENDER',
-  RB: 'DEFENDER',
-  LWB: 'DEFENDER',
-  RWB: 'DEFENDER',
-  CDM: 'MIDFIELDER',
-  CM: 'MIDFIELDER',
-  CAM: 'MIDFIELDER',
-  LM: 'MIDFIELDER',
-  RM: 'MIDFIELDER',
-  LW: 'ATTACKER',
-  RW: 'ATTACKER',
-  ST: 'ATTACKER',
-};
+/** Which line a position code belongs to. */
+const CODE_GROUP: Record<string, PositionGroup> = { ...POSITION_TO_GROUP };
 
 /** Position tag colours by line: goalkeeper yellow, defence blue, midfield green, attack red. */
 const GROUP_TAG: Record<PositionGroup, string> = {

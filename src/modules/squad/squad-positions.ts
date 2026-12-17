@@ -6,8 +6,11 @@ import { FORMATIONS_MAP } from '../lineup/formation.service';
  * auction screen: can a squad field a legal eleven, what is it missing, and which
  * players does the room still need for every team to field one.
  *
- * Eligibility is the lineup rule (formation.service isSlotCompatible): a player fits a
- * slot only at his primary or secondary position, and goalkeepers never play outfield.
+ * Squad planning counts a player only at his natural positions: his Best Fit (primary) and his
+ * second position (within a few points of his overall), goalkeepers in goal only. The eleven a
+ * team submits may also play people out of position at their lower rating there
+ * (formation.service isSlotCompatible), but the auction makes sure every team can field a
+ * natural eleven.
  */
 
 /** The minimum a player needs for squad-position checks. */
@@ -21,9 +24,9 @@ export interface PositionedPlayer {
 export const MAX_GOALKEEPERS_PER_TEAM = 2;
 
 /**
- * Positions every one of the 12 formations needs: a goalkeeper, both full-backs and two
- * centre-backs. They are also the scarcest positions in the catalog, so the auction
- * protects them for teams that do not have them yet.
+ * The goalkeeper and back four of the default 4-3-3 (and of 4-4-2 and 4-2-3-1). They are also
+ * the scarcest positions in the catalog, so the auction protects them for teams that do not
+ * have them yet.
  */
 export const CORE_POSITIONS: PlayerPosition[] = [
   PlayerPosition.GK,
@@ -38,12 +41,12 @@ export const CORE_POSITIONS: PlayerPosition[] = [
  * first tier is filled before any team's second tier, so a short catalog shortens the
  * least important tier first.
  *  1. what every formation needs;
- *  2. the rest of a 4-4-2, so each team can complete at least one formation;
+ *  2. the rest of a 4-3-3, so each team can complete at least one formation;
  *  3. a second goalkeeper and a third centre-back.
  */
 export const POOL_GUARANTEE_TIERS: PlayerPosition[][] = [
   CORE_POSITIONS,
-  [PlayerPosition.LW, PlayerPosition.CM, PlayerPosition.CM, PlayerPosition.RW, PlayerPosition.ST, PlayerPosition.ST],
+  [PlayerPosition.DMF, PlayerPosition.CMF, PlayerPosition.CMF, PlayerPosition.LWF, PlayerPosition.RWF, PlayerPosition.CF],
   [PlayerPosition.GK, PlayerPosition.CB],
 ];
 
@@ -59,7 +62,7 @@ export function guaranteedPoolPositions(teams: number, tiers: PlayerPosition[][]
   return out;
 }
 
-/** Positions that give one complete eleven (4-4-2) per team: tiers 1 and 2. */
+/** Positions that give one complete eleven (4-3-3) per team: tiers 1 and 2. */
 export function elevenPerTeamPositions(teams: number): PlayerPosition[] {
   return guaranteedPoolPositions(teams, POOL_GUARANTEE_TIERS.slice(0, 2));
 }
@@ -250,22 +253,25 @@ function minCostAssignment(cost: number[][]): number[] | null {
  * The strongest assignment of players to a formation's slots: as many slots filled as
  * possible, then the highest total rating (exact, by minimum-cost assignment; each slot
  * may also stay empty at a cost higher than any rating difference). Returns the index of
- * the player in each slot, -1 for an empty slot.
+ * the player in each slot, -1 for an empty slot. A player's rating in a slot is `ratingAt`
+ * (null: he cannot play it); by default his `rating` at his natural positions only.
  */
-export function bestAssignment(
+export function bestAssignment<P extends PositionedPlayer & { rating: number }>(
   positions: PlayerPosition[],
-  players: Array<PositionedPlayer & { rating: number }>
+  players: P[],
+  ratingAt: (player: P, position: PlayerPosition) => number | null = (p, pos) => (canPlayPosition(p, pos) ? p.rating : null)
 ): { slotPlayer: number[]; filled: number; totalRating: number } {
-  const FILLED_BASE = 1000; // a filled slot costs FILLED_BASE - rating (ratings are 0-99)
+  const FILLED_BASE = 1000; // a filled slot costs FILLED_BASE - rating (ratings are below 200)
   const EMPTY = 100 * FILLED_BASE; // dearer than any combination of filled slots
-  const cost = positions.map((pos) => [
-    ...players.map((p) => (canPlayPosition(p, pos) ? FILLED_BASE - p.rating : INFEASIBLE)),
+  const ratings = positions.map((pos) => players.map((p) => ratingAt(p, pos)));
+  const cost = positions.map((_, s) => [
+    ...ratings[s].map((r) => (r === null ? INFEASIBLE : FILLED_BASE - r)),
     ...positions.map(() => EMPTY), // one "leave empty" option per slot
   ]);
   const assign = minCostAssignment(cost)!;
   const slotPlayer = assign.map((col) => (col < players.length ? col : -1));
-  const used = slotPlayer.filter((i) => i >= 0);
-  return { slotPlayer, filled: used.length, totalRating: used.reduce((sum, i) => sum + players[i].rating, 0) };
+  const totalRating = slotPlayer.reduce((sum, i, s) => (i >= 0 ? sum + (ratings[s][i] ?? 0) : sum), 0);
+  return { slotPlayer, filled: slotPlayer.filter((i) => i >= 0).length, totalRating };
 }
 
 export interface PricedPlayer extends PositionedPlayer {
@@ -370,12 +376,15 @@ const POSITION_NAMES: Record<PlayerPosition, [string, string]> = {
   LB: ['left-back', 'left-backs'],
   RB: ['right-back', 'right-backs'],
   CB: ['centre-back', 'centre-backs'],
-  CDM: ['defensive midfielder', 'defensive midfielders'],
-  CM: ['central midfielder', 'central midfielders'],
-  CAM: ['attacking midfielder', 'attacking midfielders'],
-  LW: ['left winger', 'left wingers'],
-  RW: ['right winger', 'right wingers'],
-  ST: ['striker', 'strikers'],
+  DMF: ['defensive midfielder', 'defensive midfielders'],
+  CMF: ['central midfielder', 'central midfielders'],
+  AMF: ['attacking midfielder', 'attacking midfielders'],
+  LMF: ['left midfielder', 'left midfielders'],
+  RMF: ['right midfielder', 'right midfielders'],
+  LWF: ['left wing forward', 'left wing forwards'],
+  RWF: ['right wing forward', 'right wing forwards'],
+  SS: ['second striker', 'second strikers'],
+  CF: ['centre forward', 'centre forwards'],
 };
 
 export function positionName(position: PlayerPosition): string {

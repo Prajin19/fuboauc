@@ -384,7 +384,9 @@ export default function DemoAuctionPage() {
                     <h2 className="font-display text-4xl sm:text-5xl leading-[0.9] tracking-wide break-words">{lot.player.name}</h2>
                     <p className="mt-1 font-cond font-semibold uppercase tracking-[0.1em] text-white/70 text-sm">
                       {lot.player.primaryPosition}
-                      {lot.player.secondaryPosition ? ` / ${lot.player.secondaryPosition}` : ''} &middot; {lot.player.nationality} &middot; {lot.player.age}
+                      {lot.player.secondaryPosition ? ` / ${lot.player.secondaryPosition}` : ''}
+                      {lot.player.nationality ? <> &middot; {lot.player.nationality}</> : null}
+                      {lot.player.age ? <> &middot; {lot.player.age}</> : null}
                     </p>
                   </div>
                 </div>
@@ -638,7 +640,6 @@ function Results({ view, feed, onPlayAgain }: { view: DemoView; feed: DemoFeedEn
   const winner = results[0];
   const me = results.find((r) => r.isYou);
   const [open, setOpen] = useState<string | null>(me?.teamId ?? null);
-  const best = Math.max(1, ...results.map((r) => r.score));
 
   return (
     <div>
@@ -655,7 +656,7 @@ function Results({ view, feed, onPlayAgain }: { view: DemoView; feed: DemoFeedEn
             </h1>
             {me && (
               <p className="mt-3 text-sm text-white/70">
-                You finished {me.rank === 1 ? 'first' : `#${me.rank} of ${results.length}`} with a squad strength of {me.score.toFixed(1)}
+                You finished {me.rank === 1 ? 'first' : `#${me.rank} of ${results.length}`}
                 {me.canFieldEleven ? '' : ' (without a legal eleven)'}, spending {money(me.spent)}.
               </p>
             )}
@@ -691,7 +692,7 @@ function Results({ view, feed, onPlayAgain }: { view: DemoView; feed: DemoFeedEn
                     type="button"
                     onClick={() => setOpen(isOpen ? null : r.teamId)}
                     aria-expanded={isOpen}
-                    className="w-full text-left py-3 px-2 grid grid-cols-[2rem_auto_1fr_auto] gap-3 items-center"
+                    className="w-full text-left py-3 px-2 grid grid-cols-[2rem_auto_1fr] gap-3 items-center"
                   >
                     <span className="font-display text-3xl leading-none num text-arena-muted">{r.rank}</span>
                     <TeamCrest name={r.name} size={30} />
@@ -704,13 +705,6 @@ function Results({ view, feed, onPlayAgain }: { view: DemoView; feed: DemoFeedEn
                         {r.players > 0 ? ` · ${r.formation}` : ''}
                         {r.canFieldEleven ? '' : ' · no legal eleven'} &middot; spent {money(r.spent)} ({Math.round((r.spent / r.initialPurse) * 100)}%)
                       </span>
-                      <span className="mt-1.5 block h-1.5 bg-arena-hover" aria-hidden>
-                        <span className={`block h-full ${r.rank === 1 ? 'bg-arena-green' : 'bg-ink'}`} style={{ width: `${(r.score / best) * 100}%` }} />
-                      </span>
-                    </span>
-                    <span className="text-right">
-                      <span className="block font-display text-3xl leading-none num">{r.score.toFixed(1)}</span>
-                      <span className="kicker">strength</span>
                     </span>
                   </button>
                   {isOpen && (
@@ -755,8 +749,9 @@ function Results({ view, feed, onPlayAgain }: { view: DemoView; feed: DemoFeedEn
             })}
           </ol>
           <p className="mt-3 text-xs text-arena-muted">
-            Strength: 90% the average quality of the best legal eleven the squad can field (an empty place counts as
-            nothing), 10% its three best substitutes. Equal strength goes to the club with more money left.
+            Ranked by squad strength, worked out on the server: mostly the best legal eleven the squad can field (an
+            empty place counts as nothing), a little for its three best substitutes. Ties go to the club with more money
+            left. The strength itself is not shown, since it would give away player ratings.
           </p>
         </div>
         <div className="lg:col-span-4 min-w-0">

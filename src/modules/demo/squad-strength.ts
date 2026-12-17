@@ -43,11 +43,11 @@ export function bestEleven(players: RatedPlayer[]): BestEleven {
 export const ELEVEN_WEIGHT = 0.9;
 /** Substitutes that count for depth. */
 export const DEPTH_PLAYERS = 3;
-/** A missing substitute counts as a player of this rating (a free replacement). */
-export const REPLACEMENT_RATING = 60;
+/** A missing substitute counts as a player of this rating (a free replacement, below the catalog's 90-110). */
+export const REPLACEMENT_RATING = 85;
 
 export interface SquadStrength {
-  /** 0-100: 90% the eleven's average rating (empty slots count 0), 10% the best 3 substitutes. */
+  /** 90% the eleven's average overall (empty slots count 0), 10% the best 3 substitutes. */
   score: number;
   elevenAverage: number;
   depthAverage: number;

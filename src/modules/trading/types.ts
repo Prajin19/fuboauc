@@ -2,16 +2,6 @@ import { TradingWindowStatus, TradeStatus, PlayerPosition, PlayerCategory } from
 
 export { TradingWindowStatus, TradeStatus };
 
-export interface TradePlayerAttributes {
-  pace: number;
-  shooting: number;
-  passing: number;
-  dribbling: number;
-  defending: number;
-  physical: number;
-  goalkeeperRating: number;
-}
-
 export interface TradePlayerItem {
   id: string;
   name: string;
@@ -21,8 +11,7 @@ export interface TradePlayerItem {
   performanceCategory?: PlayerCategory;
   purchasePrice: number;
   photoUrl: string | null;
-  nationality?: string;
-  attributes?: TradePlayerAttributes;
+  nationality?: string | null;
 }
 
 export interface TradeSideSummary {

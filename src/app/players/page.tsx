@@ -60,16 +60,16 @@ export default function PlayersCatalogPage() {
 
   const categories = [
     { id: '', label: 'All Players' },
-    { id: 'LEGEND', label: 'Legends (Pelé, Zidane, Cruyff)' },
-    { id: 'STAR', label: 'Modern Stars (Messi, CR7, Modrić)' },
-    { id: 'ESTABLISHED', label: 'World-Class (Mbappé, Haaland, Rodri)' },
-    { id: 'EMERGING', label: 'Emerging Talents (Yamal, Mainoo, Endrick)' },
+    { id: 'LEGEND', label: 'Top tier' },
+    { id: 'STAR', label: 'Stars' },
+    { id: 'ESTABLISHED', label: 'Established' },
+    { id: 'EMERGING', label: 'Value picks' },
   ];
 
   const positionGroups = [
     { id: '', label: 'All Positions' },
-    { id: 'ATTACKER', label: 'Attackers (ST, LW, RW)' },
-    { id: 'MIDFIELDER', label: 'Midfielders (CAM, CM, CDM)' },
+    { id: 'ATTACKER', label: 'Attackers (CF, SS, LWF, RWF)' },
+    { id: 'MIDFIELDER', label: 'Midfielders (AMF, CMF, DMF, LMF, RMF)' },
     { id: 'DEFENDER', label: 'Defenders (CB, LB, RB)' },
     { id: 'GOALKEEPER', label: 'Goalkeepers (GK)' },
   ];
@@ -89,7 +89,7 @@ export default function PlayersCatalogPage() {
             </h1>
           </div>
           <p className="text-xs sm:text-sm text-arena-muted">
-            Explore 150+ curated football players spanning football legends, current world-class stars, and emerging gems
+            Explore the full player catalog: positions, careers and catalog prices
           </p>
         </div>
 
@@ -172,7 +172,7 @@ export default function PlayersCatalogPage() {
         <div className="py-20 bg-arena-card border border-arena-cardBorder rounded-2xl text-center p-8">
           <h3 className="text-base font-bold text-ink uppercase">No Players Found</h3>
           <p className="text-xs text-arena-muted mt-1">
-            Try adjusting your search criteria, category filters, or lowering the minimum rating.
+            Try adjusting your search or the category filters.
           </p>
         </div>
       ) : (

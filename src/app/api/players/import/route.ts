@@ -9,9 +9,8 @@ import {
 } from '@/modules/players/import.service';
 
 /**
- * Sanitizes validation report for HTTP responses.
- * Strictly excludes numerical simulation attributes (overallRating, pace, etc.)
- * and raw payload internals, exposing only safe preview fields.
+ * Sanitizes validation report for HTTP responses: name, Best Fit, overall and price per
+ * player (no individual stats), and no raw payload internals.
  */
 function sanitizeValidationReport(report: any) {
   return {
@@ -34,8 +33,7 @@ function sanitizeValidationReport(report: any) {
       name: p.name,
       primaryPosition: p.primaryPosition,
       secondaryPosition: p.secondaryPosition ?? null,
-      nationality: p.nationality,
-      age: p.age,
+      overallRating: p.overallRating,
       basePrice: p.basePrice,
     })),
   };

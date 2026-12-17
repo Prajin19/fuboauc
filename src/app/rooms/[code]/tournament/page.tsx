@@ -11,11 +11,13 @@ import { SectionTitle } from '@/components/ui/SectionTitle';
 import { ScrollStrip } from '@/components/common/ScrollStrip';
 import { getSocketClient } from '@/lib/socket-client';
 import { PhaseBannerView, useRoomPhase } from '@/components/common/PhaseBanner';
+import { MatchReplayPlayer } from '@/components/match/MatchReplayPlayer';
 import {
   TournamentSnapshot,
   MatchDetailItem,
   StandingRow,
 } from '@/modules/tournament/types';
+import type { LiveMatchItem, MatchReplay } from '@/modules/simulation/replay-types';
 
 export default function TournamentArenaPage() {
   const params = useParams();
@@ -35,6 +37,15 @@ export default function TournamentArenaPage() {
   // The result revealed most recently (highlighted in the list).
   const [latestMatchId, setLatestMatchId] = useState<string | null>(null);
   const [room, setRoom] = useState<any>(null);
+  // The match on screen: the live one, kept after its full time until the next kicks off.
+  const [current, setCurrent] = useState<{ live: LiveMatchItem; receivedAt: number } | null>(null);
+  // Match Center: the selected finished match's replay (null for matches saved before replays).
+  const [detail, setDetail] = useState<{ id: string; replay: MatchReplay | null; loading: boolean } | null>(null);
+
+  const adoptLive = (live: LiveMatchItem | null | undefined) => {
+    if (!live) return;
+    setCurrent((prev) => (prev && prev.live.matchId === live.matchId ? prev : { live, receivedAt: Date.now() }));
+  };
 
   // 1. Fetch Tournament Data & Room
   const fetchData = async () => {
@@ -47,6 +58,7 @@ export default function TournamentArenaPage() {
       if (tourneyRes.ok) {
         const tData = await tourneyRes.json();
         setSnapshot(tData);
+        adoptLive(tData?.live);
         if (tData?.status === 'COMPLETED') setWinnerRevealed(true);
       }
       if (roomRes.ok) {
@@ -74,14 +86,21 @@ export default function TournamentArenaPage() {
 
       socket.on('tournament:snapshot', (data: TournamentSnapshot) => {
         setSnapshot(data);
+        adoptLive(data?.live);
         if (data?.status === 'COMPLETED') setWinnerRevealed(true);
       });
 
       socket.on('tournament:updated', (data: TournamentSnapshot) => {
         setSnapshot(data);
+        adoptLive(data?.live);
       });
 
-      // One match at a time, in play order: its result, then the updated table.
+      // One match at a time, in play order: it kicks off and everyone watches it...
+      socket.on('tournament:match-started', ({ live }: { live: LiveMatchItem }) => {
+        adoptLive(live);
+      });
+
+      // ...then, at full time, its result and the updated table.
       socket.on('tournament:match-simulated', ({ match, snapshot: newSnapshot }: any) => {
         setSnapshot(newSnapshot);
         if (match?.id) setLatestMatchId(match.id);
@@ -98,6 +117,7 @@ export default function TournamentArenaPage() {
         socket.off('connect', joinTournament);
         socket.off('tournament:snapshot');
         socket.off('tournament:updated');
+        socket.off('tournament:match-started');
         socket.off('tournament:match-simulated');
         socket.off('tournament:completed');
       };
@@ -106,6 +126,31 @@ export default function TournamentArenaPage() {
 
   // The tournament starts and plays on its own (server-driven); the page follows it.
   const { phase, remainingSeconds } = useRoomPhase(code, snapshot?.roomId ?? room?.id);
+
+  // Match Center: load the finished match's replay.
+  useEffect(() => {
+    if (!selectedMatch) {
+      setDetail(null);
+      return;
+    }
+    let cancelled = false;
+    setDetail({ id: selectedMatch.id, replay: null, loading: true });
+    fetch(`/api/rooms/${code}/tournament/matches/${selectedMatch.id}`)
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (!cancelled) setDetail({ id: selectedMatch.id, replay: data?.match?.replay ?? null, loading: false });
+      })
+      .catch(() => {
+        if (!cancelled) setDetail({ id: selectedMatch.id, replay: null, loading: false });
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [selectedMatch, code]);
+
+  // The match on screen is live until the snapshot shows it saved (full time).
+  const currentSaved = current ? snapshot?.matches.find((m) => m.id === current.live.matchId && m.status === 'SIMULATED') : undefined;
+  const liveMatchId = current && !currentSaved ? current.live.matchId : null;
 
   // Filter matches
   const filteredMatches = useMemo(() => {
@@ -194,6 +239,29 @@ export default function TournamentArenaPage() {
           <div className="px-4 py-3 border-l-4 border-arena-rose bg-arena-rose/5 text-arena-rose text-sm flex items-center gap-3">
             <Alert className="w-5 h-5 flex-shrink-0" />
             <span>{error}</span>
+          </div>
+        )}
+
+        {/* The match being played, shown to everyone at once; it stays after full time until the next one */}
+        {current && (
+          <div className="space-y-2">
+            <SectionTitle
+              title={liveMatchId ? 'Now Playing' : 'Full Time'}
+              meta={
+                !liveMatchId && isInProgress
+                  ? 'The next match kicks off in a moment'
+                  : `${current.live.homeTeamName} v ${current.live.awayTeamName}`
+              }
+              className="!mb-0"
+            />
+            <MatchReplayPlayer
+              key={current.live.matchId}
+              replay={current.live.replay}
+              stage={current.live.stage}
+              roundNumber={current.live.roundNumber}
+              live={{ elapsedMs: current.live.elapsedMs, receivedAt: current.receivedAt }}
+              reportText={currentSaved?.reportText ?? null}
+            />
           </div>
         )}
 
@@ -480,11 +548,14 @@ export default function TournamentArenaPage() {
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 {filteredMatches.map((m) => {
                   const isSimulated = m.status === 'SIMULATED';
+                  const isLive = m.id === liveMatchId;
                   return (
                     <div
                       key={m.id}
                       className={`bg-canvas border p-4 transition-colors space-y-3 lift ${
-                        m.id === latestMatchId
+                        isLive
+                          ? 'border-arena-rose border-l-4'
+                          : m.id === latestMatchId
                           ? 'border-arena-green border-l-4'
                           : 'border-hairline-soft hover:border-ink'
                       }`}
@@ -495,12 +566,14 @@ export default function TournamentArenaPage() {
                         </span>
                         <span
                           className={`font-bold px-2 py-0.5 rounded-full text-[10px] ${
-                            isSimulated
+                            isLive
+                              ? 'bg-arena-rose text-white font-cond tracking-[0.12em] animate-pulse'
+                              : isSimulated
                               ? 'bg-ink text-white font-cond tracking-[0.12em]'
                               : 'border border-hairline-soft text-arena-muted font-cond tracking-[0.12em]'
                           }`}
                         >
-                          {m.id === latestMatchId ? 'JUST PLAYED' : isSimulated ? 'FT' : 'SCHEDULED'}
+                          {isLive ? 'LIVE' : m.id === latestMatchId ? 'JUST PLAYED' : isSimulated ? 'FT' : 'SCHEDULED'}
                         </span>
                       </div>
 
@@ -680,8 +753,36 @@ export default function TournamentArenaPage() {
         )}
       </div>
 
-      {/* MATCH CENTER MODAL */}
-      {selectedMatch && (
+      {/* MATCH CENTER MODAL: the replay, or (matches saved before replays) the result and events */}
+      {selectedMatch && detail?.id === selectedMatch.id && !detail.loading && detail.replay && (
+        <div className="fixed inset-0 z-50 bg-ink/80 backdrop-blur-sm flex items-center justify-center p-2 sm:p-4" role="dialog" aria-modal="true" aria-label="Match Center">
+          <div className="bg-canvas max-w-6xl w-full max-h-[94vh] overflow-y-auto">
+            <div className="sticky top-0 z-20 flex items-center justify-between px-4 py-2 bg-canvas border-b border-hairline-soft">
+              <span className="kicker">Match Center</span>
+              <button
+                onClick={() => setSelectedMatch(null)}
+                aria-label="Close"
+                className="p-2 rounded-full bg-arena-surface hover:bg-arena-cardBorder text-arena-muted hover:text-ink"
+              >
+                <Close className="w-5 h-5" />
+              </button>
+            </div>
+            <MatchReplayPlayer
+              replay={detail.replay}
+              stage={selectedMatch.stage}
+              roundNumber={selectedMatch.roundNumber}
+              reportText={selectedMatch.reportText ?? null}
+            />
+          </div>
+        </div>
+      )}
+      {selectedMatch && detail?.id === selectedMatch.id && detail.loading && (
+        <div className="fixed inset-0 z-50 bg-ink/80 flex items-center justify-center" role="status">
+          <div className="w-10 h-10 border-4 border-arena-gold border-t-transparent rounded-full animate-spin" />
+          <span className="sr-only">Loading the match</span>
+        </div>
+      )}
+      {selectedMatch && detail?.id === selectedMatch.id && !detail.loading && !detail.replay && (
         <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
           <div className="bg-arena-card border border-arena-cardBorder rounded-2xl max-w-2xl w-full max-h-[90vh] overflow-y-auto p-6 space-y-6 relative shadow-2xl">
             <button

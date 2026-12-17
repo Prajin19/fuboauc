@@ -1,13 +1,10 @@
 import { describe, it, expect } from 'vitest';
 import { prisma } from '../src/lib/prisma';
-import { seedPlayersDatabase } from '../src/modules/players/service';
-import { INITIAL_PLAYER_CATALOG } from '../src/modules/players/data/players-catalog';
+import { loadPlayerCatalog, seedPlayersDatabase } from '../src/modules/players/service';
 import { PLAYER_PHOTOS } from '../src/modules/players/data/player-photos';
 
-// Same id rule as seedPlayersDatabase (the catalog entries carry no explicit ids).
-const catalogIds = INITIAL_PLAYER_CATALOG.map(
-  (p) => p.id || `player_${p.name.toLowerCase().replace(/[^a-z0-9]/g, '_')}`
-);
+// The ids the seed gives the CSV catalog's players.
+const catalogIds = loadPlayerCatalog().map((p) => p.id!);
 
 describe('Player photos', () => {
   it('lists catalog players only, each with a Wikimedia Commons https link', () => {

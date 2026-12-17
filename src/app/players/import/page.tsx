@@ -351,7 +351,7 @@ export default function PlayerImportPage() {
                   setReport(null);
                   setErrorMessage(null);
                 }}
-                placeholder={`id,name,position,nationality,age,basePrice,pace,shooting,passing,dribbling,defending,physical,overallRating\nplayer_001,Example Player,ST,Brazil,25,5.0,90,85,75,88,40,78,88`}
+                placeholder={`Same columns as prisma/data/players.csv:\nPlayer Name,Offensive Awareness,Ball Control,...,Best Fit,LWF,LMF,LB,CF,SS,AMF,CMF,DMF,CB,GK,RWF,RMF,RB`}
                 className="w-full px-4 py-3 bg-ink text-white/90 placeholder:text-white/30 text-sm font-mono border-l-4 border-arena-green focus:outline-none resize-y"
               />
             </div>
@@ -615,13 +615,13 @@ export default function PlayerImportPage() {
           </div>
           <div className="ledger">
             <p className="py-3">
-              <strong className="block font-cond text-base uppercase tracking-[0.06em] text-ink">Ratings Privacy:</strong> Numerical player attributes are safely stored for the match simulation engine, but are strictly hidden from public-facing player views.
+              <strong className="block font-cond text-base uppercase tracking-[0.06em] text-ink">Ratings:</strong> Overall is the player&apos;s best position rating (at his Best Fit). Player views show it with five key stats for his position; the other stats feed the match engine.
             </p>
             <p className="py-3">
-              <strong className="block font-cond text-base uppercase tracking-[0.06em] text-ink">Supported Positions:</strong> GK, CB, LB, RB, CDM, CM, CAM, LW, RW, ST.
+              <strong className="block font-cond text-base uppercase tracking-[0.06em] text-ink">Positions:</strong> GK, CB, LB, RB, DMF, CMF, AMF, LMF, RMF, LWF, RWF, SS, CF, each with its own rating column (40: cannot play there).
             </p>
             <p className="py-3">
-              <strong className="block font-cond text-base uppercase tracking-[0.06em] text-ink">Base Price Calculation:</strong> If omitted or set to 0, base price is automatically calculated based on the overall rating and position tier.
+              <strong className="block font-cond text-base uppercase tracking-[0.06em] text-ink">Base Price:</strong> One flat price per tier of overall rating: 108-110 $18M, 105-107 $12M, 101-104 $6.5M, 100 and below $2.5M.
             </p>
           </div>
         </div>

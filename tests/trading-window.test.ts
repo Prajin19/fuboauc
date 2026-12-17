@@ -138,14 +138,14 @@ describe('Phase 7 — Trading Window and Atomic Player Ownership Exchange Tests'
     playerDefB = defs[1];
 
     const atts = await prisma.player.findMany({
-      where: { primaryPosition: { in: [PlayerPosition.RW, PlayerPosition.ST, PlayerPosition.LW] } },
+      where: { primaryPosition: { in: [PlayerPosition.RWF, PlayerPosition.CF, PlayerPosition.LWF] } },
       take: 2,
     });
     playerAttA = atts[0];
     playerAttB = atts[1];
 
     const mids = await prisma.player.findMany({
-      where: { primaryPosition: { in: [PlayerPosition.CM, PlayerPosition.CAM, PlayerPosition.CDM] } },
+      where: { primaryPosition: { in: [PlayerPosition.CMF, PlayerPosition.AMF, PlayerPosition.DMF] } },
       take: 4,
     });
     const playerMidA = mids[0];
@@ -479,7 +479,7 @@ describe('Phase 7 — Trading Window and Atomic Player Ownership Exchange Tests'
 
     beforeAll(async () => {
       const extraMids = await prisma.player.findMany({
-        where: { primaryPosition: PlayerPosition.CM },
+        where: { primaryPosition: PlayerPosition.CMF },
         skip: 5,
         take: 2,
       });
@@ -508,7 +508,7 @@ describe('Phase 7 — Trading Window and Atomic Player Ownership Exchange Tests'
               {
                 playerId: testPlayerA.id,
                 slotId: 'cm_1',
-                assignedPosition: PlayerPosition.CM,
+                assignedPosition: PlayerPosition.CMF,
                 pitchCoordinateX: 50,
                 pitchCoordinateY: 50,
               },
@@ -524,7 +524,7 @@ describe('Phase 7 — Trading Window and Atomic Player Ownership Exchange Tests'
               {
                 playerId: testPlayerA.id,
                 slotId: 'cm_1',
-                assignedPosition: PlayerPosition.CM,
+                assignedPosition: PlayerPosition.CMF,
                 pitchCoordinateX: 50,
                 pitchCoordinateY: 50,
               },

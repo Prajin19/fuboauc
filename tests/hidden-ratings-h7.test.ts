@@ -11,6 +11,9 @@ import { generateLineupSuggestion } from '../src/modules/lineup/lineup-suggestio
 import { saveLineupDraft, submitFinalLineup, lockTeamLineup } from '../src/modules/lineup/lineup.service';
 import { acceptTradeOffer } from '../src/modules/trading/trade-execution.service';
 import { getRoomTradeHistory } from '../src/modules/trading/trade-history.service';
+import { prepareMatchSimulation, saveMatchResult } from '../src/modules/simulation/match-simulator.service';
+import { getTournamentSnapshot } from '../src/modules/tournament/tournament-lifecycle.service';
+import { setLiveMatch, getLiveMatch, clearLiveMatch } from '../src/modules/tournament/live-match.store';
 import { initSocketServer } from '../src/server/socket';
 import { stopLotTimer } from '../src/server/socket/auction-timer';
 import { createAuctionFixture, Arena } from './setup/auction-fixture';
@@ -23,13 +26,31 @@ import { GET as getAuctionStateRoute } from '../src/app/api/rooms/[code]/auction
 import { GET as getTradeHistoryRoute } from '../src/app/api/rooms/[code]/trading/history/route';
 
 /**
- * H7: hidden player ratings/attributes must not appear in API responses, while the
- * database values and all internal calculations keep working. Test DB only.
+ * H7: no player rating of any kind (overall, stats, position ratings, set-piece columns, price
+ * tier) ever leaves the server in an API response or socket event, while the database values and
+ * all internal calculations keep working. The lineup builder only gets the list of positions each
+ * of the team's players can play. Test DB only.
  */
 
 const HIDDEN_PLAYER_KEYS = [
   'overallRating',
   'performanceCategory',
+  // Fields that once carried ratings to the pages.
+  'keyStats',
+  'positionRatings',
+  'slotRating',
+  // Raw stat, position-rating and set-piece columns.
+  'finishing',
+  'tackling',
+  'speed',
+  'offensiveAwareness',
+  'gkReflexes',
+  'ratingGK',
+  'ratingCB',
+  'ratingCF',
+  'pkTaker',
+  'captaincy',
+  // Old attribute names.
   'pace',
   'shooting',
   'passing',
@@ -89,11 +110,11 @@ async function buildSquad(teamId: string) {
     [PlayerPosition.LB, 1],
     [PlayerPosition.CB, 3],
     [PlayerPosition.RB, 1],
-    [PlayerPosition.CDM, 1],
-    [PlayerPosition.CM, 2],
-    [PlayerPosition.LW, 1],
-    [PlayerPosition.ST, 2],
-    [PlayerPosition.RW, 1],
+    [PlayerPosition.DMF, 1],
+    [PlayerPosition.CMF, 2],
+    [PlayerPosition.LWF, 1],
+    [PlayerPosition.CF, 2],
+    [PlayerPosition.RWF, 1],
   ];
   const ids: string[] = [];
   let price = 1;
@@ -234,6 +255,12 @@ describe('H7 — hidden player ratings never leave the server', () => {
       expect(bench).toHaveLength(squadIds.length);
       const sorted = [...bench].sort((a, b) => b.purchasePrice - a.purchasePrice);
       expect(bench.map((b) => b.purchasePrice)).toEqual(sorted.map((b) => b.purchasePrice));
+
+      // For eligibility the builder gets only where each player can play: positions, no numbers.
+      for (const p of lineup.bench as Array<{ primaryPosition: PlayerPosition; playablePositions: unknown[] }>) {
+        expect(p.playablePositions).toContain(p.primaryPosition);
+        expect(p.playablePositions.every((x) => typeof x === 'string')).toBe(true);
+      }
     });
 
     it('2b. save, submit and lock responses have no hidden attributes; ratings still drive validation and storage', async () => {
@@ -307,6 +334,72 @@ describe('H7 — hidden player ratings never leave the server', () => {
       expect(m.mvpPlayer.id).toBe(scorer);
       expect(m.statistics.homeShots).toBe(9);
     });
+
+    it('3b. a live match and its stored replay carry no ratings (match-started, snapshot, match-simulated, match route)', async () => {
+      // Both teams need an eleven to play: give the second team one too.
+      await buildSquad(arena.bidderB.teamId);
+      const suggestion = await generateLineupSuggestion(arena.bidderB.teamId, Formation.F_442);
+      const saved = await saveLineupDraft({
+        userId: arena.bidderB.userId,
+        teamId: arena.bidderB.teamId,
+        formation: Formation.F_442,
+        assignments: suggestion.assignments,
+      });
+      await submitFinalLineup({
+        userId: arena.bidderB.userId,
+        teamId: arena.bidderB.teamId,
+        formation: Formation.F_442,
+        assignments: suggestion.assignments,
+        expectedVersion: saved.version,
+      });
+
+      const tournament = await prisma.tournament.findFirstOrThrow({ where: { roomId: arena.roomId } });
+      const match = await prisma.match.create({
+        data: {
+          tournamentId: tournament.id,
+          roundNumber: 2,
+          matchOrder: 1,
+          homeTeamId: arena.bidderB.teamId,
+          awayTeamId: arena.bidderA.teamId,
+          seed: 'h7-replay',
+        },
+      });
+
+      // Worked out from both elevens' ratings, then shown live: tournament:match-started sends
+      // { live }, and the snapshot carries the same entry while it plays.
+      const prepared = await prepareMatchSimulation(match.id);
+      const { id: matchId, tournamentId: _t, ...meta } = prepared.match;
+      setLiveMatch(arena.roomId, { matchId, ...meta }, prepared.result.replay);
+      try {
+        const live = getLiveMatch(arena.roomId)!;
+        expect(live.matchId).toBe(match.id);
+        expect(live.replay.entries.length).toBeGreaterThan(30);
+        expect(findKeys(json({ live }), HIDDEN_PLAYER_KEYS)).toEqual([]);
+        const during = await getTournamentSnapshot(code);
+        expect(during.live?.matchId).toBe(match.id);
+        expect(findKeys(json(during), HIDDEN_PLAYER_KEYS)).toEqual([]);
+      } finally {
+        clearLiveMatch(arena.roomId);
+      }
+
+      // At full time tournament:match-simulated sends the snapshot and the match's entry in it.
+      await saveMatchResult(prepared);
+      const after = await getTournamentSnapshot(code);
+      expect(after.live ?? null).toBeNull();
+      const entry = after.matches.find((x) => x.id === match.id)!;
+      expect(entry.status).toBe('SIMULATED');
+      expect(findKeys(json({ match: entry, snapshot: after }), HIDDEN_PLAYER_KEYS)).toEqual([]);
+
+      // The match route returns the stored replay. Per-match performance is `matchRating`
+      // (worked out from what happened in the game), never a player's hidden rating.
+      const res = await call(getMatchRoute, `/api/rooms/${code}/tournament/matches/${match.id}`, { code, id: match.id }, arena.adminToken);
+      expect(res.status).toBe(200);
+      const m = res.body.match;
+      expect(m.replay.score).toEqual([m.homeScore, m.awayScore]);
+      expect(m.replay.players).toHaveLength(22);
+      expect(m.replay.players.every((p: { matchRating: unknown }) => typeof p.matchRating === 'number')).toBe(true);
+      expect(findKeys(m, [...HIDDEN_PLAYER_KEYS, 'purse', 'initialPurse', 'basePrice', 'averageRating', 'defensiveRating', 'midfieldRating', 'attackingRating'])).toEqual([]);
+    });
   });
 
   // ---------------------------------------------------------------------------
@@ -371,7 +464,7 @@ describe('H7 — hidden player ratings never leave the server', () => {
       (await prisma.roomAuctionPlayer.findMany({ where: { roomId: t.roomId }, select: { playerId: true } })).forEach((p) =>
         usedPlayerIds.add(p.playerId)
       );
-      const [pa] = await pickPlayers(PlayerPosition.ST, 1);
+      const [pa] = await pickPlayers(PlayerPosition.CF, 1);
       const [pb] = await pickPlayers(PlayerPosition.CB, 1);
       await prisma.squad.create({ data: { teamId: t.bidderA.teamId, playerId: pa.id, purchasePrice: 2, acquiredVia: 'AUCTION' } });
       await prisma.squad.create({ data: { teamId: t.bidderB.teamId, playerId: pb.id, purchasePrice: 2, acquiredVia: 'AUCTION' } });
@@ -425,7 +518,8 @@ describe('H7 — hidden player ratings never leave the server', () => {
     it('player ratings and attributes remain in the database', async () => {
       const p = await prisma.player.findFirstOrThrow({ where: { id: { startsWith: 'player_' } } });
       expect(p.overallRating).toBeGreaterThan(0);
-      expect(p.pace).toBeGreaterThan(0);
+      expect(p.finishing).toBeGreaterThan(0);
+      expect(p[`rating${p.primaryPosition}` as 'ratingGK']).toBe(p.overallRating);
       expect(p.performanceCategory).toBeTruthy();
     });
   });

@@ -10,12 +10,8 @@ export interface PitchSlot {
   slotId: string;
   roleName: string;
   assignedPosition: PlayerPosition;
-  /**
-   * What the pitch shows for this place when it differs from `assignedPosition`: the database has no
-   * wide-midfield or wing-back positions, so LM/RM places take LW/RW players and LWB/RWB places take
-   * LB/RB players. Display only: eligibility and the match engine use `assignedPosition`/`positionGroup`.
-   */
-  label?: 'LM' | 'RM' | 'LWB' | 'RWB';
+  /** What the pitch shows for this place when it differs from `assignedPosition` (display only). */
+  label?: string;
   positionGroup: PositionGroup;
   pitchCoordinateX: number; // 0 (left) to 100 (right)
   pitchCoordinateY: number; // 0 (own goal) to 100 (opponent goal)

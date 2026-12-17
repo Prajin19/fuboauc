@@ -35,7 +35,7 @@ const pl = (primary: PlayerPosition, secondary: PlayerPosition | null = null) =>
   primaryPosition: primary,
   secondaryPosition: secondary,
 });
-const fourFourTwo = () => [P.GK, P.LB, P.CB, P.CB, P.RB, P.LW, P.CM, P.CM, P.RW, P.ST, P.ST].map((x) => pl(x));
+const fourFourTwo = () => [P.GK, P.LB, P.CB, P.CB, P.RB, P.LMF, P.CMF, P.CMF, P.RMF, P.CF, P.CF].map((x) => pl(x));
 
 describe('cheapest completion of a legal eleven (pure)', () => {
   it('buys the cheapest player for each missing position', () => {
@@ -43,7 +43,7 @@ describe('cheapest completion of a legal eleven (pure)', () => {
     const plan = cheapestCompletion(squad, [
       { ...pl(P.LB), price: 3 },
       { ...pl(P.LB), price: 1.5 },
-      { ...pl(P.ST), price: 0.5 },
+      { ...pl(P.CF), price: 0.5 },
     ]);
     expect(plan).toMatchObject({ cost: 1.5, additions: 1, missing: [P.LB] });
   });
@@ -52,7 +52,7 @@ describe('cheapest completion of a legal eleven (pure)', () => {
     const squad = fourFourTwo().filter((p) => p.primaryPosition !== P.LB);
     const plan = cheapestCompletion(
       squad,
-      [{ ...pl(P.LB), price: 3 }, { ...pl(P.LB), price: 1.5 }, { ...pl(P.ST), price: 0.5 }],
+      [{ ...pl(P.LB), price: 3 }, { ...pl(P.LB), price: 1.5 }, { ...pl(P.CF), price: 0.5 }],
       3
     );
     expect(plan!.cost).toBe(1.5 + 0.5 + 3);
@@ -74,7 +74,7 @@ describe('cheapest completion of a legal eleven (pure)', () => {
 
   it('returns null when no formation can be completed from what is left', () => {
     const squad = fourFourTwo().filter((p) => p.primaryPosition !== P.GK);
-    expect(cheapestCompletion(squad, [{ ...pl(P.ST), price: 0.5 }])).toBeNull();
+    expect(cheapestCompletion(squad, [{ ...pl(P.CF), price: 0.5 }])).toBeNull();
   });
 });
 
@@ -140,7 +140,7 @@ async function giveSquad(teamId: string, players: Array<{ id: string }>) {
 /** Make the current lot a striker nobody owns (so it fills none of the missing positions). */
 async function strikerOnTheBlock(arena: Arena, taken: Set<string>) {
   const lot = await fx.currentLot(arena.roomId);
-  const [striker] = await take([P.ST], taken);
+  const [striker] = await take([P.CF], taken);
   await prisma.auctionLot.update({ where: { id: lot.id }, data: { playerId: striker.id } });
   return { lot, striker };
 }
@@ -149,8 +149,8 @@ describe('a bid must leave money for the positions still missing', () => {
   it('auction-mode room: the maximum affordable bid keeps money for the cheapest full-backs, and a higher bid is refused', async () => {
     const arena = await fx.setupArena({ auctionMode: AuctionMode.RUSH });
     const taken = await poolIds(arena.roomId);
-    // Team A: a 4-4-2 without its full-backs, $20M.
-    const squad = await take([P.GK, P.CB, P.CB, P.LW, P.CM, P.CM, P.RW, P.ST, P.ST], taken);
+    // Team A: a 4-3-3 without its full-backs, $20M.
+    const squad = await take([P.GK, P.CB, P.CB, P.DMF, P.CMF, P.CMF, P.LWF, P.CF, P.RWF], taken);
     await giveSquad(arena.bidderA.teamId, squad);
     await prisma.team.update({ where: { id: arena.bidderA.teamId }, data: { purse: 20 } });
     // The only full-backs left: a left-back at $6M and a right-back at $5M.
@@ -199,7 +199,7 @@ describe('a bid must leave money for the positions still missing', () => {
   it('legacy room: a bid that leaves less than the cheapest missing left-back costs is refused; buying the left-back is not', async () => {
     const arena = await fx.setupArena({ auctionMode: null });
     const taken = await poolIds(arena.roomId);
-    const squad = await take([P.GK, P.CB, P.CB, P.RB, P.LW, P.CM, P.CM, P.RW, P.ST, P.ST], taken);
+    const squad = await take([P.GK, P.CB, P.CB, P.RB, P.DMF, P.CMF, P.CMF, P.LWF, P.CF, P.RWF], taken);
     await giveSquad(arena.bidderA.teamId, squad);
     await prisma.roomAuctionPlayer.updateMany({ where: { roomId: arena.roomId }, data: { basePriceSnapshot: 30 } });
     const [lb] = await take([P.LB], taken);

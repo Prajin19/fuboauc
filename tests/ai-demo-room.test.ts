@@ -222,7 +222,8 @@ describe('AI demo: practice auction rooms', () => {
     const results = await getDemoResults(rooms[0].id, ownerId);
     expect(results).toHaveLength(4);
     expect(results.map((r) => r.rank)).toEqual([1, 2, 3, 4]);
-    for (let i = 1; i < results.length; i++) expect(results[i - 1].score).toBeGreaterThanOrEqual(results[i].score);
+    // The strength behind the ranking is never sent (it would give player ratings away).
+    for (const r of results) expect('score' in r).toBe(false);
     expect(results.filter((r) => r.isYou)).toHaveLength(1);
     for (const r of results) expect(r.eleven).toHaveLength(11);
     expect(JSON.stringify(results)).not.toMatch(/rating|overall/i);

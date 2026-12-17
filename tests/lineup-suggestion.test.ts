@@ -5,7 +5,9 @@ import { generateLineupSuggestion } from '../src/modules/lineup/lineup-suggestio
 import { validateLineup } from '../src/modules/lineup/lineup-validation.service';
 import { bestAssignment } from '../src/modules/squad/squad-positions';
 import { POST as suggestRoute } from '../src/app/api/rooms/[code]/teams/[teamId]/lineup/suggest/route';
-import { Formation, PlayerPosition } from '@prisma/client';
+import { Formation, PlayerPosition, Prisma } from '@prisma/client';
+import { getFormationConfig } from '../src/modules/lineup/formation.service';
+import { CANNOT_PLAY_RATING, positionRating } from '../src/modules/players/positions';
 import { createAuctionFixture } from './setup/auction-fixture';
 
 /**
@@ -26,7 +28,7 @@ describe('exact best eleven (pure)', () => {
     // Left-back first, then two centre-backs. The best centre-back can also play left-back;
     // a slot-by-slot pick puts him at left-back and leaves a centre-back slot empty.
     const centreBackLeftBack = pl(P.CB, P.LB, 95);
-    const midfielderLeftBack = pl(P.CM, P.LB, 85);
+    const midfielderLeftBack = pl(P.CMF, P.LB, 85);
     const centreBack = pl(P.CB, null, 80);
     const r = bestAssignment([P.LB, P.CB, P.CB], [centreBackLeftBack, midfielderLeftBack, centreBack]);
     expect(r.filled).toBe(3);
@@ -43,7 +45,7 @@ describe('exact best eleven (pure)', () => {
   });
 
   it('picks the strongest players among complete elevens and leaves a slot empty only when no one fits', () => {
-    const r = bestAssignment([P.GK, P.ST], [pl(P.GK, null, 70), pl(P.GK, null, 88), pl(P.CM, null, 90)]);
+    const r = bestAssignment([P.GK, P.CF], [pl(P.GK, null, 70), pl(P.GK, null, 88), pl(P.CMF, null, 90)]);
     expect(r.slotPlayer).toEqual([1, -1]);
     expect(r.filled).toBe(1);
     expect(r.totalRating).toBe(88);
@@ -56,22 +58,12 @@ afterAll(async () => {
   await fx.cleanup();
 });
 
-/**
- * Catalog players by position, not used yet in this test. A given second position must
- * match exactly; otherwise the player may have none or any second position outside
- * `forbidden` (so nobody quietly covers a position the test relies on being scarce).
- */
-async function pick(specs: Array<[PlayerPosition, PlayerPosition | null]>, taken: Set<string>, forbidden: PlayerPosition[]) {
+/** The strongest catalog players with these Best Fits (and `where`), not used yet in this test. */
+async function pick(positions: PlayerPosition[], taken: Set<string>, where: Prisma.PlayerWhereInput = {}) {
   const out = [];
-  for (const [primary, secondary] of specs) {
+  for (const primary of positions) {
     const p = await prisma.player.findFirstOrThrow({
-      where: {
-        primaryPosition: primary,
-        id: { notIn: Array.from(taken) },
-        ...(secondary
-          ? { secondaryPosition: secondary }
-          : { OR: [{ secondaryPosition: null }, { secondaryPosition: { notIn: forbidden } }] }),
-      },
+      where: { ...where, primaryPosition: primary, id: { notIn: Array.from(taken) } },
       orderBy: [{ overallRating: 'desc' }, { id: 'asc' }],
     });
     taken.add(p.id);
@@ -85,51 +77,65 @@ async function setSquad(teamId: string, players: Array<{ id: string }>) {
   await prisma.squad.createMany({ data: players.map((p) => ({ teamId, playerId: p.id, purchasePrice: 1, acquiredVia: 'AUCTION' as const })) });
 }
 
+const NATURAL_433 = [P.GK, P.LB, P.CB, P.CB, P.RB, P.DMF, P.CMF, P.CMF, P.LWF, P.CF, P.RWF];
+
 describe('suggestions for real squads', () => {
-  it('completes a 4-3-3 that a slot-by-slot pick could not, and the lineup validates', async () => {
+  it('puts every player of a natural 4-3-3 at his Best Fit, and the lineup validates', async () => {
     const arena = await fx.setupArena({ start: false });
-    const taken = new Set<string>();
-    // No natural left-back: a centre-back/left-back (rated higher) and a midfielder/left-back.
-    const squad = await pick(
-      [
-        [P.GK, null], [P.CB, P.LB], [P.CM, P.LB], [P.CB, null], [P.RB, null], [P.CDM, null],
-        [P.CM, null], [P.CM, null], [P.LW, null], [P.ST, null], [P.RW, null],
-      ],
-      taken,
-      [P.LB, P.CB]
-    );
-    expect(squad[1].overallRating).toBeGreaterThan(squad[2].overallRating);
+    const squad = await pick(NATURAL_433, new Set());
     await setSquad(arena.bidderA.teamId, squad);
 
     const s = await generateLineupSuggestion(arena.bidderA.teamId, Formation.F_433);
     expect(s.isComplete).toBe(true);
-    expect(s.assignments).toHaveLength(11);
     expect(s.unfilledSlots).toEqual([]);
-    expect(s.assignments.find((a) => a.slotId === 'lb')!.playerId).toBe(squad[2].id);
-    expect((await validateLineup(arena.bidderA.teamId, Formation.F_433, s.assignments)).isValid).toBe(true);
-    expect(s.playableFormations).toContain(Formation.F_433);
+    const slots = getFormationConfig(Formation.F_433).slots;
+    for (const a of s.assignments) {
+      const player = squad.find((p) => p.id === a.playerId)!;
+      const slot = slots.find((sl) => sl.slotId === a.slotId)!;
+      expect(positionRating(player, slot.assignedPosition)).toBe(player.overallRating);
+    }
+    const v = await validateLineup(arena.bidderA.teamId, Formation.F_433, s.assignments);
+    expect(v.isValid).toBe(true);
+    // Team ratings for the engine: each player's rating at his place, here his overall.
+    const avgOverall = Math.round(squad.reduce((sum, p) => sum + p.overallRating, 0) / 11);
+    expect(v.stats.averageRating).toBe(avgOverall);
+    expect(s.playableFormations).toEqual(expect.arrayContaining([Formation.F_433, Formation.F_442, Formation.F_352, Formation.F_4231]));
   }, 60_000);
 
-  it('says which formations the squad can play when the chosen one is impossible', async () => {
+  it('plays someone out of position at his lower rating when the squad lacks a position', async () => {
     const arena = await fx.setupArena({ start: false });
-    const taken = new Set<string>();
-    // Exactly a 3-4-1-2: no defensive midfielder or wingers, so no 4-3-3.
-    const squad = await pick(
-      [[P.GK, null], [P.CB, null], [P.CB, null], [P.CB, null], [P.LB, null], [P.CM, null], [P.CM, null], [P.RB, null], [P.CAM, null], [P.ST, null], [P.ST, null]],
-      taken,
-      [P.CDM, P.LW, P.RW]
-    );
+    // No left-back: a third centre-back instead.
+    const squad = await pick([P.GK, P.CB, P.CB, P.CB, P.RB, P.DMF, P.CMF, P.CMF, P.LWF, P.CF, P.RWF], new Set(), {
+      OR: [{ secondaryPosition: null }, { secondaryPosition: { not: P.LB } }],
+    });
+    await setSquad(arena.bidderA.teamId, squad);
+
+    const s = await generateLineupSuggestion(arena.bidderA.teamId, Formation.F_433);
+    expect(s.isComplete).toBe(true);
+    const atLeftBack = squad.find((p) => p.id === s.assignments.find((a) => a.slotId === 'lb')!.playerId)!;
+    expect(atLeftBack.primaryPosition).not.toBe(P.LB);
+    expect(positionRating(atLeftBack, P.LB)).toBeLessThan(atLeftBack.overallRating);
+    expect(positionRating(atLeftBack, P.LB)).toBeGreaterThan(CANNOT_PLAY_RATING);
+    // The goalkeeper stays in goal: nobody else can play there.
+    expect(squad.find((p) => p.id === s.assignments.find((a) => a.slotId === 'gk')!.playerId)!.primaryPosition).toBe(P.GK);
+
+    const v = await validateLineup(arena.bidderA.teamId, Formation.F_433, s.assignments);
+    expect(v.isValid).toBe(true);
+    const avgOverall = squad.reduce((sum, p) => sum + p.overallRating, 0) / 11;
+    expect(v.stats.averageRating).toBeLessThan(avgOverall);
+  }, 60_000);
+
+  it('leaves the goalkeeper place empty when nobody in the squad can keep goal', async () => {
+    const arena = await fx.setupArena({ start: false });
+    const squad = await pick([P.CB, P.LB, P.CB, P.CB, P.RB, P.DMF, P.CMF, P.CMF, P.LWF, P.CF, P.RWF], new Set(), {
+      ratingGK: CANNOT_PLAY_RATING,
+    });
     await setSquad(arena.bidderA.teamId, squad);
 
     const s = await generateLineupSuggestion(arena.bidderA.teamId, Formation.F_433);
     expect(s.isComplete).toBe(false);
-    expect(s.filledCount).toBeLessThan(11);
-    expect(s.playableFormations).toContain(Formation.F_3412);
-    expect(s.playableFormations).not.toContain(Formation.F_433);
-
-    const switched = await generateLineupSuggestion(arena.bidderA.teamId, s.playableFormations[0]);
-    expect(switched.isComplete).toBe(true);
-    expect((await validateLineup(arena.bidderA.teamId, s.playableFormations[0], switched.assignments)).isValid).toBe(true);
+    expect(s.unfilledSlots).toEqual(['gk']);
+    expect(s.playableFormations).toEqual([]);
   }, 60_000);
 
   it('only members of the team can ask for its suggestion, and the answer carries no ratings', async () => {

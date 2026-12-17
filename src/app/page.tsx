@@ -2,6 +2,7 @@ import React from 'react';
 import Link from 'next/link';
 import { ArrowRight, Gavel, Team, Trophy } from '@/components/icons';
 import { StatStrip } from '@/components/ui/StatStrip';
+import { redirectSignedInToDashboard } from '@/lib/signed-in-redirect';
 
 /** How every room runs, in order (the server drives each step). */
 const MATCHDAY = [
@@ -30,7 +31,9 @@ const FEATURES = [
   },
 ];
 
-export default function HomePage() {
+/** The landing page is for visitors: someone already signed in goes straight to the dashboard. */
+export default async function HomePage() {
+  await redirectSignedInToDashboard();
   return (
     <div>
       {/* Hero: the pitch at night, the headline, and the order of play */}
@@ -55,7 +58,7 @@ export default function HomePage() {
             <div className="mt-9 flex flex-col sm:flex-row gap-3">
               <Link
                 href="/register"
-                className="h-12 px-7 rounded-full bg-arena-green text-white font-cond text-base font-bold uppercase tracking-[0.12em] hover:bg-arena-green-hover transition-colors flex items-center justify-center gap-2 press group"
+                className="slot-cta h-12 px-7 rounded-full bg-arena-green text-white font-cond text-base font-bold uppercase tracking-[0.12em] hover:bg-arena-green-hover transition-colors flex items-center justify-center gap-2 press group"
               >
                 Enter the Arena
                 <ArrowRight className="w-5 h-5 transition-transform group-hover:translate-x-1" />
@@ -91,7 +94,7 @@ export default function HomePage() {
         <StatStrip
           className="bg-canvas"
           stats={[
-            { label: 'Curated players', value: '150+' },
+            { label: 'Curated players', value: '348' },
             { label: 'Positional auction pools', value: '7/Round' },
             { label: 'Atomic player trades', value: 'Mutual' },
             { label: 'Tactical XI tournaments', value: 'Simulated', accent: true },

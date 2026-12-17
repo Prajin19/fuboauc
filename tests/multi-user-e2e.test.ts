@@ -605,12 +605,12 @@ describe('Fix 8: Multi-User End-to-End Validation & Stabilization Suite', () => 
       const lbs = await prisma.player.findMany({ where: { primaryPosition: PlayerPosition.LB, ...baseFilter }, take: 1 });
       const cbs = await prisma.player.findMany({ where: { primaryPosition: PlayerPosition.CB, ...baseFilter }, take: 2 });
       const rbs = await prisma.player.findMany({ where: { primaryPosition: PlayerPosition.RB, ...baseFilter }, take: 1 });
-      const cdms = await prisma.player.findMany({ where: { primaryPosition: PlayerPosition.CDM, ...baseFilter }, take: 1 });
-      const cms = await prisma.player.findMany({ where: { primaryPosition: PlayerPosition.CM, ...baseFilter }, take: 2 });
-      const lws = await prisma.player.findMany({ where: { primaryPosition: PlayerPosition.LW, ...baseFilter }, take: 1 });
-      const sts = await prisma.player.findMany({ where: { primaryPosition: PlayerPosition.ST, ...baseFilter }, take: 1 });
-      const rws = await prisma.player.findMany({ where: { primaryPosition: PlayerPosition.RW, ...baseFilter }, take: 1 });
-      const bench = await prisma.player.findMany({ where: { primaryPosition: PlayerPosition.CAM, ...baseFilter }, take: 1 });
+      const cdms = await prisma.player.findMany({ where: { primaryPosition: PlayerPosition.DMF, ...baseFilter }, take: 1 });
+      const cms = await prisma.player.findMany({ where: { primaryPosition: PlayerPosition.CMF, ...baseFilter }, take: 2 });
+      const lws = await prisma.player.findMany({ where: { primaryPosition: PlayerPosition.LWF, ...baseFilter }, take: 1 });
+      const sts = await prisma.player.findMany({ where: { primaryPosition: PlayerPosition.CF, ...baseFilter }, take: 1 });
+      const rws = await prisma.player.findMany({ where: { primaryPosition: PlayerPosition.RWF, ...baseFilter }, take: 1 });
+      const bench = await prisma.player.findMany({ where: { primaryPosition: PlayerPosition.AMF, ...baseFilter }, take: 1 });
 
       const teamPlayers = [...gks, ...lbs, ...cbs, ...rbs, ...cdms, ...cms, ...lws, ...sts, ...rws, ...bench];
       for (const p of teamPlayers) {
@@ -913,14 +913,16 @@ describe('Fix 8: Multi-User End-to-End Validation & Stabilization Suite', () => 
       expect(res.status).toBe(403);
     });
 
-    it('S2: public player APIs continue to hide numerical simulation ratings', async () => {
+    it('S2: public player APIs never show a rating (overall, key stats or raw stat columns)', async () => {
       const players = await getPlayers({ limit: 5 });
       for (const p of players.players) {
         const raw = p as any;
         expect(raw.overallRating).toBeUndefined();
-        expect(raw.pace).toBeUndefined();
-        expect(raw.shooting).toBeUndefined();
-        expect(raw.defending).toBeUndefined();
+        expect(raw.keyStats).toBeUndefined();
+        expect(raw.finishing).toBeUndefined();
+        expect(raw.tackling).toBeUndefined();
+        expect(raw.ratingGK).toBeUndefined();
+        expect(raw.performanceCategory).toBeUndefined();
       }
     });
 

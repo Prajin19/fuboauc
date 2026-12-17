@@ -46,17 +46,21 @@ enum PlayerCategory {
   LOWER
 }
 
+/// The 13 positions of the player catalog (prisma/data/players.csv), each with its own rating.
 enum PlayerPosition {
   GK
   CB
   LB
   RB
-  CDM
-  CM
-  CAM
-  LW
-  RW
-  ST
+  DMF
+  CMF
+  AMF
+  LMF
+  RMF
+  LWF
+  RWF
+  SS
+  CF
 }
 
 enum CareerStatus {
@@ -149,19 +153,12 @@ enum TradingWindowStatus {
   CLOSED
 }
 
+/// The formations a team can field (formation.service.ts); 4-3-3 is the default.
 enum Formation {
   F_433
   F_442
-  F_4231
-  F_4141
-  F_4321
   F_352
-  F_343
-  F_3421
-  F_3412
-  F_532
-  F_541
-  F_523
+  F_4231
 }
 
 enum LineupStatus {
@@ -199,29 +196,29 @@ enum MatchEventType {
 }
 
 model User {
-  id           String        @id @default(cuid())
-  email        String        @unique
-  username     String        @unique
+  id           String   @id @default(cuid())
+  email        String   @unique
+  username     String   @unique
   passwordHash String
   avatarUrl    String?
   bio          String?
-  role         UserRole      @default(USER)
+  role         UserRole @default(USER)
   /// An AI manager of practice auctions: never logs in, hidden from user search.
-  isBot        Boolean       @default(false)
-  createdAt    DateTime      @default(now())
-  updatedAt    DateTime      @updatedAt
+  isBot        Boolean  @default(false)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
 
-  sessions            Session[]
-  roomMemberships     RoomMembership[]
-  createdRooms        Room[]              @relation("AdminRooms")
-  teamMemberships     TeamMember[]
-  captainTeams        Team[]              @relation("CaptainTeams")
-  bids                Bid[]
-  roomMessages        RoomMessage[]
-  sentDirectMessages  DirectMessage[]     @relation("SentMessages")
-  conversations1      DirectConversation[] @relation("User1Conversations")
-  conversations2      DirectConversation[] @relation("User2Conversations")
-  preference          UserPreference?
+  sessions           Session[]
+  roomMemberships    RoomMembership[]
+  createdRooms       Room[]               @relation("AdminRooms")
+  teamMemberships    TeamMember[]
+  captainTeams       Team[]               @relation("CaptainTeams")
+  bids               Bid[]
+  roomMessages       RoomMessage[]
+  sentDirectMessages DirectMessage[]      @relation("SentMessages")
+  conversations1     DirectConversation[] @relation("User1Conversations")
+  conversations2     DirectConversation[] @relation("User2Conversations")
+  preference         UserPreference?
 
   @@index([email])
   @@index([username])
@@ -265,23 +262,23 @@ model Room {
   createdAt    DateTime       @default(now())
   updatedAt    DateTime       @updatedAt
 
-  admin          User             @relation("AdminRooms", fields: [adminId], references: [id], onDelete: Cascade)
-  settings       RoomSettings?
-  members        RoomMembership[]
-  teams          Team[]
-  auction          Auction?
-  auctionEvents    AuctionEvent[]
+  admin             User                   @relation("AdminRooms", fields: [adminId], references: [id], onDelete: Cascade)
+  settings          RoomSettings?
+  members           RoomMembership[]
+  teams             Team[]
+  auction           Auction?
+  auctionEvents     AuctionEvent[]
   purseTransactions TeamPurseTransaction[]
-  auctionRounds  AuctionRound[]
-  auctionLots    AuctionLot[]
-  purchases      PlayerPurchase[]
-  tradeOffers    TradeOffer[]
-  tradingWindow  TradingWindow?
+  auctionRounds     AuctionRound[]
+  auctionLots       AuctionLot[]
+  purchases         PlayerPurchase[]
+  tradeOffers       TradeOffer[]
+  tradingWindow     TradingWindow?
   tradeTransactions TradeTransaction[]
-  finalLineups   FinalLineup[]
-  messages       RoomMessage[]
-  tournaments    Tournament[]
-  auctionPlayers RoomAuctionPlayer[]
+  finalLineups      FinalLineup[]
+  messages          RoomMessage[]
+  tournaments       Tournament[]
+  auctionPlayers    RoomAuctionPlayer[]
 
   @@index([adminId])
   @@index([visibility])
@@ -331,39 +328,39 @@ model RoomMembership {
 }
 
 model Team {
-  id           String   @id @default(cuid())
-  roomId       String
-  name         String
-  badge        String?
-  purse        Float
-  initialPurse Float    @default(100.0)
-  captainId    String
+  id            String         @id @default(cuid())
+  roomId        String
+  name          String
+  badge         String?
+  purse         Float
+  initialPurse  Float          @default(100.0)
+  captainId     String
   /// Set for an AI-controlled team in a practice auction; null for teams run by people.
   aiPersonality AiPersonality?
-  createdAt    DateTime @default(now())
+  createdAt     DateTime       @default(now())
 
-  room             Room             @relation(fields: [roomId], references: [id], onDelete: Cascade)
-  captain          User             @relation("CaptainTeams", fields: [captainId], references: [id], onDelete: Cascade)
-  members          TeamMember[]
-  squad            Squad[]
-  bids             Bid[]
-  purchases        PlayerPurchase[]
+  room              Room                   @relation(fields: [roomId], references: [id], onDelete: Cascade)
+  captain           User                   @relation("CaptainTeams", fields: [captainId], references: [id], onDelete: Cascade)
+  members           TeamMember[]
+  squad             Squad[]
+  bids              Bid[]
+  purchases         PlayerPurchase[]
   purseTransactions TeamPurseTransaction[]
-  winningLots      AuctionLot[]     @relation("WinningTeamLots")
-  sentTrades       TradeOffer[]     @relation("SentTrades")
-  receivedTrades   TradeOffer[]     @relation("ReceivedTrades")
-  proposedOffers   TradeOffer[]     @relation("ProposingTeamOffers")
-  proposedVersions TradeOfferVersion[] @relation("ProposingTeamVersions")
-  team1Transactions TradeTransaction[] @relation("Team1Transactions")
-  team2Transactions TradeTransaction[] @relation("Team2Transactions")
-  transfersOut     TradePlayerTransfer[] @relation("TransfersOut")
-  transfersIn      TradePlayerTransfer[] @relation("TransfersIn")
-  fromTradePlayers TradeOfferPlayer[]    @relation("FromTeamTradePlayers")
-  toTradePlayers   TradeOfferPlayer[]    @relation("ToTeamTradePlayers")
-  finalLineup      FinalLineup?
-  homeMatches      Match[]          @relation("HomeMatches")
-  awayMatches      Match[]          @relation("AwayMatches")
-  championOf       Tournament[]     @relation("ChampionTeam")
+  winningLots       AuctionLot[]           @relation("WinningTeamLots")
+  sentTrades        TradeOffer[]           @relation("SentTrades")
+  receivedTrades    TradeOffer[]           @relation("ReceivedTrades")
+  proposedOffers    TradeOffer[]           @relation("ProposingTeamOffers")
+  proposedVersions  TradeOfferVersion[]    @relation("ProposingTeamVersions")
+  team1Transactions TradeTransaction[]     @relation("Team1Transactions")
+  team2Transactions TradeTransaction[]     @relation("Team2Transactions")
+  transfersOut      TradePlayerTransfer[]  @relation("TransfersOut")
+  transfersIn       TradePlayerTransfer[]  @relation("TransfersIn")
+  fromTradePlayers  TradeOfferPlayer[]     @relation("FromTeamTradePlayers")
+  toTradePlayers    TradeOfferPlayer[]     @relation("ToTeamTradePlayers")
+  finalLineup       FinalLineup?
+  homeMatches       Match[]                @relation("HomeMatches")
+  awayMatches       Match[]                @relation("AwayMatches")
+  championOf        Tournament[]           @relation("ChampionTeam")
 
   @@unique([roomId, name])
   @@index([roomId])
@@ -385,29 +382,81 @@ model TeamMember {
   @@index([userId])
 }
 
+/// A catalog player, loaded from prisma/data/players.csv (see src/modules/players/csv-catalog.ts).
 model Player {
-  id                  String         @id @default(cuid())
-  name                String
+  id                  String          @id @default(cuid())
+  name                String          @unique
   photoUrl            String?
+  /// The CSV's Best Fit: his best position (his overall is his rating there).
   primaryPosition     PlayerPosition
+  /// His best other position within a few points of his overall (derived), if any.
   secondaryPosition   PlayerPosition?
-  nationality         String
-  age                 Int
+  nationality         String?
+  age                 Int?
   activeYears         String?
-  careerStatus        CareerStatus   @default(ACTIVE)
+  careerStatus        CareerStatus    @default(ACTIVE)
   previousClubs       Json?
   bio                 String?
-  basePrice           Float          @default(1.0)
-  overallRating       Int            @default(75)
-  performanceCategory PlayerCategory @default(ESTABLISHED)
-  pace                Int            @default(70)
-  shooting            Int            @default(70)
-  passing             Int            @default(70)
-  dribbling           Int            @default(70)
-  defending           Int            @default(70)
-  physical            Int            @default(70)
-  goalkeeperRating    Int            @default(10)
-  createdAt           DateTime       @default(now())
+  basePrice           Float           @default(1.0)
+  /// The highest of his 13 position ratings.
+  overallRating       Int
+  /// Price tier, derived from overallRating (rating-pricing.ts).
+  performanceCategory PlayerCategory  @default(ESTABLISHED)
+
+  // Stats (CSV columns, in order).
+  offensiveAwareness  Int
+  ballControl         Int
+  dribbling           Int
+  tightPossession     Int
+  lowPass             Int
+  loftedPass          Int
+  finishing           Int
+  heading             Int
+  placeKicking        Int
+  curl                Int
+  defensiveAwareness  Int
+  tackling            Int
+  aggression          Int
+  defensiveEngagement Int
+  gkAwareness         Int
+  gkCatching          Int
+  gkParrying          Int
+  gkReflexes          Int
+  gkReach             Int
+  speed               Int
+  acceleration        Int
+  kickingPower        Int
+  jumping             Int
+  physicalContact     Int
+  balance             Int
+  stamina             Int
+
+  // Set-piece and role columns.
+  shortFkTaker Int
+  longFkTaker  Int
+  captaincy    Int
+  fkTaker2     Int
+  leftCkTaker  Int
+  rightCkTaker Int
+  pkTaker      Int
+  joinsAttack  Int
+
+  // Rating at each position (40: cannot play there).
+  ratingLWF Int
+  ratingLMF Int
+  ratingLB  Int
+  ratingCF  Int
+  ratingSS  Int
+  ratingAMF Int
+  ratingCMF Int
+  ratingDMF Int
+  ratingCB  Int
+  ratingGK  Int
+  ratingRWF Int
+  ratingRMF Int
+  ratingRB  Int
+
+  createdAt DateTime @default(now())
 
   auctionLots        AuctionLot[]
   purchases          PlayerPurchase[]
@@ -415,9 +464,9 @@ model Player {
   tradeOfferPlayers  TradeOfferPlayer[]
   transfers          TradePlayerTransfer[]
   lineupPositions    FinalLineupPlayer[]
-  matchEvents        MatchEvent[]        @relation("EventPlayer")
-  matchAssists       MatchEvent[]        @relation("EventAssistPlayer")
-  mvpMatches         Match[]             @relation("MatchMvp")
+  matchEvents        MatchEvent[]          @relation("EventPlayer")
+  matchAssists       MatchEvent[]          @relation("EventAssistPlayer")
+  mvpMatches         Match[]               @relation("MatchMvp")
   roomAuctionPlayers RoomAuctionPlayer[]
 
   @@index([primaryPosition])
@@ -556,35 +605,35 @@ model TradingWindow {
   createdAt        DateTime            @default(now())
   updatedAt        DateTime            @updatedAt
 
-  room             Room                @relation(fields: [roomId], references: [id], onDelete: Cascade)
+  room Room @relation(fields: [roomId], references: [id], onDelete: Cascade)
 
   @@index([roomId])
   @@index([status])
 }
 
 model TradeOffer {
-  id                   String             @id @default(cuid())
+  id                   String      @id @default(cuid())
   roomId               String
   senderTeamId         String
   receiverTeamId       String
-  status               TradeStatus        @default(PENDING)
-  currentVersionNumber Int                @default(1)
+  status               TradeStatus @default(PENDING)
+  currentVersionNumber Int         @default(1)
   proposingTeamId      String
-  senderAccepted       Boolean            @default(false)
-  receiverAccepted     Boolean            @default(false)
+  senderAccepted       Boolean     @default(false)
+  receiverAccepted     Boolean     @default(false)
   message              String?
   expiresAt            DateTime?
-  createdAt            DateTime           @default(now())
-  updatedAt            DateTime           @updatedAt
+  createdAt            DateTime    @default(now())
+  updatedAt            DateTime    @updatedAt
   completedAt          DateTime?
 
-  room                 Room               @relation(fields: [roomId], references: [id], onDelete: Cascade)
-  senderTeam           Team               @relation("SentTrades", fields: [senderTeamId], references: [id], onDelete: Cascade)
-  receiverTeam         Team               @relation("ReceivedTrades", fields: [receiverTeamId], references: [id], onDelete: Cascade)
-  proposingTeam        Team               @relation("ProposingTeamOffers", fields: [proposingTeamId], references: [id], onDelete: Cascade)
-  versions             TradeOfferVersion[]
-  tradedPlayers        TradeOfferPlayer[]
-  transactions         TradeTransaction[]
+  room          Room                @relation(fields: [roomId], references: [id], onDelete: Cascade)
+  senderTeam    Team                @relation("SentTrades", fields: [senderTeamId], references: [id], onDelete: Cascade)
+  receiverTeam  Team                @relation("ReceivedTrades", fields: [receiverTeamId], references: [id], onDelete: Cascade)
+  proposingTeam Team                @relation("ProposingTeamOffers", fields: [proposingTeamId], references: [id], onDelete: Cascade)
+  versions      TradeOfferVersion[]
+  tradedPlayers TradeOfferPlayer[]
+  transactions  TradeTransaction[]
 
   @@index([roomId])
   @@index([senderTeamId])
@@ -593,36 +642,36 @@ model TradeOffer {
 }
 
 model TradeOfferVersion {
-  id               String             @id @default(cuid())
+  id               String   @id @default(cuid())
   tradeOfferId     String
   versionNumber    Int
   proposingTeamId  String
   message          String?
-  senderAccepted   Boolean            @default(false)
-  receiverAccepted Boolean            @default(false)
-  createdAt        DateTime           @default(now())
+  senderAccepted   Boolean  @default(false)
+  receiverAccepted Boolean  @default(false)
+  createdAt        DateTime @default(now())
 
-  tradeOffer       TradeOffer         @relation(fields: [tradeOfferId], references: [id], onDelete: Cascade)
-  proposingTeam    Team               @relation("ProposingTeamVersions", fields: [proposingTeamId], references: [id], onDelete: Cascade)
-  players          TradeOfferPlayer[]
+  tradeOffer    TradeOffer         @relation(fields: [tradeOfferId], references: [id], onDelete: Cascade)
+  proposingTeam Team               @relation("ProposingTeamVersions", fields: [proposingTeamId], references: [id], onDelete: Cascade)
+  players       TradeOfferPlayer[]
 
   @@unique([tradeOfferId, versionNumber])
   @@index([tradeOfferId])
 }
 
 model TradeOfferPlayer {
-  id           String             @id @default(cuid())
+  id           String  @id @default(cuid())
   tradeOfferId String
   versionId    String?
   playerId     String
   fromTeamId   String
   toTeamId     String
 
-  tradeOffer   TradeOffer         @relation(fields: [tradeOfferId], references: [id], onDelete: Cascade)
-  version      TradeOfferVersion? @relation(fields: [versionId], references: [id], onDelete: Cascade)
-  player       Player             @relation(fields: [playerId], references: [id], onDelete: Cascade)
-  fromTeam     Team               @relation("FromTeamTradePlayers", fields: [fromTeamId], references: [id], onDelete: Cascade)
-  toTeam       Team               @relation("ToTeamTradePlayers", fields: [toTeamId], references: [id], onDelete: Cascade)
+  tradeOffer TradeOffer         @relation(fields: [tradeOfferId], references: [id], onDelete: Cascade)
+  version    TradeOfferVersion? @relation(fields: [versionId], references: [id], onDelete: Cascade)
+  player     Player             @relation(fields: [playerId], references: [id], onDelete: Cascade)
+  fromTeam   Team               @relation("FromTeamTradePlayers", fields: [fromTeamId], references: [id], onDelete: Cascade)
+  toTeam     Team               @relation("ToTeamTradePlayers", fields: [toTeamId], references: [id], onDelete: Cascade)
 
   @@index([tradeOfferId])
   @@index([versionId])
@@ -632,14 +681,14 @@ model TradeOfferPlayer {
 }
 
 model TradeTransaction {
-  id              String                @id @default(cuid())
-  tradeOfferId    String
-  roomId          String
-  team1Id         String
-  team2Id         String
-  versionNumber   Int
-  executedAt      DateTime              @default(now())
-  summary         Json?
+  id            String   @id @default(cuid())
+  tradeOfferId  String
+  roomId        String
+  team1Id       String
+  team2Id       String
+  versionNumber Int
+  executedAt    DateTime @default(now())
+  summary       Json?
 
   tradeOffer      TradeOffer            @relation(fields: [tradeOfferId], references: [id], onDelete: Cascade)
   room            Room                  @relation(fields: [roomId], references: [id], onDelete: Cascade)
@@ -655,16 +704,16 @@ model TradeTransaction {
 }
 
 model TradePlayerTransfer {
-  id            String           @id @default(cuid())
+  id            String @id @default(cuid())
   transactionId String
   playerId      String
   fromTeamId    String
   toTeamId      String
 
-  transaction   TradeTransaction @relation(fields: [transactionId], references: [id], onDelete: Cascade)
-  player        Player           @relation(fields: [playerId], references: [id], onDelete: Cascade)
-  fromTeam      Team             @relation("TransfersOut", fields: [fromTeamId], references: [id], onDelete: Cascade)
-  toTeam        Team             @relation("TransfersIn", fields: [toTeamId], references: [id], onDelete: Cascade)
+  transaction TradeTransaction @relation(fields: [transactionId], references: [id], onDelete: Cascade)
+  player      Player           @relation(fields: [playerId], references: [id], onDelete: Cascade)
+  fromTeam    Team             @relation("TransfersOut", fields: [fromTeamId], references: [id], onDelete: Cascade)
+  toTeam      Team             @relation("TransfersIn", fields: [toTeamId], references: [id], onDelete: Cascade)
 
   @@index([transactionId])
   @@index([playerId])
@@ -721,28 +770,28 @@ model DirectMessage {
 }
 
 model FinalLineup {
-  id               String        @id @default(cuid())
-  teamId           String        @unique
-  roomId           String
-  formation        Formation     @default(F_433)
-  status           LineupStatus  @default(DRAFT)
-  version          Int           @default(1)
-  submittedAt      DateTime?
-  lockedAt         DateTime?
-  isValid          Boolean       @default(false)
+  id          String       @id @default(cuid())
+  teamId      String       @unique
+  roomId      String
+  formation   Formation    @default(F_433)
+  status      LineupStatus @default(DRAFT)
+  version     Int          @default(1)
+  submittedAt DateTime?
+  lockedAt    DateTime?
+  isValid     Boolean      @default(false)
 
-  averageRating    Float         @default(0.0)
-  goalkeeperRating Float         @default(0.0)
-  defensiveRating  Float         @default(0.0)
-  midfieldRating   Float         @default(0.0)
-  attackingRating  Float         @default(0.0)
+  averageRating    Float @default(0.0)
+  goalkeeperRating Float @default(0.0)
+  defensiveRating  Float @default(0.0)
+  midfieldRating   Float @default(0.0)
+  attackingRating  Float @default(0.0)
 
-  createdAt        DateTime      @default(now())
-  updatedAt        DateTime      @updatedAt
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
 
-  team             Team          @relation(fields: [teamId], references: [id], onDelete: Cascade)
-  room             Room          @relation(fields: [roomId], references: [id], onDelete: Cascade)
-  players          FinalLineupPlayer[]
+  team    Team                @relation(fields: [teamId], references: [id], onDelete: Cascade)
+  room    Room                @relation(fields: [roomId], references: [id], onDelete: Cascade)
+  players FinalLineupPlayer[]
 
   @@index([roomId])
   @@index([teamId])
@@ -812,6 +861,7 @@ model Match {
   mvpPlayer  Player?          @relation("MatchMvp", fields: [mvpPlayerId], references: [id], onDelete: SetNull)
   events     MatchEvent[]
   statistics MatchStatistics?
+  replay     MatchReplay?
 
   @@index([tournamentId])
   @@index([homeTeamId])
@@ -836,6 +886,18 @@ model MatchEvent {
   @@index([matchId])
   @@index([playerId])
   @@index([assistPlayerId])
+}
+
+/// The public replay of a simulated match (simulation/replay-types.ts MatchReplay): timeline with
+/// commentary, match stats and player match ratings. Kept apart from Match so the standings and
+/// bracket queries do not load it.
+model MatchReplay {
+  matchId   String   @id
+  version   Int      @default(1)
+  data      Json
+  createdAt DateTime @default(now())
+
+  match Match @relation(fields: [matchId], references: [id], onDelete: Cascade)
 }
 
 model MatchStatistics {

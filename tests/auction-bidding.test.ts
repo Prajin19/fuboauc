@@ -279,7 +279,7 @@ describe('Phase 4 — Live Auction Engine and Real-Time Bidding Tests', () => {
       18.0, // bid amount
       2, // current squad count
       [PlayerPosition.GK, PlayerPosition.CB],
-      PlayerPosition.ST,
+      PlayerPosition.CF,
       11, // min squad size
       15, // max squad size
       0.5 // min cost per slot
@@ -296,7 +296,7 @@ describe('Phase 4 — Live Auction Engine and Real-Time Bidding Tests', () => {
       10.0,
       15,
       [],
-      PlayerPosition.ST,
+      PlayerPosition.CF,
       11,
       15,
       0.5

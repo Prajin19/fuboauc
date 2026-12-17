@@ -112,11 +112,11 @@ export default function Navbar() {
 
   return (
     <>
-      <header className="sticky top-0 z-50 bg-ink text-white border-b border-white/10">
+      <header className="slot-nav sticky top-0 z-50 bg-ink text-white border-b border-white/10">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-14 flex items-stretch justify-between gap-4">
           {/* Brand */}
           <Link href="/" className="flex items-center gap-2.5 group shrink-0" aria-label="Auction Arena home">
-            <span className="relative w-8 h-8 bg-arena-green flex items-center justify-center notch" style={{ ['--notch' as string]: '8px' }}>
+            <span className="slot-on-nav relative w-8 h-8 bg-arena-green flex items-center justify-center notch" style={{ ['--notch' as string]: '8px' }}>
               <Mark className="w-5 h-5 text-white transition-transform duration-300 group-hover:-rotate-6" />
             </span>
             <span className="leading-none">
@@ -143,7 +143,7 @@ export default function Navbar() {
                   <span>{label}</span>
                   {href === '/messages' && unreadBadge('')}
                   <span
-                    className={`absolute left-3 right-3 bottom-0 h-[3px] bg-arena-green origin-left transition-transform duration-300 ${
+                    className={`slot-on-nav absolute left-3 right-3 bottom-0 h-[3px] bg-arena-green origin-left transition-transform duration-300 ${
                       active ? 'scale-x-100' : 'scale-x-0'
                     }`}
                   />
@@ -161,7 +161,7 @@ export default function Navbar() {
                   className="flex items-center gap-2 pl-1 pr-1 sm:pr-3 py-1 rounded-full border border-white/15 hover:border-white/50 transition-colors press"
                   aria-label={`Profile: ${currentUser.username}`}
                 >
-                  <span className="w-7 h-7 rounded-full bg-arena-green text-white flex items-center justify-center font-cond text-xs font-bold tracking-wider">
+                  <span className="slot-avatar w-7 h-7 rounded-full bg-arena-green text-white flex items-center justify-center font-cond text-xs font-bold tracking-wider">
                     {currentUser.username.substring(0, 2).toUpperCase()}
                   </span>
                   <span className="hidden sm:block text-xs font-semibold max-w-[110px] truncate">{currentUser.username}</span>
@@ -185,7 +185,7 @@ export default function Navbar() {
                 </Link>
                 <Link
                   href="/register"
-                  className="px-4 py-1.5 rounded-full bg-arena-green text-white font-cond text-[13px] font-bold uppercase tracking-[0.12em] hover:bg-arena-green-hover transition-colors whitespace-nowrap press"
+                  className="slot-on-nav px-4 py-1.5 rounded-full bg-arena-green text-white font-cond text-[13px] font-bold uppercase tracking-[0.12em] hover:bg-arena-green-hover transition-colors whitespace-nowrap press"
                 >
                   Join Arena
                 </Link>
@@ -197,7 +197,7 @@ export default function Navbar() {
 
       {/* Sections (phones): a tab bar along the bottom */}
       <nav
-        className="md:hidden fixed bottom-0 inset-x-0 z-50 bg-ink text-white border-t border-white/10 pb-[env(safe-area-inset-bottom)]"
+        className="slot-nav md:hidden fixed bottom-0 inset-x-0 z-50 bg-ink text-white border-t border-white/10 pb-[env(safe-area-inset-bottom)]"
         aria-label="Main"
       >
         <div className="grid grid-cols-5">
@@ -212,7 +212,7 @@ export default function Navbar() {
                   active ? 'text-white' : 'text-white/50'
                 }`}
               >
-                <span className={`absolute top-0 inset-x-4 h-[3px] bg-arena-green transition-opacity ${active ? 'opacity-100' : 'opacity-0'}`} />
+                <span className={`slot-on-nav absolute top-0 inset-x-4 h-[3px] bg-arena-green transition-opacity ${active ? 'opacity-100' : 'opacity-0'}`} />
                 <span className="relative">
                   <Icon className="w-5 h-5" />
                   {href === '/messages' && unreadBadge('absolute -top-1.5 -right-2.5')}

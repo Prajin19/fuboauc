@@ -3,6 +3,7 @@ import { Formation, PlayerPosition } from '@prisma/client';
 import { LineupSlotAssignment } from './types';
 import { getAllFormations, getFormationConfig } from './formation.service';
 import { bestAssignment } from '../squad/squad-positions';
+import { CANNOT_PLAY_RATING, PositionRatings, positionRating } from '../players/positions';
 
 export interface SuggestionResult {
   formation: Formation;
@@ -18,18 +19,25 @@ export interface SuggestionResult {
   playableFormations: Formation[];
 }
 
-type SuggestionPlayer = {
+type SuggestionPlayer = PositionRatings & {
   id: string;
   primaryPosition: PlayerPosition;
   secondaryPosition: PlayerPosition | null;
   rating: number;
 };
 
+/** His rating in a place of this position (null: rated 40 there, he cannot play it). */
+function ratingAt(p: SuggestionPlayer, position: PlayerPosition): number | null {
+  const r = positionRating(p, position);
+  return r > CANNOT_PLAY_RATING ? r : null;
+}
+
 function strongestFor(formation: Formation, players: SuggestionPlayer[]) {
   const slots = getFormationConfig(formation).slots;
   const best = bestAssignment(
     slots.map((s) => s.assignedPosition),
-    players
+    players,
+    ratingAt
   );
   const assignments: LineupSlotAssignment[] = [];
   const unfilledSlots: string[] = [];
@@ -43,8 +51,8 @@ function strongestFor(formation: Formation, players: SuggestionPlayer[]) {
 
 /**
  * The strongest starting eleven for a team in a formation. Exact: as many slots filled as
- * the squad allows (only players eligible for a slot's position), then the highest total
- * rating. Also lists every formation the squad can fill completely, strongest first, so a
+ * the squad allows (a player can take any place he is rated above 40 at), then the highest
+ * total of each player's rating at his place. Also lists every formation the squad can fill completely, strongest first, so a
  * manager whose squad cannot play the chosen formation knows which ones it can.
  */
 export async function generateLineupSuggestion(teamId: string, formation: Formation): Promise<SuggestionResult> {
@@ -55,9 +63,8 @@ export async function generateLineupSuggestion(teamId: string, formation: Format
 
   const players: SuggestionPlayer[] = (team?.squad ?? [])
     .map((s) => ({
+      ...s.player,
       id: s.playerId,
-      primaryPosition: s.player.primaryPosition,
-      secondaryPosition: s.player.secondaryPosition,
       rating: s.player.overallRating,
     }))
     .sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0)); // stable input: same squad, same answer

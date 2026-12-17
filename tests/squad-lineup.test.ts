@@ -100,12 +100,12 @@ describe('Phase 5 — Squad Management and Final Playing XI Pitch Builder Tests'
     const cbs = await prisma.player.findMany({ where: { primaryPosition: PlayerPosition.CB }, take: 2 });
     const lbs = await prisma.player.findMany({ where: { primaryPosition: PlayerPosition.LB }, take: 1 });
     const rbs = await prisma.player.findMany({ where: { primaryPosition: PlayerPosition.RB }, take: 1 });
-    const cdms = await prisma.player.findMany({ where: { primaryPosition: PlayerPosition.CDM }, take: 2 });
-    const cms = await prisma.player.findMany({ where: { primaryPosition: PlayerPosition.CM }, take: 2 });
-    const cams = await prisma.player.findMany({ where: { primaryPosition: PlayerPosition.CAM }, take: 1 });
-    const lws = await prisma.player.findMany({ where: { primaryPosition: PlayerPosition.LW }, take: 1 });
-    const rws = await prisma.player.findMany({ where: { primaryPosition: PlayerPosition.RW }, take: 1 });
-    const sts = await prisma.player.findMany({ where: { primaryPosition: PlayerPosition.ST }, take: 2 });
+    const cdms = await prisma.player.findMany({ where: { primaryPosition: PlayerPosition.DMF }, take: 2 });
+    const cms = await prisma.player.findMany({ where: { primaryPosition: PlayerPosition.CMF }, take: 2 });
+    const cams = await prisma.player.findMany({ where: { primaryPosition: PlayerPosition.AMF }, take: 1 });
+    const lws = await prisma.player.findMany({ where: { primaryPosition: PlayerPosition.LWF }, take: 1 });
+    const rws = await prisma.player.findMany({ where: { primaryPosition: PlayerPosition.RWF }, take: 1 });
+    const sts = await prisma.player.findMany({ where: { primaryPosition: PlayerPosition.CF }, take: 2 });
 
     const playersToAssign = [
       ...gks,
@@ -170,9 +170,9 @@ describe('Phase 5 — Squad Management and Final Playing XI Pitch Builder Tests'
     expect(validation.canProduceValidEleven).toBe(true);
   });
 
-  it('3. should verify all 12 formation configurations with 11 valid coordinates', () => {
+  it('3. should verify the 4 formations (4-3-3, 4-4-2, 3-5-2, 4-2-3-1) with 11 valid coordinates', () => {
     const allFormations = getAllFormations();
-    expect(allFormations.length).toBe(12);
+    expect(allFormations.map((f) => f.code)).toEqual(['4-3-3', '4-4-2', '3-5-2', '4-2-3-1']);
 
     for (const form of allFormations) {
       expect(form.slots.length).toBe(11);
@@ -204,7 +204,7 @@ describe('Phase 5 — Squad Management and Final Playing XI Pitch Builder Tests'
 
     // Outfield CB compatibility
     expect(isSlotCompatible(cbSlot, { primaryPosition: PlayerPosition.CB })).toBe(true);
-    expect(isSlotCompatible(cbSlot, { primaryPosition: PlayerPosition.ST })).toBe(false);
+    expect(isSlotCompatible(cbSlot, { primaryPosition: PlayerPosition.CF })).toBe(false);
     expect(isSlotCompatible(cbSlot, { primaryPosition: PlayerPosition.GK })).toBe(false);
 
     // Secondary position eligibility: RB with secondary CB

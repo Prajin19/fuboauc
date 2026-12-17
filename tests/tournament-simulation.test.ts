@@ -146,12 +146,12 @@ describe('Phase 8 — Match Simulation Engine & Tournament System Tests', () => 
       PlayerPosition.CB,
       PlayerPosition.LB,
       PlayerPosition.RB,
-      PlayerPosition.CDM,
-      PlayerPosition.CM,
-      PlayerPosition.CAM,
-      PlayerPosition.LW,
-      PlayerPosition.RW,
-      PlayerPosition.ST,
+      PlayerPosition.DMF,
+      PlayerPosition.CMF,
+      PlayerPosition.AMF,
+      PlayerPosition.LWF,
+      PlayerPosition.RWF,
+      PlayerPosition.CF,
     ];
 
     for (let tIdx = 0; tIdx < teams.length; tIdx++) {
@@ -359,8 +359,8 @@ describe('Phase 8 — Match Simulation Engine & Tournament System Tests', () => 
           defending: 70,
           physical: 70,
           goalkeeperRating: 10,
-          primaryPosition: i < 4 ? PlayerPosition.CB : i < 7 ? PlayerPosition.CM : PlayerPosition.ST,
-          assignedPosition: i < 4 ? PlayerPosition.CB : i < 7 ? PlayerPosition.CM : PlayerPosition.ST,
+          primaryPosition: i < 4 ? PlayerPosition.CB : i < 7 ? PlayerPosition.CMF : PlayerPosition.CF,
+          assignedPosition: i < 4 ? PlayerPosition.CB : i < 7 ? PlayerPosition.CMF : PlayerPosition.CF,
           isGoalkeeper: false,
         })),
       ],
@@ -456,6 +456,11 @@ describe('Phase 8 — Match Simulation Engine & Tournament System Tests', () => 
       expect(simulated?.awayScore).toBeGreaterThanOrEqual(0);
       expect(simulated?.statistics).toBeDefined();
       expect(simulated?.events.length).toBeGreaterThanOrEqual(0);
+
+      // The replay is saved with the result, and its final score is the saved score.
+      const stored = await prisma.matchReplay.findUnique({ where: { matchId: firstMatch.id } });
+      expect(stored).not.toBeNull();
+      expect((stored!.data as { score: number[] }).score).toEqual([simulated!.homeScore, simulated!.awayScore]);
     });
 
     it('should prevent re-simulating an already simulated match (idempotency guard)', async () => {
@@ -596,7 +601,7 @@ describe('Phase 8 — Match Simulation Engine & Tournament System Tests', () => 
               lineupId: lineup.id,
               playerId: teamPlayers[pIdx].id,
               slotId: `ko-slot-${pIdx + 1}`,
-              assignedPosition: PlayerPosition.CM,
+              assignedPosition: PlayerPosition.CMF,
               pitchCoordinateX: 50,
               pitchCoordinateY: (pIdx + 1) * 8,
               isGoalkeeper: pIdx === 0,
@@ -681,7 +686,7 @@ describe('Phase 8 — Match Simulation Engine & Tournament System Tests', () => 
               lineupId: lineup.id,
               playerId: teamPlayers[pIdx].id,
               slotId: `lp-slot-${pIdx + 1}`,
-              assignedPosition: PlayerPosition.CM,
+              assignedPosition: PlayerPosition.CMF,
               pitchCoordinateX: 50,
               pitchCoordinateY: (pIdx + 1) * 8,
               isGoalkeeper: pIdx === 0,

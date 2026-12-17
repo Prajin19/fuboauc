@@ -48,7 +48,7 @@ export function Tabs<T extends string>({
             {typeof t.count === 'number' && (
               <span
                 className={`min-w-[20px] h-5 px-1.5 rounded-full text-[11px] font-bold flex items-center justify-center ${
-                  active ? 'bg-ink text-white' : 'bg-arena-surface text-arena-muted'
+                  active ? 'slot-badge bg-ink text-white' : 'bg-arena-surface text-arena-muted'
                 }`}
               >
                 {t.count}
@@ -56,7 +56,7 @@ export function Tabs<T extends string>({
             )}
             {t.alert && <span className="w-1.5 h-1.5 rounded-full bg-arena-green" />}
             <span
-              className={`absolute left-2 right-2 -bottom-px h-[3px] bg-arena-green origin-left transition-transform duration-300 ${
+              className={`slot-underline absolute left-2 right-2 -bottom-px h-[3px] bg-arena-green origin-left transition-transform duration-300 ${
                 active ? 'scale-x-100' : 'scale-x-0'
               }`}
             />

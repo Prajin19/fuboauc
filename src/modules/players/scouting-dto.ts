@@ -1,9 +1,9 @@
 import { PlayerPosition } from '@prisma/client';
 
 /**
- * Public Scouting Player DTO
- * Exposes only safe, public football biographical and scouting information.
- * Strictly excludes overallRating, performanceCategory, and internal simulation attributes.
+ * Public Scouting Player DTO: biography, positions and catalog price only. No rating of any kind
+ * (overall, stats, position ratings, set-piece columns) or price tier ever reaches users: they
+ * would turn the catalog into a buying guide.
  */
 export interface ScoutingPlayerDto {
   id: string;
@@ -13,10 +13,12 @@ export interface ScoutingPlayerDto {
   photoUrl: string | null;
   imageUrl: string | null;
   primaryPosition: PlayerPosition;
+  /** His Best Fit (same as primaryPosition). */
+  bestFit: PlayerPosition;
   secondaryPosition: PlayerPosition | null;
   secondaryPositions: PlayerPosition[];
-  nationality: string;
-  age: number;
+  nationality: string | null;
+  age: number | null;
   activeYears: string | null;
   careerStatus: string;
   previousClubs: any;
@@ -25,25 +27,23 @@ export interface ScoutingPlayerDto {
   basePrice: number;
 }
 
-/**
- * Maps an internal database Player record to a safe public ScoutingPlayerDto.
- * Strips overallRating, performanceCategory, and all numerical simulation attributes.
- */
-export function toScoutingPlayerDto(player: {
-  id: string;
-  name: string;
-  photoUrl?: string | null;
-  primaryPosition: PlayerPosition;
-  secondaryPosition?: PlayerPosition | null;
-  nationality: string;
-  age: number;
-  activeYears?: string | null;
-  careerStatus?: string;
-  previousClubs?: any;
-  bio?: string | null;
-  basePrice: number;
-  [key: string]: any;
-}): ScoutingPlayerDto {
+/** Maps a Player record to the public ScoutingPlayerDto. */
+export function toScoutingPlayerDto(
+  player: {
+    id: string;
+    name: string;
+    photoUrl?: string | null;
+    primaryPosition: PlayerPosition;
+    secondaryPosition?: PlayerPosition | null;
+    nationality?: string | null;
+    age?: number | null;
+    activeYears?: string | null;
+    careerStatus?: string;
+    previousClubs?: any;
+    bio?: string | null;
+    basePrice: number;
+  }
+): ScoutingPlayerDto {
   return {
     id: player.id,
     name: player.name,
@@ -52,10 +52,11 @@ export function toScoutingPlayerDto(player: {
     photoUrl: player.photoUrl ?? null,
     imageUrl: player.photoUrl ?? null,
     primaryPosition: player.primaryPosition,
+    bestFit: player.primaryPosition,
     secondaryPosition: player.secondaryPosition ?? null,
     secondaryPositions: player.secondaryPosition ? [player.secondaryPosition] : [],
-    nationality: player.nationality,
-    age: player.age,
+    nationality: player.nationality ?? null,
+    age: player.age ?? null,
     activeYears: player.activeYears ?? null,
     careerStatus: player.careerStatus ?? 'ACTIVE',
     previousClubs: player.previousClubs ?? [],

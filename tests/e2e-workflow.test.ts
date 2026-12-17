@@ -310,7 +310,10 @@ describe('Phase 9 — Complete End-to-End Workflow Integration Test', () => {
       const samplePlayer = await getPlayerById(playersRes.players[0].id);
       expect(samplePlayer).toBeDefined();
       expect(samplePlayer?.basePrice).toBeGreaterThan(0);
+      // No rating of any kind reaches users.
       expect((samplePlayer as any)?.overallRating).toBeUndefined();
+      expect((samplePlayer as any)?.keyStats).toBeUndefined();
+      expect((samplePlayer as any)?.finishing).toBeUndefined();
       expect(samplePlayer?.primaryPosition).toBeDefined();
     });
 
@@ -400,12 +403,12 @@ describe('Phase 9 — Complete End-to-End Workflow Integration Test', () => {
         PlayerPosition.CB,
         PlayerPosition.CB,
         PlayerPosition.RB,
-        PlayerPosition.CDM,
-        PlayerPosition.CM,
-        PlayerPosition.CM,
-        PlayerPosition.LW,
-        PlayerPosition.ST,
-        PlayerPosition.RW,
+        PlayerPosition.DMF,
+        PlayerPosition.CMF,
+        PlayerPosition.CMF,
+        PlayerPosition.LWF,
+        PlayerPosition.CF,
+        PlayerPosition.RWF,
       ];
 
       for (const currentTeam of teams) {
@@ -669,7 +672,7 @@ describe('Phase 9 — Complete End-to-End Workflow Integration Test', () => {
               lineupId: lineup.id,
               playerId: squad[idx].playerId,
               slotId: `slot-${idx + 1}`,
-              assignedPosition: PlayerPosition.CM,
+              assignedPosition: PlayerPosition.CMF,
               pitchCoordinateX: 50,
               pitchCoordinateY: (idx + 1) * 8,
               isGoalkeeper: idx === 0,

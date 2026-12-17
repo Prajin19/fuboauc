@@ -1,4 +1,5 @@
 import { TournamentFormat, TournamentStatus, MatchStatus, MatchEventType } from '@prisma/client';
+import type { LiveMatchItem } from '@/modules/simulation/replay-types';
 
 export interface TeamReadinessDetail {
   teamId: string;
@@ -162,6 +163,8 @@ export interface TournamentSnapshot {
   topScorers: TopPerformerItem[];
   topAssists: TopPerformerItem[];
   topRated: TopPerformerItem[];
+  /** The match being played right now (its result is not saved until full time). */
+  live?: LiveMatchItem | null;
   createdAt: Date;
   updatedAt: Date;
 }

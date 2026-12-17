@@ -20,8 +20,8 @@ export interface PlayerDetails {
   photoUrl: string | null;
   primaryPosition: PlayerPosition;
   secondaryPosition: PlayerPosition | null;
-  nationality: string;
-  age: number;
+  nationality: string | null;
+  age: number | null;
   activeYears: string | null;
   careerStatus: string;
   previousClubs: any;
@@ -29,13 +29,6 @@ export interface PlayerDetails {
   basePrice: number;
   overallRating: number;
   performanceCategory: PlayerCategory;
-  pace: number;
-  shooting: number;
-  passing: number;
-  dribbling: number;
-  defending: number;
-  physical: number;
-  goalkeeperRating: number;
 }
 
 export interface CurrentLotInfo {

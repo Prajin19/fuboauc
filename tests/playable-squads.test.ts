@@ -35,7 +35,7 @@ const pl = (primary: PlayerPosition, secondary: PlayerPosition | null = null, na
   return { id: `p${seq}`, name: name ?? `${primary}${seq}`, primaryPosition: primary, secondaryPosition: secondary };
 };
 /** A squad that fields exactly a 4-4-2. */
-const fourFourTwo = () => [P.GK, P.LB, P.CB, P.CB, P.RB, P.LW, P.CM, P.CM, P.RW, P.ST, P.ST].map((x) => pl(x));
+const fourFourTwo = () => [P.GK, P.LB, P.CB, P.CB, P.RB, P.LMF, P.CMF, P.CMF, P.RMF, P.CF, P.CF].map((x) => pl(x));
 
 describe('squad position rules (pure)', () => {
   it('uses lineup eligibility: goalkeepers only in goal, others at a main or second position', () => {
@@ -63,7 +63,7 @@ describe('squad position rules (pure)', () => {
     expect(withSupply.missingPositions).toEqual([P.LB]);
     expect(withSupply.completableFromPool).toBe(true);
 
-    const noSupply = describeSquadNeeds(noLeftBack, [pl(P.ST), pl(P.CM)]);
+    const noSupply = describeSquadNeeds(noLeftBack, [pl(P.CF), pl(P.CMF)]);
     expect(noSupply.canFieldEleven).toBe(false);
     expect(noSupply.completableFromPool).toBe(false);
 
@@ -82,10 +82,10 @@ describe('squad position rules (pure)', () => {
 
   it('keeps the last free places for the positions a squad is missing', () => {
     // 17 players, a full 4-4-2 except the left-back, one place left (cap 18).
-    const squad = [...fourFourTwo().filter((p) => p.primaryPosition !== P.LB), ...[P.CM, P.CM, P.ST, P.ST, P.CAM, P.CAM, P.CDM].map((x) => pl(x))];
+    const squad = [...fourFourTwo().filter((p) => p.primaryPosition !== P.LB), ...[P.CMF, P.CMF, P.CF, P.CF, P.AMF, P.AMF, P.DMF].map((x) => pl(x))];
     expect(squad).toHaveLength(17);
     const leftBack = pl(P.LB, null, 'Left Back');
-    const striker = pl(P.ST, null, 'Extra Striker');
+    const striker = pl(P.CF, null, 'Extra Striker');
     const squads = new Map([['A', squad]]);
     const available = [leftBack, striker];
     expect(positionRuleViolation({ player: striker, teamId: 'A', squads, available, maxSlots: 18 })).toMatch(

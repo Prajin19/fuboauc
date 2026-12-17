@@ -2,9 +2,9 @@ import { seedPlayersDatabase } from '../src/modules/players/service';
 import { prisma } from '../src/lib/prisma';
 
 async function main() {
-  console.log('Seeding Football Player Catalog into PostgreSQL...');
+  console.log('Loading the player catalog (prisma/data/players.csv)...');
   const result = await seedPlayersDatabase();
-  console.log(`Successfully seeded ${result.count} world-class football players across all 4 tiers!`);
+  console.log(`Loaded ${result.count} players (added or updated; running it again changes nothing).`);
 }
 
 main()

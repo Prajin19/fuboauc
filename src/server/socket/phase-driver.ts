@@ -4,7 +4,14 @@ import { RoomStatus, TournamentStatus } from '@prisma/client';
 import { advanceRoomPhase, getRoomPhase, RoomPhase, RoomPhaseState } from '@/modules/rooms/room-phase.service';
 import { closeTradingWindowEarly, getTradingWindowSnapshot } from '@/modules/trading/trading-window.service';
 import { getTournamentSnapshot } from '@/modules/tournament/tournament-lifecycle.service';
-import { simulateNextScheduledMatch } from '@/modules/simulation/match-simulator.service';
+import {
+  PreparedMatch,
+  prepareNextScheduledMatch,
+  saveMatchResult,
+} from '@/modules/simulation/match-simulator.service';
+import { replayDurationMs } from '@/modules/simulation/replay-playback';
+import { clearLiveMatch, setLiveMatch } from '@/modules/tournament/live-match.store';
+import { TournamentError } from '@/modules/tournament/readiness.service';
 import { getAuctionSnapshot, startAuction } from '@/modules/auction/auction-state.service';
 import type { TournamentSnapshot } from '@/modules/tournament/types';
 import { startLotTimer } from './auction-timer';
@@ -16,8 +23,12 @@ import { startLotTimer } from './auction-timer';
  * database, so a timer, a restart and a request racing each other cannot double-fire.
  */
 
-/** Pause between automatically simulated matches, and before the winner (tests shorten it). */
-export const phaseTimings = { simulationIntervalMs: 4000 };
+/**
+ * simulationIntervalMs: pause after a match's full time before the next kick-off, and before the
+ * winner. replayScale: how much of a match's replay time (about 40 s) passes before its result
+ * is saved; tests set 0.
+ */
+export const phaseTimings = { simulationIntervalMs: 4000, replayScale: 1 };
 
 const g = globalThis as unknown as {
   __phaseTimers?: Map<string, NodeJS.Timeout>;
@@ -193,37 +204,82 @@ function beforeWinnerReveal(snapshot: TournamentSnapshot): TournamentSnapshot {
 }
 
 /**
- * Plays the next match of the room's tournament (play order: round, then match) and streams
- * its result and the updated table to everyone in the tournament channel; the next match
- * follows one interval later. A match gets its result only when it is played, so nobody,
- * refreshing or not, can see a result early. After the last match the winner is announced
- * one interval later, then DONE.
+ * Kicks off the next match of the room's tournament (play order: round, then match): its result
+ * is worked out and its replay sent to everyone in the tournament channel, who watch it together.
+ * The result is saved, and the table updated, only when the replay has run (finishLiveMatch); the
+ * next match kicks off one interval later. So nobody, refreshing or not, sees a result before the
+ * match has been shown. After the last match the winner is announced one interval later, then DONE.
  */
-export function stepSimulation(io: SocketIOServer | null, roomId: string): Promise<{ simulated: boolean; completed: boolean }> {
+export function stepSimulation(io: SocketIOServer | null, roomId: string): Promise<{ kickedOff: boolean; completed: boolean }> {
   return serialized(roomId, async () => {
     try {
-      const res = await simulateNextScheduledMatch(roomId);
-      if (io && res.tournamentId && res.match) {
-        const snapshot = beforeWinnerReveal(await getTournamentSnapshot(roomId));
-        const channel = io.to(`room:${roomId}:tournament`);
-        channel.emit('tournament:match-simulated', { match: res.match, snapshot });
-        channel.emit('tournament:updated', snapshot);
-      }
+      const res = await prepareNextScheduledMatch(roomId);
       stopRoomPhaseTimer(roomId);
-      if (res.match) {
-        // The next match, or after the last one the winner, one interval later.
-        const next = res.completed ? () => void revealWinner(io, roomId) : () => void stepSimulation(io, roomId);
-        setRoomTimer(roomId, next, phaseTimings.simulationIntervalMs);
-      } else if (res.completed) {
-        // Finished by another path in the meantime: announce it now.
-        void revealWinner(io, roomId);
+      if (res.prepared) {
+        const { match, result } = res.prepared;
+        const live = setLiveMatch(
+          roomId,
+          {
+            matchId: match.id,
+            roundNumber: match.roundNumber,
+            matchOrder: match.matchOrder,
+            stage: match.stage,
+            homeTeamId: match.homeTeamId,
+            homeTeamName: match.homeTeamName,
+            awayTeamId: match.awayTeamId,
+            awayTeamName: match.awayTeamName,
+          },
+          result.replay
+        );
+        io?.to(`room:${roomId}:tournament`).emit('tournament:match-started', { live });
+        const prepared = res.prepared;
+        const waitMs = Math.round(replayDurationMs(result.replay) * phaseTimings.replayScale);
+        setRoomTimer(roomId, () => void finishLiveMatch(io, roomId, prepared), waitMs);
+        return { kickedOff: true, completed: false };
       }
-      return { simulated: Boolean(res.match), completed: res.completed };
+      // Finished by another path in the meantime: announce it now.
+      if (res.completed) void revealWinner(io, roomId);
+      return { kickedOff: false, completed: res.completed };
     } catch (err) {
       // A failed step must not end the tournament: try again one interval later.
       console.error(`[RoomPhase] Simulation step failed for room ${roomId}; retrying:`, err);
       setRoomTimer(roomId, () => void stepSimulation(io, roomId), phaseTimings.simulationIntervalMs);
-      return { simulated: false, completed: false };
+      return { kickedOff: false, completed: false };
+    }
+  });
+}
+
+/**
+ * Full time of the live match: saves its result, streams it with the updated table, and arms the
+ * next kick-off (or the winner) one interval later.
+ */
+function finishLiveMatch(io: SocketIOServer | null, roomId: string, prepared: PreparedMatch): Promise<void> {
+  return serialized(roomId, async () => {
+    try {
+      try {
+        await saveMatchResult(prepared);
+      } catch (err) {
+        // Saved by another path in the meantime: nothing more to save.
+        if (!(err instanceof TournamentError && /already been simulated/.test(err.message))) throw err;
+      }
+      clearLiveMatch(roomId, prepared.match.id);
+      const full = await getTournamentSnapshot(roomId);
+      const snapshot = beforeWinnerReveal(full);
+      if (io) {
+        const channel = io.to(`room:${roomId}:tournament`);
+        // Public match details (the snapshot's), never the database row with its players.
+        const match = snapshot.matches.find((m) => m.id === prepared.match.id) ?? null;
+        channel.emit('tournament:match-simulated', { match, snapshot });
+        channel.emit('tournament:updated', snapshot);
+      }
+      stopRoomPhaseTimer(roomId);
+      const next = full.status === TournamentStatus.COMPLETED ? () => void revealWinner(io, roomId) : () => void stepSimulation(io, roomId);
+      setRoomTimer(roomId, next, phaseTimings.simulationIntervalMs);
+    } catch (err) {
+      // Kicked off again one interval later (same seed, same match).
+      console.error(`[RoomPhase] Could not finish the live match for room ${roomId}; retrying:`, err);
+      clearLiveMatch(roomId, prepared.match.id);
+      setRoomTimer(roomId, () => void stepSimulation(io, roomId), phaseTimings.simulationIntervalMs);
     }
   });
 }

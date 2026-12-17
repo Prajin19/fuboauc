@@ -12,13 +12,13 @@ import { useTheme } from './ThemeProvider';
 function ThemePreview({ tokens, className = '' }: { tokens: ThemeTokens; className?: string }) {
   return (
     <div className={`overflow-hidden border ${className}`} style={{ background: tokens.canvas, borderColor: tokens.hairline }} aria-hidden>
-      <div className="h-2.5" style={{ background: tokens['ink-fill'] }} />
+      <div className="h-2.5" style={{ background: tokens.nav }} />
       <div className="h-7 px-2 flex items-center gap-1.5" style={{ background: tokens.band }}>
         <span className="h-1.5 w-9 rounded-full" style={{ background: tokens['on-band'] }} />
         <span className="h-1.5 w-4 rounded-full" style={{ background: tokens['band-accent'] }} />
       </div>
       <div className="px-2 py-2 flex items-center gap-1.5">
-        <span className="h-3.5 w-9 rounded-full" style={{ background: tokens.accent }} />
+        <span className="h-3.5 w-9 rounded-full" style={{ background: tokens['secondary-strong'] }} />
         <span className="flex-1 space-y-1">
           <span className="block h-1 w-full rounded-full" style={{ background: tokens.ink }} />
           <span className="block h-1 w-2/3 rounded-full" style={{ background: tokens.muted }} />

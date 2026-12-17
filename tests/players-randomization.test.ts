@@ -10,8 +10,9 @@ import {
   excludePlayerFromPool,
   createPrng,
 } from '../src/modules/auction/player-randomization.service';
-import { isPlayerEligibleForPosition, isPlayerEligibleForGroup, calculateBasePrice } from '../src/modules/players/rating-pricing';
-import { RoomVisibility } from '@prisma/client';
+import { isPlayerEligibleForPosition, isPlayerEligibleForGroup, playerPriceTier } from '../src/modules/players/rating-pricing';
+import { POSITION_TO_GROUP } from '../src/modules/players/types';
+import { PlayerPosition, RoomVisibility } from '@prisma/client';
 
 describe('Phase 3 — Player Database & Intelligent Randomization Engine Tests', () => {
   let adminUserId: string;
@@ -90,34 +91,30 @@ describe('Phase 3 — Player Database & Intelligent Randomization Engine Tests',
   it('3. should correctly classify player positions into position groups', () => {
     expect(isPlayerEligibleForGroup({ primaryPosition: 'GK' }, 'GOALKEEPER')).toBe(true);
     expect(isPlayerEligibleForGroup({ primaryPosition: 'CB' }, 'DEFENDER')).toBe(true);
-    expect(isPlayerEligibleForGroup({ primaryPosition: 'CM' }, 'MIDFIELDER')).toBe(true);
-    expect(isPlayerEligibleForGroup({ primaryPosition: 'ST' }, 'ATTACKER')).toBe(true);
+    expect(isPlayerEligibleForGroup({ primaryPosition: 'CMF' }, 'MIDFIELDER')).toBe(true);
+    expect(isPlayerEligibleForGroup({ primaryPosition: 'CF' }, 'ATTACKER')).toBe(true);
   });
 
   it('4. should correctly honor secondary position eligibility', () => {
-    const playerWithSec = { primaryPosition: 'LW' as const, secondaryPosition: 'CAM' as const };
-    expect(isPlayerEligibleForPosition(playerWithSec, 'LW')).toBe(true);
-    expect(isPlayerEligibleForPosition(playerWithSec, 'CAM')).toBe(true);
-    expect(isPlayerEligibleForPosition(playerWithSec, 'ST')).toBe(false);
+    const playerWithSec = { primaryPosition: 'LWF' as const, secondaryPosition: 'AMF' as const };
+    expect(isPlayerEligibleForPosition(playerWithSec, 'LWF')).toBe(true);
+    expect(isPlayerEligibleForPosition(playerWithSec, 'AMF')).toBe(true);
+    expect(isPlayerEligibleForPosition(playerWithSec, 'CF')).toBe(false);
 
     expect(isPlayerEligibleForGroup(playerWithSec, 'ATTACKER')).toBe(true);
     expect(isPlayerEligibleForGroup(playerWithSec, 'MIDFIELDER')).toBe(true);
     expect(isPlayerEligibleForGroup(playerWithSec, 'DEFENDER')).toBe(false);
   });
 
-  it('5. should calculate realistic base prices based on rating, category, and room purse scale', () => {
-    const legendPrice = calculateBasePrice(96, 'LEGEND', 100.0);
-    const starPrice = calculateBasePrice(90, 'STAR', 100.0);
-    const emergingPrice = calculateBasePrice(80, 'EMERGING', 100.0);
-    const lowerPrice = calculateBasePrice(65, 'LOWER', 100.0);
+  it('5. should price players from their overall rating (one tier table)', () => {
+    const top = playerPriceTier(110).basePrice;
+    const star = playerPriceTier(106).basePrice;
+    const established = playerPriceTier(102).basePrice;
+    const cheap = playerPriceTier(95).basePrice;
 
-    expect(legendPrice).toBeGreaterThan(starPrice);
-    expect(starPrice).toBeGreaterThan(emergingPrice);
-    expect(emergingPrice).toBeGreaterThan(lowerPrice);
-
-    // Purse scaling test ($150M purse should scale prices proportionally)
-    const scaledLegend = calculateBasePrice(96, 'LEGEND', 150.0);
-    expect(scaledLegend).toBeCloseTo(legendPrice * 1.5, 0);
+    expect(top).toBeGreaterThan(star);
+    expect(star).toBeGreaterThan(established);
+    expect(established).toBeGreaterThan(cheap);
   });
 
   it('6. should search and filter the global player catalog accurately', async () => {
@@ -155,10 +152,12 @@ describe('Phase 3 — Player Database & Intelligent Randomization Engine Tests',
     const pool = await getRoomAuctionPool(testRoomId1);
 
     pool.rounds.forEach((round) => {
-      const gks = round.players.filter((p) => p.position === 'GK').length;
-      const defs = round.players.filter((p) => ['CB', 'LB', 'RB'].includes(p.position)).length;
-      const mids = round.players.filter((p) => ['CDM', 'CM', 'CAM'].includes(p.position)).length;
-      const atts = round.players.filter((p) => ['LW', 'RW', 'ST'].includes(p.position)).length;
+      const inGroup = (group: string) =>
+        round.players.filter((p) => POSITION_TO_GROUP[p.position as PlayerPosition] === group).length;
+      const gks = inGroup('GOALKEEPER');
+      const defs = inGroup('DEFENDER');
+      const mids = inGroup('MIDFIELDER');
+      const atts = inGroup('ATTACKER');
 
       expect(gks).toBe(1); // 1 Goalkeeper
       expect(defs).toBe(2); // 2 Defenders

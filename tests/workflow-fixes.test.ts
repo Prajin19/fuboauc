@@ -263,7 +263,7 @@ describe('4. Trade rules for short squads, keeper-less squads, and simultaneous 
     // Team A: 4 outfield players, no goalkeeper (like a squad that ran out of money).
     // Team B: 1 goalkeeper + 4 outfield players. Both are below the 11-player minimum.
     const outfield = await prisma.player.findMany({
-      where: { primaryPosition: { in: [PlayerPosition.CB, PlayerPosition.CM, PlayerPosition.ST] } },
+      where: { primaryPosition: { in: [PlayerPosition.CB, PlayerPosition.CMF, PlayerPosition.CF] } },
       take: 8,
       orderBy: { id: 'asc' },
     });
@@ -396,7 +396,7 @@ describe('5. Squad rules are rechecked when a trade executes', () => {
     })).id;
 
     const outfield = await prisma.player.findMany({
-      where: { primaryPosition: { in: [PlayerPosition.CB, PlayerPosition.CM, PlayerPosition.ST] } },
+      where: { primaryPosition: { in: [PlayerPosition.CB, PlayerPosition.CMF, PlayerPosition.CF] } },
       take: 8,
       orderBy: { id: 'desc' },
     });
@@ -558,7 +558,7 @@ describe('6. Trading REST routes announce their changes to the room', () => {
       data: { roomId, name: `WN Bravo ${stamp}`, captainId: capB, purse: 5, members: { create: [{ userId: capB, role: 'CAPTAIN' }] } },
     })).id;
     const outfield = await prisma.player.findMany({
-      where: { primaryPosition: { in: [PlayerPosition.CB, PlayerPosition.CM, PlayerPosition.ST] } },
+      where: { primaryPosition: { in: [PlayerPosition.CB, PlayerPosition.CMF, PlayerPosition.CF] } },
       take: 8,
       skip: 10,
       orderBy: { id: 'asc' },

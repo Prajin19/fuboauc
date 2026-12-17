@@ -18,6 +18,7 @@ import {
 import { calculateStandings, getTopPerformers } from './standings.service';
 import { getTournamentBracket, determineMatchWinner } from './bracket.service';
 import { resolveRoom } from '@/modules/trading/trading-window.service';
+import { getLiveMatch } from './live-match.store';
 
 /** Refusal for every way of starting or playing the tournament by hand (routes and socket). */
 export const TOURNAMENT_IS_AUTOMATIC =
@@ -429,7 +430,16 @@ export async function getTournamentSnapshot(roomCodeOrId: string): Promise<Tourn
     topScorers: topPerformers.topScorers,
     topAssists: topPerformers.topAssists,
     topRated: topPerformers.topRated,
+    live: liveFor(room.id, matches),
     createdAt: tournament.createdAt,
     updatedAt: tournament.updatedAt,
   };
+}
+
+/** The room's live match, when it is one of this tournament's matches still to be saved. */
+function liveFor(roomId: string, matches: MatchDetailItem[]) {
+  const live = getLiveMatch(roomId);
+  if (!live) return null;
+  const match = matches.find((m) => m.id === live.matchId);
+  return match && match.status === MatchStatus.SCHEDULED ? live : null;
 }
