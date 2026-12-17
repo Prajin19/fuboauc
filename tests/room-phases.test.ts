@@ -7,6 +7,7 @@ import { prisma } from '../src/lib/prisma';
 import { initSocketServer, waitForDatabase } from '../src/server/socket';
 import { stopLotTimer } from '../src/server/socket/auction-timer';
 import { driveRoomPhase, phaseTimings, startAuctionNow, stopRoomPhaseTimer } from '../src/server/socket/phase-driver';
+import { arrivalTimings } from '../src/server/socket/arrival-barrier';
 import { replayDurationMs } from '../src/modules/simulation/replay-playback';
 import { evaluateAuctionVotes, refreshLobby } from '../src/server/socket/auction-votes';
 import { TradingSkipStatus, tradingVoteTimings } from '../src/server/socket/trading-votes';
@@ -42,6 +43,7 @@ import {
   AuctionStateError,
   endAuction,
   finalizeCurrentLot,
+  getAuctionSnapshot,
   pauseAuction,
   resumeAuction,
 } from '../src/modules/auction/auction-state.service';
@@ -1952,5 +1954,139 @@ describe('no hand controls: matches, elevens, room status, End Auction', () => {
     const auction = await prisma.auction.findUniqueOrThrow({ where: { roomId: arena.roomId } });
     expect(auction.status).not.toBe(AuctionStatus.AUCTION_COMPLETED);
     expect((await prisma.room.findUniqueOrThrow({ where: { id: arena.roomId } })).status).toBe(RoomStatus.AUCTION_ACTIVE);
+  });
+});
+
+describe('Arrival barrier: the auction and the tournament start once the managers are on screen', () => {
+  const saved = { ...arrivalTimings };
+  const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+  beforeAll(() => {
+    arrivalTimings.maxWaitMs = 4000;
+    arrivalTimings.leadMs = 300;
+  });
+  afterAll(() => {
+    Object.assign(arrivalTimings, saved);
+  });
+
+  /** Both captains connected, each on a page of the room. */
+  async function connectBoth(roomId: string, a: string, b: string) {
+    const sa = await connect(a);
+    const sb = await connect(b);
+    const joined = [waitFor(sa, 'joined_room'), waitFor(sb, 'joined_room')];
+    sa.emit('join_room', roomId);
+    sb.emit('join_room', roomId);
+    await Promise.all(joined);
+    return [sa, sb];
+  }
+
+  it('holds the first player until every connected team has arrived, then opens him at one startsAt for all', async () => {
+    const arena = await fx.setupArena({ start: false });
+    const [a, b] = await connectBoth(arena.roomId, arena.bidderA.token, arena.bidderB.token);
+    expect(await startAuctionNow(io, arena.roomId)).toBe(true);
+    expect((await getRoomPhase(arena.roomId)).phase).toBe('AUCTION');
+
+    const lot = await fx.currentLot(arena.roomId);
+    const bid = () => placeBid({ roomId: arena.roomId, lotId: lot.id, teamId: arena.bidderA.teamId, userId: arena.bidderA.userId, amount: lot.basePrice });
+    await expect(bid()).rejects.toThrow(/every manager has arrived/);
+    expect((await getAuctionSnapshot(arena.roomId))?.lotOpening).toEqual({ waiting: true, startsAt: null });
+
+    const halfway = waitFor(b, 'room:arrivals', (st: any) => st.phase === 'AUCTION' && st.arrived === 1 && !st.done);
+    a.emit('room:arrived', { roomId: arena.roomId, phase: 'AUCTION' });
+    expect((await halfway).expected).toBe(2);
+
+    const startsA = waitFor(a, 'auction:starts-at');
+    const startsB = waitFor(b, 'auction:starts-at');
+    const releasedAt = Date.now();
+    b.emit('room:arrived', { roomId: arena.roomId, phase: 'AUCTION' });
+    const [sa, sb] = await Promise.all([startsA, startsB]);
+    expect(sa).toEqual(sb);
+    const startsAt = Date.parse(sa.startsAt);
+    expect(startsAt).toBeGreaterThanOrEqual(releasedAt);
+    expect(startsAt).toBeLessThan(releasedAt + 2000);
+    const settings = await prisma.roomSettings.findUniqueOrThrow({ where: { roomId: arena.roomId } });
+    expect(Date.parse(sa.timerEndsAt) - startsAt).toBe(settings.baseCountdownSeconds * 1000);
+    const stored = await prisma.auctionLot.findUniqueOrThrow({ where: { id: lot.id } });
+    expect(stored.timerEndsAt?.toISOString()).toBe(sa.timerEndsAt);
+
+    // Not before startsAt; from it, like any lot.
+    if (startsAt - Date.now() > 100) await expect(bid()).rejects.toThrow(/Bidding opens in/);
+    await sleep(Math.max(0, startsAt - Date.now()) + 50);
+    expect((await bid()).success).toBe(true);
+    expect((await getAuctionSnapshot(arena.roomId))?.lotOpening).toBeNull();
+  });
+
+  it('does not wait for a team that disconnects, and a silent one only until the wait is over', async () => {
+    const left = await fx.setupArena({ start: false });
+    const [a1, b1] = await connectBoth(left.roomId, left.bidderA.token, left.bidderB.token);
+    await startAuctionNow(io, left.roomId);
+    const opened = waitFor(a1, 'auction:starts-at');
+    a1.emit('room:arrived', { roomId: left.roomId, phase: 'AUCTION' });
+    await sleep(200);
+    const t0 = Date.now();
+    b1.disconnect();
+    await opened;
+    expect(Date.now() - t0).toBeLessThan(2000);
+
+    const silent = await fx.setupArena({ start: false });
+    const [a2] = await connectBoth(silent.roomId, silent.bidderA.token, silent.bidderB.token);
+    const t1 = Date.now();
+    await startAuctionNow(io, silent.roomId);
+    const timedOut = waitFor(a2, 'auction:starts-at');
+    a2.emit('room:arrived', { roomId: silent.roomId, phase: 'AUCTION' });
+    await timedOut;
+    expect(Date.now() - t1).toBeGreaterThanOrEqual(arrivalTimings.maxWaitMs - 100);
+  }, 20_000);
+
+  it('still waits for a manager moving between two of the room\'s pages (connected, on no page for a moment)', async () => {
+    const arena = await fx.setupArena({ start: false });
+    const [a, b] = await connectBoth(arena.roomId, arena.bidderA.token, arena.bidderB.token);
+    await startAuctionNow(io, arena.roomId);
+    let opened = false;
+    b.on('auction:starts-at', () => (opened = true));
+
+    // A leaves the lobby's channel for the auction page; B arrives meanwhile.
+    const counted = waitFor(b, 'room:arrivals', (st: any) => st.arrived === 1 && st.expected === 2 && !st.done);
+    a.emit('leave_room', arena.roomId);
+    await sleep(100);
+    b.emit('room:arrived', { roomId: arena.roomId, phase: 'AUCTION' });
+    await counted;
+    await sleep(300);
+    expect(opened).toBe(false);
+
+    const startsAt = waitFor(b, 'auction:starts-at');
+    const joined = waitFor(a, 'joined_room');
+    a.emit('join_room', arena.roomId);
+    await joined;
+    a.emit('room:arrived', { roomId: arena.roomId, phase: 'AUCTION' });
+    await startsAt;
+  });
+
+  it('ends squad submission once every manager online has locked (the others get their best eleven), and kicks off after they arrive', async () => {
+    const r = await postAuctionRoom(['eleven', 'eleven']);
+    await toSquadSubmission(r.roomId);
+    // Only the first team's manager is online.
+    const a = await connect(await tokenFor(r.teams[0].captain));
+    const joined = waitFor(a, 'joined_room');
+    a.emit('join_room', r.roomId);
+    await joined;
+
+    await lock(r.teams[0]);
+    const state = await driveRoomPhase(io, r.roomId);
+    expect(state?.phase).toBe('SIMULATION');
+    const other = await prisma.finalLineup.findUniqueOrThrow({ where: { teamId: r.teams[1].id } });
+    expect(other.status).toBe(LineupStatus.LOCKED);
+
+    // On the tournament screen, but not arrived yet: nothing kicks off (a request does not force it).
+    const snap = waitFor(a, 'tournament:snapshot');
+    a.emit('tournament:join-room', { roomCode: r.code });
+    await snap;
+    await sleep(400);
+    expect(await prisma.match.count({ where: { tournament: { roomId: r.roomId }, status: MatchStatus.SIMULATED } })).toBe(0);
+
+    const kickOff = waitFor(a, 'tournament:match-started');
+    const t0 = Date.now();
+    a.emit('room:arrived', { roomId: r.roomId, phase: 'SIMULATION' });
+    await kickOff;
+    expect(Date.now() - t0).toBeLessThan(2000);
   });
 });

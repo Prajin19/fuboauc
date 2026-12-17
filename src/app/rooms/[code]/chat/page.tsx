@@ -33,8 +33,8 @@ export default function RoomChatFullPage() {
   const [members, setMembers] = useState<RoomMember[]>([]);
   const [roomName, setRoomName] = useState<string>('');
   const [roomId, setRoomId] = useState<string>('');
-  // Leaves for the dashboard if the room is closed meanwhile.
-  useRoomPhase(code, roomId || null);
+  // Leaves for the dashboard if the room is closed meanwhile; moves to the new phase's screen when it changes.
+  useRoomPhase(code, roomId || null, { pagePhases: [], stayIn: 'all' });
   const [inputValue, setInputValue] = useState('');
   const [loading, setLoading] = useState(true);
   const [sending, setSending] = useState(false);

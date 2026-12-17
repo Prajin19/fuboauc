@@ -174,6 +174,10 @@ export interface AuctionSnapshot {
   /** The auction ended because no team could afford any of the players left. */
   endedBecauseNoTeamCanAfford?: boolean;
   myAffordability?: TeamAffordabilityInfo | null;
+  /** The server's clock when this snapshot was made (clients count down on the server's time). */
+  serverNow?: string;
+  /** The first lot is on the block but bidding has not opened yet (managers still arriving). */
+  lotOpening?: { waiting: boolean; startsAt: string | null } | null;
 }
 
 export interface PlaceBidInput {

@@ -17,8 +17,10 @@ import { isTeamReadyForTournament } from '../tournament/readiness.service';
  *   AUCTION          -> ends on full squads or a unanimous "Stop Auction" vote
  *   TRADING          -> opens automatically after the auction; ends when its timer runs out,
  *                       or earlier when every team online votes to skip the rest of it
- *   SQUAD_SUBMISSION -> teams lock their final eleven; ends when all have, or on its timer
- *                       (fewer than two teams able to field a legal eleven: DONE, no tournament)
+ *   SQUAD_SUBMISSION -> teams lock their final eleven; ends when all have, or every team with a
+ *                       manager online has (the others get their best eleven locked), or on
+ *                       its timer (fewer than two teams able to field a legal eleven: DONE,
+ *                       no tournament)
  *   SIMULATION       -> the tournament is played automatically, one match at a time
  *   DONE
  */
@@ -128,6 +130,13 @@ async function allTeamsLocked(roomId: string): Promise<boolean> {
   return teams.length > 0 && teams.every(isTeamReadyForTournament);
 }
 
+/** Every team with a manager online (at least one) has locked its eleven. */
+async function connectedTeamsLocked(roomId: string, connected: Set<string>): Promise<boolean> {
+  if (connected.size === 0) return false;
+  const teams = await prisma.team.findMany({ where: { roomId, id: { in: Array.from(connected) } }, include: { finalLineup: true } });
+  return teams.length > 0 && teams.every(isTeamReadyForTournament);
+}
+
 /**
  * When squad submission ends, every team without a locked eleven gets the strongest one its
  * squad can field (the exact best-eleven pick, in its strongest playable formation), locked.
@@ -156,9 +165,9 @@ async function autoLockMissingElevens(roomId: string): Promise<void> {
  * legal eleven sit it out). With fewer than two teams able to play there is no tournament and
  * the room finishes instead (once). Returns the phase entered, or null if another call got there.
  */
-async function endSquadSubmission(roomId: string, submissionTimeUp: boolean): Promise<RoomPhase | null> {
+async function endSquadSubmission(roomId: string, lockMissing: boolean): Promise<RoomPhase | null> {
   const room = await prisma.room.findUniqueOrThrow({ where: { id: roomId }, select: { adminId: true } });
-  if (submissionTimeUp) await autoLockMissingElevens(roomId);
+  if (lockMissing) await autoLockMissingElevens(roomId);
   const teams = await prisma.team.findMany({ where: { roomId }, include: { finalLineup: true } });
   if (teams.filter(isTeamReadyForTournament).length < 2) {
     const finished = await prisma.room.updateMany({
@@ -179,7 +188,13 @@ async function endSquadSubmission(roomId: string, submissionTimeUp: boolean): Pr
  * the resulting phase plus the phases entered on the way. The tournament itself is played
  * by the caller (one match at a time, see simulateNextScheduledMatch).
  */
-export async function advanceRoomPhase(roomId: string): Promise<{ state: RoomPhaseState; entered: RoomPhase[] }> {
+export async function advanceRoomPhase(
+  roomId: string,
+  opts: {
+    /** Teams with a manager online now (the socket server knows): squad submission ends once they have all locked. */
+    connectedTeams?: () => Promise<Set<string>>;
+  } = {}
+): Promise<{ state: RoomPhaseState; entered: RoomPhase[] }> {
   const entered: RoomPhase[] = [];
   for (let step = 0; step < 4; step++) {
     const ctx = await readPhase(roomId);
@@ -212,10 +227,17 @@ export async function advanceRoomPhase(roomId: string): Promise<{ state: RoomPha
     }
 
     if (state.phase === 'SQUAD_SUBMISSION') {
-      // SQUAD_SUBMISSION -> SIMULATION (or DONE): every team has locked its eleven, or the timer has run out.
+      // SQUAD_SUBMISSION -> SIMULATION (or DONE): every team has locked its eleven, or every team
+      // with a manager online has (the rest get their best eleven, as when time is up), or the
+      // timer has run out.
       const timeUp = state.phaseEndsAt !== null && Date.parse(state.phaseEndsAt) <= now;
-      if (!timeUp && !(await allTeamsLocked(roomId))) return { state, entered };
-      const next = await endSquadSubmission(roomId, timeUp);
+      let lockMissing = timeUp;
+      if (!timeUp && !(await allTeamsLocked(roomId))) {
+        const online = opts.connectedTeams ? await opts.connectedTeams() : null;
+        if (!online || !(await connectedTeamsLocked(roomId, online))) return { state, entered };
+        lockMissing = true;
+      }
+      const next = await endSquadSubmission(roomId, lockMissing);
       if (next) entered.push(next);
       continue;
     }

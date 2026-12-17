@@ -491,7 +491,9 @@ export default function RoomLobbyPage() {
         reconnectAttempt={reconnectAttempt}
         onReconnect={() => getClientSocket().connect()}
       />
-      <PhaseBanner code={code} roomId={roomData?.id} pagePhases={['LOBBY']} />
+      {/* The lobby follows the room's phase to its screen (the auction starts for everyone at once);
+          the admin may stay here in any phase, for the room's controls. */}
+      <PhaseBanner code={code} roomId={roomData?.id} pagePhases={['LOBBY']} stayIn={isCurrentUserAdmin ? 'all' : undefined} />
 
       {/* Lobby masthead: code, visibility and status; the room; your franchise; the numbers */}
       <Masthead
@@ -560,18 +562,6 @@ export default function RoomLobbyPage() {
               </button>
             ) : null}
 
-            {(status === 'AUCTION_READY' || status === 'AUCTION_ACTIVE' || status === 'TRADING') && (
-              <Link
-                href={`/rooms/${code}/auction`}
-                className={`${btn} h-11 px-6 bg-white text-ink flex items-center justify-center gap-2 hover:bg-white/90 transition-colors`}
-              >
-                <span className="relative flex w-2 h-2">
-                  <span className="absolute inset-0 rounded-full bg-arena-green animate-ping opacity-70" />
-                  <span className="relative w-2 h-2 rounded-full bg-arena-green" />
-                </span>
-                <span>Enter Live Auction Arena</span>
-              </Link>
-            )}
           </div>
         }
       >

@@ -21,6 +21,7 @@ import {
   PlayerDetails,
 } from './types';
 import { toScoutingPlayerDto } from '../players/scouting-dto';
+import { lotOpening } from './lot-opening.store';
 import { catalogShortfallForTeams, generateRoomAuctionPool, topUpPoolForTeams } from './player-randomization.service';
 import { describeSquadNeeds, loadRoomPositionState, positionName } from '../squad/squad-positions';
 
@@ -266,7 +267,12 @@ export type StartAuctionResult = {
  * Starts the auction, setting Room to AUCTION_ACTIVE and presenting the first lot.
  * Safe to retry idempotently without resetting timers or duplicating transitions.
  */
-export async function startAuction(roomId: string, adminUserId: string): Promise<StartAuctionResult> {
+/**
+ * Starts the auction: round 1's first lot goes on the block. `holdMs` adds time before its
+ * countdown runs, for the room's managers to arrive on the auction screen; bidding on it opens
+ * when they have (setOpeningLotDeadline), the hold being the most they wait.
+ */
+export async function startAuction(roomId: string, adminUserId: string, opts: { holdMs?: number } = {}): Promise<StartAuctionResult> {
   // Ensure initialized
   await initializeAuctionForRoom(roomId, adminUserId);
 
@@ -348,7 +354,7 @@ export async function startAuction(roomId: string, adminUserId: string): Promise
       }
       const now = new Date();
       const countdownSeconds = room.settings.baseCountdownSeconds;
-      const timerEndsAt = new Date(now.getTime() + countdownSeconds * 1000);
+      const timerEndsAt = new Date(now.getTime() + Math.max(0, opts.holdMs ?? 0) + countdownSeconds * 1000);
 
       // Update Room
       await tx.room.update({
@@ -467,6 +473,26 @@ export async function startAuction(roomId: string, adminUserId: string): Promise
 /**
  * Pauses an active auction.
  */
+
+/**
+ * The held first lot opens: its countdown runs from `startsAt` (the base countdown), for everyone
+ * at once. Only while it is still that lot, live, unpaused and without a bid. Returns the new
+ * deadline, or null when the lot had moved on.
+ */
+export async function setOpeningLotDeadline(roomId: string, lotId: string, startsAt: Date): Promise<Date | null> {
+  const settings = await prisma.roomSettings.findUnique({ where: { roomId }, select: { baseCountdownSeconds: true } });
+  if (!settings) return null;
+  const timerEndsAt = new Date(startsAt.getTime() + settings.baseCountdownSeconds * 1000);
+  return prisma.$transaction(async (tx) => {
+    const moved = await tx.auction.updateMany({
+      where: { roomId, currentLotId: lotId, status: AuctionStatus.LOT_ACTIVE, isPaused: false, currentHighestBid: null },
+      data: { timerEndsAt, version: { increment: 1 } },
+    });
+    if (moved.count === 0) return null;
+    await tx.auctionLot.update({ where: { id: lotId }, data: { timerEndsAt } });
+    return timerEndsAt;
+  });
+}
 export async function pauseAuction(roomId: string, adminUserId: string) {
   const room = await prisma.room.findUnique({ where: { id: roomId } });
   if (!room) throw new AuctionStateError('Room not found.');
@@ -2259,5 +2285,7 @@ export async function getAuctionSnapshot(roomId: string, currentUserId?: string)
     endedBecauseNoTeamCanAfford: Boolean((adminEndEvent?.details as any)?.noTeamCanAfford),
     isCurrentUserAdmin,
     myAffordability,
+    serverNow: new Date().toISOString(),
+    lotOpening: lotOpening(room.id, auction?.currentLotId),
   };
 }

@@ -38,7 +38,8 @@ export default function LineupPitchBuilderPage() {
 
   const [lineupData, setLineupData] = useState<FinalLineupDetails | null>(null);
   // Elevens are locked during squad submission (after trading, before the tournament).
-  const { phase, remainingSeconds } = useRoomPhase(code, lineupData?.roomId);
+  // The screen of squad submission; during trading it may stay open (to draft an eleven).
+  const { phase, remainingSeconds } = useRoomPhase(code, lineupData?.roomId, { pagePhases: ['SQUAD_SUBMISSION'], stayIn: ['TRADING'] });
   const lockOpen = phase?.phase === 'SQUAD_SUBMISSION';
   const [loading, setLoading] = useState<boolean>(true);
   const [error, setError] = useState<string | null>(null);

@@ -18,8 +18,8 @@ export default function SquadDashboardPage() {
   const code = (params.code as string)?.toUpperCase();
 
   const [squadData, setSquadData] = useState<TeamSquadDetails | null>(null);
-  // Leaves for the dashboard if the room is closed meanwhile.
-  useRoomPhase(code, squadData?.roomId);
+  // Leaves for the dashboard if the room is closed meanwhile; moves to the new phase's screen when it changes.
+  useRoomPhase(code, squadData?.roomId, { pagePhases: [], stayIn: 'all' });
   const [validation, setValidation] = useState<any | null>(null);
   const [loading, setLoading] = useState<boolean>(true);
   const [error, setError] = useState<string | null>(null);

@@ -38,7 +38,13 @@ export default function LiveAuctionArenaPage() {
   const [expandedTeamId, setExpandedTeamId] = useState<string | null>(null);
   const [votes, setVotes] = useState<AuctionVoteStatus | null>(null);
   // The room's phase; before the auction its deadline is the start countdown.
-  const { phase: roomPhase, remainingSeconds: phaseSecondsLeft } = useRoomPhase(code, snapshot?.roomId);
+  // This page is the auction's screen (and the lobby's start countdown): it follows the phase, and
+  // once loaded tells the server it has arrived (bidding on the first player waits for that).
+  const {
+    phase: roomPhase,
+    remainingSeconds: phaseSecondsLeft,
+    arrivals,
+  } = useRoomPhase(code, snapshot?.roomId, { pagePhases: ['LOBBY', 'AUCTION'], loaded: !loading && Boolean(snapshot) });
   const notify = useNotification();
   const confirm = useConfirm();
 
@@ -60,6 +66,13 @@ export default function LiveAuctionArenaPage() {
   const timerEndsAtRef = useRef<string | null>(null);
   const isPausedRef = useRef<boolean>(false);
   const fallbackSecondsRef = useRef<number>(30);
+  // Milliseconds to add to Date.now() for the server's clock: every countdown runs on server time.
+  const clockOffsetRef = useRef<number>(0);
+  const noteServerNow = (serverNow?: string) => {
+    if (serverNow) clockOffsetRef.current = Date.parse(serverNow) - Date.now();
+  };
+  // The first player is on the block but bidding opens only when the managers have arrived.
+  const [lotOpening, setLotOpening] = useState<{ waiting: boolean; startsAt: string | null } | null>(null);
 
   const calculateRemainingSeconds = (
     endsAtStr: string | null | undefined,
@@ -69,7 +82,7 @@ export default function LiveAuctionArenaPage() {
     if (paused) return fallback ?? 0;
     if (!endsAtStr) return fallback ?? 0;
     const target = new Date(endsAtStr).getTime();
-    const now = Date.now();
+    const now = Date.now() + clockOffsetRef.current;
     return Math.max(0, Math.ceil((target - now) / 1000));
   };
 
@@ -177,6 +190,8 @@ export default function LiveAuctionArenaPage() {
     const handleAuctionState = (updatedSnapshot: AuctionSnapshot) => {
       if (!isMounted) return;
       lastSyncAt = Date.now();
+      noteServerNow(updatedSnapshot.serverNow);
+      setLotOpening(updatedSnapshot.lotOpening ?? null);
       roomIdRef.current = updatedSnapshot.roomId;
       timerEndsAtRef.current = updatedSnapshot.timerEndsAt;
       isPausedRef.current = updatedSnapshot.isPaused;
@@ -243,6 +258,18 @@ export default function LiveAuctionArenaPage() {
         setDisplaySeconds(data.remainingSeconds);
       }
       setIsUrgent(data.isUrgent);
+    };
+
+    // The managers have arrived: bidding on the first player opens at one time for everyone, and
+    // his countdown runs from it.
+    const handleStartsAt = (data: { roomId: string; startsAt: string; timerEndsAt: string; serverNow: string }) => {
+      if (!isMounted || (roomIdRef.current && data.roomId !== roomIdRef.current)) return;
+      noteServerNow(data.serverNow);
+      setLotOpening({ waiting: false, startsAt: data.startsAt });
+      timerEndsAtRef.current = data.timerEndsAt;
+      const rem = calculateRemainingSeconds(data.timerEndsAt, isPausedRef.current);
+      setDisplaySeconds(rem);
+      setIsUrgent(rem <= 5);
     };
 
     const handleBidUpdated = (data: any) => {
@@ -334,6 +361,7 @@ export default function LiveAuctionArenaPage() {
     socket.on('auction:bid-updated', handleBidUpdated);
     socket.on('auction:paused', handlePaused);
     socket.on('auction:resumed', handleResumed);
+    socket.on('auction:starts-at', handleStartsAt);
     socket.on('auction:error', handleAuctionError);
 
     // 3. Fetch initial snapshot
@@ -392,6 +420,7 @@ export default function LiveAuctionArenaPage() {
       socket.off('auction:bid-updated', handleBidUpdated);
       socket.off('auction:paused', handlePaused);
       socket.off('auction:resumed', handleResumed);
+      socket.off('auction:starts-at', handleStartsAt);
       socket.off('auction:error', handleAuctionError);
     };
   }, [code]);
@@ -683,6 +712,13 @@ export default function LiveAuctionArenaPage() {
         (snapshot?.eligibleUnsoldCount || 0) > 0)
   );
   const currentLotPlayer = currentLot?.player;
+  // The first player waits for the room's managers to arrive, then opens at one start time.
+  const serverNowMs = Date.now() + clockOffsetRef.current;
+  const opensAtMs = lotOpening?.startsAt ? Date.parse(lotOpening.startsAt) : null;
+  const holding = Boolean(lotOpening && (lotOpening.waiting || (opensAtMs !== null && opensAtMs > serverNowMs)));
+  const opensInSeconds = opensAtMs !== null ? Math.max(1, Math.ceil((opensAtMs - serverNowMs) / 1000)) : null;
+  // No bids while the referee has paused the lot or before it opens.
+  const bidsClosed = isPaused || holding;
   // Before the auction: this team's ready vote and the start countdown (null when none runs).
   const readyCounted = Boolean(currentUserTeam?.teamId && votes?.ready.teamIds.includes(currentUserTeam.teamId));
   const startsInSeconds = roomPhase?.phase === 'LOBBY' ? phaseSecondsLeft : null;
@@ -913,7 +949,13 @@ export default function LiveAuctionArenaPage() {
 
       {/* Room phase and team votes */}
       <div className="max-w-7xl mx-auto px-4 sm:px-8 pt-4 space-y-3">
-        <PhaseBannerView code={code} phase={roomPhase} remainingSeconds={phaseSecondsLeft} pagePhases={['LOBBY', 'AUCTION']} />
+        <PhaseBannerView
+          code={code}
+          phase={roomPhase}
+          remainingSeconds={phaseSecondsLeft}
+          arrivals={arrivals}
+          pagePhases={['LOBBY', 'AUCTION']}
+        />
         {auctionStatus !== 'READY' && auctionStatus !== 'AUCTION_COMPLETED' && (
           <div className="border-y border-hairline-soft py-2.5 text-xs flex flex-col md:flex-row md:items-center justify-between gap-3">
             <span className="text-arena-muted max-w-3xl leading-relaxed">
@@ -929,7 +971,7 @@ export default function LiveAuctionArenaPage() {
                 const counted = Boolean(myTeamId && tally?.teamIds.includes(myTeamId));
                 const myTeamFull = Boolean(myTeamId && votes?.fullTeamIds.includes(myTeamId));
                 const disabled =
-                  !myTeamId || myTeamFull || (kind === 'skip' && (auctionStatus !== 'LOT_ACTIVE' || isPaused || !currentLot));
+                  !myTeamId || myTeamFull || (kind === 'skip' && (auctionStatus !== 'LOT_ACTIVE' || bidsClosed || !currentLot));
                 const label = kind === 'skip' ? 'Skip Player' : 'Stop Auction';
                 return (
                   <button
@@ -1119,28 +1161,48 @@ export default function LiveAuctionArenaPage() {
                     className={`h-full transition-[width] duration-1000 ease-linear ${
                       isUrgent ? 'bg-arena-rose' : displaySeconds <= 15 ? 'bg-ink' : 'bg-arena-green'
                     }`}
-                    style={{ width: `${Math.max(0, Math.min(100, (displaySeconds / Math.max(1, settings.baseCountdownSeconds || 30)) * 100))}%` }}
+                    style={{
+                      width: holding
+                        ? '100%'
+                        : `${Math.max(0, Math.min(100, (displaySeconds / Math.max(1, settings.baseCountdownSeconds || 30)) * 100))}%`,
+                    }}
                   />
                 </div>
                 <div className="px-6 sm:px-8 py-4 flex flex-col sm:flex-row items-center justify-between gap-4">
                   <div className="flex items-center gap-4 w-full sm:w-auto">
                     <div
                       className={`min-w-[84px] h-14 px-3 flex items-center justify-center font-display text-5xl leading-none transition-colors ${
-                        isUrgent
+                        holding
+                          ? 'bg-ink text-white'
+                          : isUrgent
                           ? 'bg-arena-rose text-white animate-pulse'
                           : displaySeconds <= 15
                           ? 'bg-ink text-white'
                           : 'bg-arena-green text-white'
                       }`}
                     >
-                      {displaySeconds}s
+                      {holding ? (opensInSeconds !== null ? `${opensInSeconds}s` : '…') : `${displaySeconds}s`}
                     </div>
                     <div>
                       <span className="font-cond text-sm font-bold uppercase tracking-[0.14em] text-ink block">
-                        {isUrgent ? 'FINAL SECONDS!' : 'Time Remaining'}
+                        {holding
+                          ? opensInSeconds !== null
+                            ? 'Bidding opens in'
+                            : 'Waiting for managers'
+                          : isUrgent
+                          ? 'FINAL SECONDS!'
+                          : 'Time Remaining'}
                       </span>
                       <span className="text-[11px] text-arena-muted">
-                        {isPaused ? 'Timer paused by referee' : 'Server-authoritative synchronized countdown'}
+                        {holding
+                          ? opensInSeconds !== null
+                            ? 'Everyone starts at the same moment'
+                            : arrivals
+                            ? `${arrivals.arrived} of ${arrivals.expected} managers here · starts when all are, or shortly`
+                            : 'Starts when every manager online is here, or shortly'
+                          : isPaused
+                          ? 'Timer paused by referee'
+                          : 'Server-authoritative synchronized countdown'}
                       </span>
                     </div>
                   </div>
@@ -1422,7 +1484,7 @@ export default function LiveAuctionArenaPage() {
                       hasAcceptedBid ||
                       !currentUserTeam ||
                       isSubmittingBid ||
-                      isPaused ||
+                      bidsClosed ||
                       isHighestBidder ||
                       !canAffordOpening;
 
@@ -1475,7 +1537,7 @@ export default function LiveAuctionArenaPage() {
                         disabled={
                           !currentUserTeam ||
                           isSubmittingBid ||
-                          isPaused ||
+                          bidsClosed ||
                           isHighestBidder ||
                           !canAfford
                         }
@@ -1508,7 +1570,7 @@ export default function LiveAuctionArenaPage() {
                     })`}
                     value={customBidAmount}
                     onChange={(e) => setCustomBidAmount(e.target.value)}
-                    disabled={!currentUserTeam || isSubmittingBid || isPaused || isHighestBidder}
+                    disabled={!currentUserTeam || isSubmittingBid || bidsClosed || isHighestBidder}
                     className="w-full h-12 pl-9 pr-4 bg-arena-surface border border-arena-cardBorder rounded-full text-ink font-cond font-semibold text-base focus:outline-none focus:border-ink disabled:opacity-50"
                   />
                 </div>
@@ -1521,7 +1583,7 @@ export default function LiveAuctionArenaPage() {
                   disabled={
                     !currentUserTeam ||
                     isSubmittingBid ||
-                    isPaused ||
+                    bidsClosed ||
                     isHighestBidder ||
                     !customBidAmount ||
                     parseFloat(customBidAmount) < minNextBid

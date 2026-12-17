@@ -1,4 +1,5 @@
 import { prisma } from '@/lib/prisma';
+import { lotOpening } from './lot-opening.store';
 import { AuctionStatus, LotStatus, RoomStatus, PlayerPosition, AuctionMode } from '@prisma/client';
 import { PlaceBidInput, PlaceBidResult } from './types';
 import { calculateUnsoldDiscountedPrice, UNSOLD_RETURN_PRICE } from '../players/rating-pricing';
@@ -410,6 +411,16 @@ export async function placeBid(input: PlaceBidInput): Promise<PlaceBidResult> {
 
     // 4. Timer check (server-authoritative)
     const now = new Date();
+    // The first lot waits for the room's managers to arrive: nobody bids before it opens. (A dry
+    // run asks whether a bid would be possible on the lot at all, so it is not held back.)
+    const opening = input.dryRun ? null : lotOpening(roomId, lot.id, now.getTime());
+    if (opening) {
+      throw new BiddingValidationError(
+        opening.startsAt
+          ? `Bidding opens in ${Math.max(1, Math.ceil((Date.parse(opening.startsAt) - now.getTime()) / 1000))}s.`
+          : 'Bidding opens once every manager has arrived.'
+      );
+    }
     if (lot.timerEndsAt) {
       const deadlineWithGrace = new Date(lot.timerEndsAt.getTime() + 500); // 500ms grace for network latency
       if (now > deadlineWithGrace) {

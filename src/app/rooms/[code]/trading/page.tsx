@@ -647,7 +647,7 @@ export default function TradingArenaPage() {
                 {counterModalOffer && (
                   <div className="border-l-4 border-ink bg-arena-surface p-4 flex items-center justify-between gap-3">
                     <div>
-                      <h3 className="text-sm font-bold text-ink flex items-center gap-2">
+                      <h3 className="text-sm font-bold font-cond uppercase tracking-[0.12em] text-ink flex items-center gap-2">
                         Counteroffer (Version #{counterModalOffer.currentVersionNumber + 1})
                       </h3>
                       <p className="text-xs text-arena-muted">
@@ -710,7 +710,7 @@ export default function TradingArenaPage() {
                     <div className="bg-arena-card border border-arena-cardBorder rounded-2xl p-4 sm:p-6 shadow-xl space-y-3">
                       <div className="flex items-center justify-between pb-2 border-b border-arena-cardBorder">
                         <div>
-                          <h3 className="text-sm font-bold text-ink flex items-center gap-2">
+                          <h3 className="text-sm font-bold font-cond uppercase tracking-[0.12em] text-ink flex items-center gap-2">
                             <span>My Squad ({userTeam.name})</span>
                             <span className="text-xs text-arena-cyan font-normal">
                               ({offeredPlayerIds.length} Selected)
@@ -761,7 +761,7 @@ export default function TradingArenaPage() {
                     <div className="bg-arena-card border border-arena-cardBorder rounded-2xl p-4 sm:p-6 shadow-xl space-y-3">
                       <div className="flex items-center justify-between pb-2 border-b border-arena-cardBorder">
                         <div>
-                          <h3 className="text-sm font-bold text-ink flex items-center gap-2">
+                          <h3 className="text-sm font-bold font-cond uppercase tracking-[0.12em] text-ink flex items-center gap-2">
                             <span>Target Squad</span>
                             <span className="text-xs text-arena-gold font-normal">
                               ({requestedPlayerIds.length} Selected)
@@ -862,7 +862,7 @@ export default function TradingArenaPage() {
           <div className="space-y-4">
             {offers.length === 0 && (
               <div className="p-12 text-center text-arena-muted bg-arena-card border border-arena-cardBorder rounded-2xl space-y-2">
-                <h3 className="text-sm font-bold text-ink">No Active Trade Negotiations</h3>
+                <h3 className="text-sm font-bold font-cond uppercase tracking-[0.12em] text-ink">No Active Trade Negotiations</h3>
                 <p className="text-xs text-arena-muted">
                   Use the &quot;Propose Exchange&quot; tab to initiate player exchange talks with other managers.
                 </p>
@@ -881,7 +881,7 @@ export default function TradingArenaPage() {
                   {/* Card Header */}
                   <div className="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-arena-cardBorder">
                     <div className="flex items-center space-x-3">
-                      <span className="text-xs font-extrabold text-ink">
+                      <span className="text-xs font-extrabold font-cond uppercase tracking-[0.12em] text-ink">
                         {offer.senderTeamName} <ArrowRight className="w-3 h-3 inline -mt-0.5" /> {offer.receiverTeamName}
                       </span>
                       <span className="text-[11px] font-cond px-2 py-0.5 rounded-full bg-arena-dark border border-arena-cardBorder text-arena-cyan">
@@ -910,7 +910,7 @@ export default function TradingArenaPage() {
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                     {/* Sender side */}
                     <div className="p-3 rounded-xl bg-arena-dark/40 border border-arena-cardBorder/60 space-y-2">
-                      <div className="flex items-center justify-between text-xs font-bold text-arena-cyan">
+                      <div className="flex items-center justify-between text-xs font-bold font-cond uppercase tracking-[0.12em] text-arena-cyan">
                         <span>{offer.senderTeamName} Transfers:</span>
                         <span>{offer.comparison.senderSide.players.length} Player(s)</span>
                       </div>
@@ -929,7 +929,7 @@ export default function TradingArenaPage() {
 
                     {/* Receiver side */}
                     <div className="p-3 rounded-xl bg-arena-dark/40 border border-arena-cardBorder/60 space-y-2">
-                      <div className="flex items-center justify-between text-xs font-bold text-arena-gold">
+                      <div className="flex items-center justify-between text-xs font-bold font-cond uppercase tracking-[0.12em] text-arena-gold">
                         <span>{offer.receiverTeamName} Transfers:</span>
                         <span>{offer.comparison.receiverSide.players.length} Player(s)</span>
                       </div>
@@ -1010,7 +1010,7 @@ export default function TradingArenaPage() {
           <div className="space-y-4">
             {transactions.length === 0 && (
               <div className="p-12 text-center text-arena-muted bg-arena-card border border-arena-cardBorder rounded-2xl">
-                <h3 className="text-sm font-bold text-ink">No Completed Transfers Yet</h3>
+                <h3 className="text-sm font-bold font-cond uppercase tracking-[0.12em] text-ink">No Completed Transfers Yet</h3>
                 <p className="text-xs text-arena-muted">
                   Executed player exchanges will be permanently recorded here with an immutable audit trail.
                 </p>
@@ -1049,7 +1049,7 @@ export default function TradingArenaPage() {
                           {tr.primaryPosition}
                         </span>
                       </div>
-                      <span className="text-[10px] font-semibold text-arena-cyan">
+                      <span className="text-[10px] font-semibold font-cond uppercase tracking-[0.12em] text-arena-cyan">
                         {tr.fromTeamName} <ArrowRight className="w-3 h-3 inline -mt-0.5" /> {tr.toTeamName}
                       </span>
                     </div>

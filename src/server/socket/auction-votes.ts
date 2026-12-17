@@ -1,4 +1,5 @@
 import { Server as SocketIOServer } from 'socket.io';
+import { lotOpening } from '@/modules/auction/lot-opening.store';
 import { prisma } from '@/lib/prisma';
 import { AuctionStatus, LotStatus, RoomStatus } from '@prisma/client';
 import {
@@ -282,6 +283,9 @@ async function evaluateNow(io: SocketIOServer, roomId: string): Promise<AuctionV
   ) {
     return status;
   }
+  // The first player is held until the room's managers have arrived: no vote or automatic close
+  // acts on him before bidding opens.
+  if (lotOpening(roomId, auction.currentLotId)) return status;
 
   // Stop: every connected team voted (or has a full squad) -> the auction ends.
   if (status.stop.yes === status.stop.needed) {

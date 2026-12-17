@@ -81,6 +81,14 @@
     font-feature-settings: "cv02", "cv03", "cv04", "cv11";
   }
 
+  /* Form controls take the page's font (browsers give them their own system font). */
+  button,
+  input,
+  select,
+  textarea {
+    font: inherit;
+  }
+
   /* Figures line up in columns wherever they are read as data. */
   .font-display,
   .font-cond,

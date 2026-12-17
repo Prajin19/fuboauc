@@ -125,7 +125,11 @@ export default function TournamentArenaPage() {
   }, [code]);
 
   // The tournament starts and plays on its own (server-driven); the page follows it.
-  const { phase, remainingSeconds } = useRoomPhase(code, snapshot?.roomId ?? room?.id);
+  // Once loaded it tells the server this team has arrived: the first match waits for the managers.
+  const { phase, remainingSeconds, arrivals } = useRoomPhase(code, snapshot?.roomId ?? room?.id, {
+    pagePhases: ['SIMULATION', 'DONE'],
+    loaded: !loading && Boolean(snapshot),
+  });
 
   // Match Center: load the finished match's replay.
   useEffect(() => {
@@ -224,7 +228,7 @@ export default function TournamentArenaPage() {
           )
         }
       />
-      <PhaseBannerView code={code} phase={phase} remainingSeconds={remainingSeconds} pagePhases={['SIMULATION', 'DONE']} />
+      <PhaseBannerView code={code} phase={phase} remainingSeconds={remainingSeconds} arrivals={arrivals} pagePhases={['SIMULATION', 'DONE']} />
 
       <div className="max-w-7xl mx-auto space-y-6 p-4 md:p-8">
         {/* Finished without a tournament: fewer than two teams could field a legal eleven. */}

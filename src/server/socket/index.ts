@@ -8,6 +8,8 @@ import { registerTournamentHandlers } from './tournament.handler';
 import { restoreActiveAuctions, setAuctionLifecycleHooks } from './auction-timer';
 import { clearAuctionVotes, evaluateAuctionVotes, refreshLobby } from './auction-votes';
 import { driveRoomPhase, restoreRoomPhases } from './phase-driver';
+import { getRoomPhase } from '@/modules/rooms/room-phase.service';
+import { noteArrival, recheckArrivalBarriers, type BarrierPhase } from './arrival-barrier';
 import { demoOnAuctionCompleted, demoOnBidPlaced, demoOnLotChanged, demoOnLotClosed } from './demo-driver';
 import { evaluateTradingVotes, noteLeftRoom } from './trading-votes';
 import {
@@ -96,7 +98,29 @@ export function initSocketServer(httpServer: NetServer): SocketIOServer {
       try {
         noteLeftRoom(io!, roomId, getSocketUser(socket).userId);
       } catch {}
+      afterLeaving(io!, [roomId]);
     });
+
+    // A page has loaded on the screen of the room's new phase: its team has arrived (the auction
+    // and the tournament start once every connected team has, see arrival-barrier.ts).
+    socket.on('room:arrived', (data: { roomId?: unknown; phase?: unknown }) => {
+      if (!data || typeof data.roomId !== 'string') return;
+      if (data.phase !== 'AUCTION' && data.phase !== 'SIMULATION') return;
+      try {
+        void noteArrival(io!, data.roomId, data.phase as BarrierPhase, getSocketUser(socket).userId).catch((err) =>
+          console.error('[Socket] room:arrived failed:', err)
+        );
+      } catch {}
+    });
+
+    // Gone: a room waiting for its managers no longer waits for this one.
+    let roomsOnLeave: string[] = [];
+    socket.on('disconnecting', () => {
+      roomsOnLeave = Array.from(socket.rooms)
+        .map((name) => /^room:([^:]+)$/.exec(name)?.[1])
+        .filter((id): id is string => Boolean(id));
+    });
+    socket.on('disconnect', () => afterLeaving(io!, roomsOnLeave));
 
     // Private user channel joining is handled (own channel only) in chat.handler.ts.
   });
@@ -135,6 +159,21 @@ export function initSocketServer(httpServer: NetServer): SocketIOServer {
     .then(() => (process.env.ROOM_PHASE_RESTORE === 'off' ? undefined : restoreRoomPhases(io)));
 
   return io;
+}
+
+/**
+ * A member left some of the room's pages: rooms waiting for arrivals check again, and squad
+ * submission may now be over (every manager still online has locked an eleven).
+ */
+function afterLeaving(io: SocketIOServer, roomIds: string[]) {
+  setTimeout(() => {
+    recheckArrivalBarriers(io);
+    for (const roomId of roomIds) {
+      void getRoomPhase(roomId)
+        .then((state) => (state.phase === 'SQUAD_SUBMISSION' ? driveRoomPhase(io, roomId) : null))
+        .catch(() => undefined);
+    }
+  }, 0);
 }
 
 /** Resolves once the database answers, checking again every `retryMs` until it does. */

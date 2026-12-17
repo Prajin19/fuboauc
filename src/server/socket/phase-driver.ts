@@ -12,9 +12,11 @@ import {
 import { replayDurationMs } from '@/modules/simulation/replay-playback';
 import { clearLiveMatch, setLiveMatch } from '@/modules/tournament/live-match.store';
 import { TournamentError } from '@/modules/tournament/readiness.service';
-import { getAuctionSnapshot, startAuction } from '@/modules/auction/auction-state.service';
+import { getAuctionSnapshot, setOpeningLotDeadline, startAuction } from '@/modules/auction/auction-state.service';
+import { clearLotOpening, holdLot, openLotAt } from '@/modules/auction/lot-opening.store';
 import type { TournamentSnapshot } from '@/modules/tournament/types';
 import { startLotTimer } from './auction-timer';
+import { arrivalBarrierEnabled, arrivalBarrierPending, arrivalTimings, connectedTeamIds, openArrivalBarrier } from './arrival-barrier';
 
 /**
  * Drives automatic room phases: makes due transitions, tells every client (`room:phase`),
@@ -83,8 +85,9 @@ function setRoomTimer(roomId: string, run: () => void, delayMs: number) {
 function arm(io: SocketIOServer | null, roomId: string, state: RoomPhaseState) {
   if (state.phase === 'SIMULATION') {
     // Start the match loop unless a step is already scheduled (re-arming it on every call
-    // would let frequent requests hold the tournament back).
-    if (!timers.has(roomId)) {
+    // would let frequent requests hold the tournament back) or the room is still waiting for
+    // its managers to arrive (the first kick-off follows the barrier).
+    if (!timers.has(roomId) && !arrivalBarrierPending(roomId, 'SIMULATION')) {
       setRoomTimer(roomId, () => void stepSimulation(io, roomId), phaseTimings.simulationIntervalMs);
     }
     return;
@@ -109,14 +112,28 @@ export async function startAuctionNow(io: SocketIOServer | null, roomId: string)
       const room = await prisma.room.findUnique({ where: { id: roomId }, select: { adminId: true, code: true, status: true } });
       if (room?.status !== RoomStatus.AUCTION_READY) return false;
       // startAuction serializes on the Room row and starts only from READY: it fires once.
-      const result = await startAuction(roomId, room.adminId);
+      // Everyone is moved to the auction screen; the first player goes on the block but bidding
+      // on him opens only once the room's managers have arrived there (at most the barrier's
+      // wait), at one start time for all (openHeldLot).
+      const barrier = io !== null && arrivalBarrierEnabled();
+      const result = await startAuction(roomId, room.adminId, {
+        holdMs: barrier ? arrivalTimings.maxWaitMs + arrivalTimings.leadMs : 0,
+      });
       if (io && !result.alreadyStarted) {
+        const lotId: string | undefined = result.currentLot?.id ?? result.lot?.id;
+        if (barrier && lotId) holdLot(roomId, lotId);
         startLotTimer(io, roomId);
         const target = io.to(`auction:${roomId}`).to(`room:${roomId}`);
-        target.emit('auction:started', { roomId, roomCode: room.code, startedAt: new Date().toISOString() });
+        target.emit('auction:started', {
+          roomId,
+          roomCode: room.code,
+          startedAt: new Date().toISOString(),
+          serverNow: new Date().toISOString(),
+        });
         target.emit('room:status-updated', { roomId, roomCode: room.code, status: RoomStatus.AUCTION_ACTIVE });
         const snapshot = await getAuctionSnapshot(roomId);
         if (snapshot) target.emit('auction:state', snapshot);
+        if (barrier && lotId) openArrivalBarrier(io, roomId, 'AUCTION', () => void openHeldLot(io, roomId, lotId));
       }
       return true;
     } catch (err: any) {
@@ -132,6 +149,41 @@ export async function startAuctionNow(io: SocketIOServer | null, roomId: string)
   // The new phase reaches every page, and the start countdown is cleared.
   if (started) await driveRoomPhase(io, roomId);
   return started;
+}
+
+/**
+ * The room's managers have arrived on the auction screen (or the wait is over): bidding on the
+ * first player opens at one `startsAt`, a moment from now, and his countdown runs from there on
+ * the server's clock. Everyone gets the same `startsAt` and deadline (`auction:starts-at`).
+ */
+function openHeldLot(io: SocketIOServer, roomId: string, lotId: string): Promise<void> {
+  return serialized(roomId, async () => {
+    try {
+      const startsAt = new Date(Date.now() + arrivalTimings.leadMs);
+      const timerEndsAt = await setOpeningLotDeadline(roomId, lotId, startsAt);
+      if (!timerEndsAt) {
+        // The lot moved on (closed, paused) in the meantime: nothing is held any more.
+        clearLotOpening(roomId);
+        return;
+      }
+      openLotAt(roomId, lotId, startsAt.getTime());
+      io.to(`auction:${roomId}`).to(`room:${roomId}`).emit('auction:starts-at', {
+        roomId,
+        lotId,
+        startsAt: startsAt.toISOString(),
+        timerEndsAt: timerEndsAt.toISOString(),
+        serverNow: new Date().toISOString(),
+      });
+      const snapshot = await getAuctionSnapshot(roomId);
+      if (snapshot) io.to(`auction:${roomId}`).emit('auction:state', snapshot);
+      // From the start the lot is live like any other: its votes are checked and the AI teams of
+      // a practice auction start thinking about him (the lot timer restarts with its hooks).
+      setTimeout(() => startLotTimer(io, roomId), Math.max(0, startsAt.getTime() - Date.now()));
+    } catch (err) {
+      console.error(`[RoomPhase] Could not open the first lot for room ${roomId}:`, err);
+      clearLotOpening(roomId);
+    }
+  });
 }
 
 /**
@@ -175,9 +227,22 @@ async function announce(io: SocketIOServer, roomId: string, state: RoomPhaseStat
 export function driveRoomPhase(io: SocketIOServer | null, roomId: string): Promise<RoomPhaseState | null> {
   return serialized(roomId, async () => {
     try {
-      const { state, entered } = await advanceRoomPhase(roomId);
-      // The squad-submission deadline timer must not stand in for the first match step.
-      if (entered.includes('SIMULATION')) stopRoomPhaseTimer(roomId);
+      // Squad submission also ends once every manager online has locked an eleven.
+      const { state, entered } = await advanceRoomPhase(roomId, {
+        connectedTeams: io ? () => connectedTeamIds(io, roomId) : undefined,
+      });
+      // The squad-submission deadline timer must not stand in for the first match step. The
+      // first kick-off waits for the managers to arrive on the tournament screen (opened before
+      // the phase is announced, so no arrival is missed).
+      if (entered.includes('SIMULATION')) {
+        stopRoomPhaseTimer(roomId);
+        if (io && arrivalBarrierEnabled()) {
+          openArrivalBarrier(io, roomId, 'SIMULATION', () => {
+            stopRoomPhaseTimer(roomId);
+            void stepSimulation(io, roomId);
+          });
+        }
+      }
       if (io && entered.length > 0) await announce(io, roomId, state, entered);
       // Changes made elsewhere (the admin marking the auction ready, for example) reach the
       // clients too.
