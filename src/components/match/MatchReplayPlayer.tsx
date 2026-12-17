@@ -16,6 +16,8 @@ import {
   type LiveTeamStats,
 } from '@/modules/simulation/replay-playback';
 import { ReplayPitch } from './ReplayPitch';
+import { KitShirt } from './KitShirt';
+import { matchKits, type Kit } from './team-kits';
 
 export interface MatchReplayPlayerProps {
   replay: MatchReplay;
@@ -31,23 +33,35 @@ const CELEBRATION_MS = 1800;
 const PERIOD_KINDS: ReadonlySet<ReplayKind> = new Set<ReplayKind>([
   'KICK_OFF', 'HALF_TIME', 'SECOND_HALF', 'FULL_TIME', 'EXTRA_TIME', 'EXTRA_HALF_TIME', 'EXTRA_SECOND_HALF', 'END_EXTRA_TIME', 'SHOOTOUT_START', 'SHOOTOUT_END',
 ]);
-/** Team keys on the page, told apart by shape so they differ in every theme: home solid, away hollow. */
-const TEAM_KEY: Record<ReplaySide, string> = {
-  home: 'rounded-full text-ink bg-current',
-  away: 'rounded-full bg-canvas border-2 border-ink',
-};
+/** Kinds whose own icon is shown next to the team's shirt in the commentary. */
+const ICON_KINDS: ReadonlySet<ReplayKind> = new Set<ReplayKind>([
+  'GOAL', 'PENALTY_GOAL', 'SHOOTOUT_GOAL', 'SAVE', 'PENALTY_MISS', 'SHOOTOUT_MISS', 'YELLOW', 'RED',
+]);
 const KEY_KINDS: ReadonlySet<ReplayKind> = new Set<ReplayKind>(['GOAL', 'PENALTY_GOAL', 'RED', 'SHOOTOUT_END']);
 
 function EntryIcon({ kind }: { kind: ReplayKind }) {
   if (kind === 'GOAL' || kind === 'PENALTY_GOAL' || kind === 'SHOOTOUT_GOAL') return <Ball className="w-4 h-4 text-arena-green" />;
   if (kind === 'SAVE' || kind === 'PENALTY_MISS' || kind === 'SHOOTOUT_MISS') return <Glove className="w-4 h-4 text-ink" />;
-  if (kind === 'YELLOW') return <Card className="w-4 h-4 text-arena-gold" />;
+  // A referee's card keeps its real colour in every theme, as on the tournament page.
+  if (kind === 'YELLOW') return <Card className="w-4 h-4 text-[#f5c400]" />;
   if (kind === 'RED') return <Card className="w-4 h-4 text-arena-rose" />;
   if (PERIOD_KINDS.has(kind)) return <Clock className="w-4 h-4 text-arena-muted" />;
   return <span className="block w-1.5 h-1.5 mx-[5px] rounded-full bg-hairline" aria-hidden="true" />;
 }
 
-function StatBar({ label, home, away, suffix = '' }: { label: string; home: number; away: number; suffix?: string }) {
+function StatBar({
+  label,
+  home,
+  away,
+  suffix = '',
+  kits,
+}: {
+  label: string;
+  home: number;
+  away: number;
+  suffix?: string;
+  kits: Record<ReplaySide, Kit>;
+}) {
   const total = home + away;
   const homePct = total > 0 ? (home / total) * 100 : 50;
   return (
@@ -63,17 +77,24 @@ function StatBar({ label, home, away, suffix = '' }: { label: string; home: numb
           {suffix}
         </span>
       </div>
-      <div className="h-1.5 w-full flex bg-hairline-soft overflow-hidden">
+      <div className="h-2 w-full flex gap-px bg-hairline-soft overflow-hidden">
         {total > 0 && (
           <>
-            <div className="h-full text-ink bg-current transition-all duration-500" style={{ width: `${homePct}%` }} />
-            <div className="h-full bg-hairline transition-all duration-500" style={{ width: `${100 - homePct}%` }} />
+            <div className="h-full transition-all duration-500" style={barStyle(kits.home, homePct)} />
+            <div className="h-full transition-all duration-500" style={barStyle(kits.away, 100 - homePct)} />
           </>
         )}
       </div>
     </div>
   );
 }
+
+/** A stat bar segment in a team's kit, outlined faintly so white or black kits show on any page. */
+const barStyle = (kit: Kit, pct: number): React.CSSProperties => ({
+  width: `${pct}%`,
+  background: kit.shirt,
+  boxShadow: 'inset 0 0 0 1px rgb(var(--c-ink) / 0.25)',
+});
 
 function ratingClass(r: number) {
   if (r >= 8) return 'bg-arena-green text-white';
@@ -90,6 +111,7 @@ function ratingClass(r: number) {
  */
 export function MatchReplayPlayer({ replay, stage, roundNumber, live, reportText }: MatchReplayPlayerProps) {
   const duration = useMemo(() => replayDurationMs(replay), [replay]);
+  const kits = useMemo(() => matchKits(replay.home.name, replay.away.name), [replay]);
   const startMs = live ? Math.min(duration, live.elapsedMs + Math.max(0, Date.now() - live.receivedAt)) : 0;
   const [speed, setSpeed] = useState<number>(1);
   const [playing, setPlaying] = useState(true);
@@ -118,8 +140,14 @@ export function MatchReplayPlayer({ replay, stage, roundNumber, live, reportText
     if (!playing) setPlaying(true);
   };
   const togglePlay = () => {
+    // At the end (paused or not) the button reads Replay: start again from kick-off.
+    if (ms >= duration) {
+      anchor.current = { wall: performance.now(), ms: 0 };
+      setNow(performance.now());
+      setPlaying(true);
+      return;
+    }
     reanchor();
-    if (!playing && ms >= duration) anchor.current = { wall: performance.now(), ms: 0 };
     setPlaying(!playing);
   };
   const skipToEnd = () => {
@@ -129,10 +157,22 @@ export function MatchReplayPlayer({ replay, stage, roundNumber, live, reportText
 
   const t = timelineAt(replay, ms);
   const state = liveStateAt(replay, t);
-  const entry: ReplayEntry | null = state.index >= 0 ? replay.entries[state.index] : null;
+  // The pitch holds a goal for its celebration even when the next moment comes sooner (play runs
+  // at about 2.5 minutes a second); the commentary carries on meanwhile.
+  let pitchIndex = state.index;
+  for (let i = state.index; i >= 0; i--) {
+    const e = replay.entries[i];
+    if (ms - msAtTimeline(replay, e.t) >= CELEBRATION_MS) break;
+    if (e.kind === 'GOAL' || e.kind === 'PENALTY_GOAL') {
+      pitchIndex = i;
+      break;
+    }
+  }
+  const pitchEntry: ReplayEntry | null = pitchIndex >= 0 ? replay.entries[pitchIndex] : null;
+  const prevBall = pitchIndex > 0 ? replay.entries[pitchIndex - 1].ball : null;
   const finished = ms >= duration - FINAL_HOLD_MS;
   const celebrating =
-    !!entry && (entry.kind === 'GOAL' || entry.kind === 'PENALTY_GOAL') && ms - msAtTimeline(replay, entry.t) < CELEBRATION_MS;
+    !!pitchEntry && (pitchEntry.kind === 'GOAL' || pitchEntry.kind === 'PENALTY_GOAL') && ms - msAtTimeline(replay, pitchEntry.t) < CELEBRATION_MS;
 
   const names = useMemo(() => {
     const map = new Map<string, { name: string; side: ReplaySide; number: number; position: string }>();
@@ -190,7 +230,7 @@ export function MatchReplayPlayer({ replay, stage, roundNumber, live, reportText
         <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-3">
           <div className="flex items-center justify-end gap-2 min-w-0">
             <span className="font-cond font-bold text-base sm:text-xl uppercase tracking-wide text-ink truncate">{replay.home.name}</span>
-            <span className={`w-3 h-3 flex-shrink-0 ${TEAM_KEY.home}`} aria-hidden="true" />
+            <KitShirt kit={kits.home} size={26} title={`${replay.home.name} kit`} />
             <TeamCrest name={replay.home.name} size={28} />
           </div>
           <div className="text-center">
@@ -205,7 +245,7 @@ export function MatchReplayPlayer({ replay, stage, roundNumber, live, reportText
           </div>
           <div className="flex items-center gap-2 min-w-0">
             <TeamCrest name={replay.away.name} size={28} />
-            <span className={`w-3 h-3 flex-shrink-0 ${TEAM_KEY.away}`} aria-hidden="true" />
+            <KitShirt kit={kits.away} size={26} title={`${replay.away.name} kit`} />
             <span className="font-cond font-bold text-base sm:text-xl uppercase tracking-wide text-ink truncate">{replay.away.name}</span>
           </div>
         </div>
@@ -225,8 +265,12 @@ export function MatchReplayPlayer({ replay, stage, roundNumber, live, reportText
           {goalsSoFar.map((g, i) => (
             <span
               key={i}
-              className={`absolute top-1/2 w-2.5 h-2.5 -translate-x-1/2 -translate-y-1/2 ${TEAM_KEY[g.side as ReplaySide]}`}
-              style={{ left: `${(msAtTimeline(replay, g.t) / duration) * 100}%` }}
+              className="absolute top-1/2 w-3 h-3 -translate-x-1/2 -translate-y-1/2 rounded-full"
+              style={{
+                left: `${(msAtTimeline(replay, g.t) / duration) * 100}%`,
+                background: kits[g.side as ReplaySide].shirt,
+                boxShadow: `0 0 0 1.5px ${kits[g.side as ReplaySide].outline}`,
+              }}
             />
           ))}
         </div>
@@ -235,7 +279,19 @@ export function MatchReplayPlayer({ replay, stage, roundNumber, live, reportText
       <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_320px] border-t border-hairline-soft">
         {/* Pitch and controls */}
         <div className="p-3 sm:p-4 space-y-3 min-w-0">
-          <ReplayPitch replay={replay} entry={entry} celebrating={celebrating} sentOff={sentOff} speed={speed} />
+          <ReplayPitch replay={replay} entry={pitchEntry} prevBall={prevBall} celebrating={celebrating} sentOff={sentOff} speed={speed} kits={kits} />
+          <div className="flex items-center justify-between gap-3 font-cond font-bold text-[11px] uppercase tracking-[0.12em] text-ink">
+            <span className="flex items-center gap-1.5 min-w-0">
+              <KitShirt kit={kits.home} size={18} />
+              <span className="truncate">{replay.home.name}</span>
+              <span className="text-arena-muted whitespace-nowrap">attack →</span>
+            </span>
+            <span className="flex items-center gap-1.5 min-w-0">
+              <span className="text-arena-muted whitespace-nowrap">← attack</span>
+              <span className="truncate">{replay.away.name}</span>
+              <KitShirt kit={kits.away} size={18} />
+            </span>
+          </div>
           <div className="flex flex-wrap items-center gap-2">
             {SPEEDS.map((s) => (
               <button
@@ -273,6 +329,7 @@ export function MatchReplayPlayer({ replay, stage, roundNumber, live, reportText
             {latest ? (
               <>
                 <span className="font-cond font-bold text-arena-green w-10 flex-shrink-0">{minuteLabel(latest)}</span>
+                {latest.side && <KitShirt kit={kits[latest.side]} size={18} className="mt-px" title={replay[latest.side].name} />}
                 <span className={KEY_KINDS.has(latest.kind) ? 'font-semibold' : ''}>{latest.text}</span>
               </>
             ) : (
@@ -311,8 +368,9 @@ export function MatchReplayPlayer({ replay, stage, roundNumber, live, reportText
                   }`}
                 >
                   <span className="font-cond font-bold text-arena-muted w-10 flex-shrink-0 tabular-nums">{minuteLabel(e)}</span>
-                  <span className="flex-shrink-0 mt-px">
-                    <EntryIcon kind={e.kind} />
+                  <span className="flex-shrink-0 mt-px flex items-center gap-1">
+                    {e.side ? <KitShirt kit={kits[e.side]} size={15} title={replay[e.side].name} /> : <EntryIcon kind={e.kind} />}
+                    {e.side && ICON_KINDS.has(e.kind) && <EntryIcon kind={e.kind} />}
                   </span>
                   <span>{e.text}</span>
                 </li>
@@ -322,22 +380,22 @@ export function MatchReplayPlayer({ replay, stage, roundNumber, live, reportText
 
           {tab === 'stats' && (
             <div className="p-4 space-y-3">
-              <StatBar label="Possession" home={home.possession} away={away.possession} suffix="%" />
-              <StatBar label="Shots" home={home.shots} away={away.shots} />
-              <StatBar label="On target" home={home.onTarget} away={away.onTarget} />
-              <StatBar label="Saves" home={home.saves} away={away.saves} />
-              <StatBar label="Corners" home={home.corners} away={away.corners} />
-              <StatBar label="Fouls" home={home.fouls} away={away.fouls} />
-              <StatBar label="Offsides" home={home.offsides} away={away.offsides} />
-              <StatBar label="Yellow cards" home={home.yellow} away={away.yellow} />
-              <StatBar label="Red cards" home={home.red} away={away.red} />
+              <StatBar kits={kits} label="Possession" home={home.possession} away={away.possession} suffix="%" />
+              <StatBar kits={kits} label="Shots" home={home.shots} away={away.shots} />
+              <StatBar kits={kits} label="On target" home={home.onTarget} away={away.onTarget} />
+              <StatBar kits={kits} label="Saves" home={home.saves} away={away.saves} />
+              <StatBar kits={kits} label="Corners" home={home.corners} away={away.corners} />
+              <StatBar kits={kits} label="Fouls" home={home.fouls} away={away.fouls} />
+              <StatBar kits={kits} label="Offsides" home={home.offsides} away={away.offsides} />
+              <StatBar kits={kits} label="Yellow cards" home={home.yellow} away={away.yellow} />
+              <StatBar kits={kits} label="Red cards" home={home.red} away={away.red} />
               {finished && (
                 <>
-                  <StatBar label="Expected goals (xG)" home={final.home.xg} away={final.away.xg} />
-                  <StatBar label="Big chances" home={final.home.bigChances} away={final.away.bigChances} />
-                  <StatBar label="Passes" home={final.home.passes} away={final.away.passes} />
-                  <StatBar label="Pass accuracy" home={final.home.passAccuracy} away={final.away.passAccuracy} suffix="%" />
-                  <StatBar label="Tackles & interceptions" home={final.home.tackles} away={final.away.tackles} />
+                  <StatBar kits={kits} label="Expected goals (xG)" home={final.home.xg} away={final.away.xg} />
+                  <StatBar kits={kits} label="Big chances" home={final.home.bigChances} away={final.away.bigChances} />
+                  <StatBar kits={kits} label="Passes" home={final.home.passes} away={final.away.passes} />
+                  <StatBar kits={kits} label="Pass accuracy" home={final.home.passAccuracy} away={final.away.passAccuracy} suffix="%" />
+                  <StatBar kits={kits} label="Tackles & interceptions" home={final.home.tackles} away={final.away.tackles} />
                 </>
               )}
             </div>
@@ -347,7 +405,8 @@ export function MatchReplayPlayer({ replay, stage, roundNumber, live, reportText
             <div className="grid grid-cols-2 divide-x divide-hairline-soft max-h-[420px] overflow-y-auto">
               {(['home', 'away'] as const).map((side) => (
                 <ul key={side} className="p-2 space-y-1">
-                  <li className="kicker px-1 pb-1">
+                  <li className="kicker px-1 pb-1 flex items-center gap-1.5">
+                    <KitShirt kit={kits[side]} size={16} />
                     {replay[side].name} · {replay[side].formation.replace(/^F_/, '').split('').join('-').replace(/-+/g, '-')}
                   </li>
                   {replay[side].players.map((p) => {
@@ -356,19 +415,13 @@ export function MatchReplayPlayer({ replay, stage, roundNumber, live, reportText
                     const cards = seen.filter((e) => (e.kind === 'YELLOW' || e.kind === 'RED') && e.player === p.id);
                     return (
                       <li key={p.id} className="flex items-center gap-1.5 text-[11px] px-1">
-                        <span
-                          className={`w-5 h-5 rounded-full flex items-center justify-center font-cond font-bold text-[10px] flex-shrink-0 ${
-                            side === 'home' ? 'bg-ink text-white' : 'border-2 border-ink text-ink'
-                          }`}
-                        >
-                          {p.number}
-                        </span>
+                        <KitShirt kit={kits[side]} number={p.number} size={22} />
                         <span className={`truncate flex-1 ${sentOff.has(p.id) ? 'line-through text-arena-muted' : 'text-ink'}`}>{p.name}</span>
                         {Array.from({ length: goals }).map((_, i) => (
                           <Ball key={i} className="w-3 h-3 text-arena-green flex-shrink-0" />
                         ))}
                         {cards.map((c, i) => (
-                          <Card key={i} className={`w-3 h-3 flex-shrink-0 ${c.kind === 'RED' ? 'text-arena-rose' : 'text-arena-gold'}`} />
+                          <Card key={i} className={`w-3 h-3 flex-shrink-0 ${c.kind === 'RED' ? 'text-arena-rose' : 'text-[#f5c400]'}`} />
                         ))}
                         {finished && st && (
                           <span className={`px-1 font-cond font-bold text-[10px] tabular-nums ${ratingClass(st.matchRating)}`}>{st.matchRating.toFixed(1)}</span>
@@ -393,7 +446,8 @@ export function MatchReplayPlayer({ replay, stage, roundNumber, live, reportText
                 Player of the Match
               </div>
               <div className="font-display text-3xl leading-none">{mvp.name}</div>
-              <div className="text-xs text-white/70">
+              <div className="text-xs text-white/70 flex items-center gap-1.5">
+                <KitShirt kit={kits[replay.mvp.side]} size={16} />
                 {replay[replay.mvp.side].name} · {mvp.position}
               </div>
               <div className="flex items-center gap-2">
@@ -408,7 +462,10 @@ export function MatchReplayPlayer({ replay, stage, roundNumber, live, reportText
                 const goals = replay.entries.filter((e) => (e.kind === 'GOAL' || e.kind === 'PENALTY_GOAL') && e.side === side);
                 return (
                   <div key={side} className="space-y-1">
-                    <div className="kicker">{replay[side].name}</div>
+                    <div className="kicker flex items-center gap-1.5">
+                      <KitShirt kit={kits[side]} size={16} />
+                      {replay[side].name}
+                    </div>
                     {goals.length === 0 && <div className="text-arena-muted">No goals</div>}
                     {goals.map((g, i) => (
                       <div key={i}>
