@@ -39,6 +39,8 @@ export default function CreateRoomPage() {
   const [tradingDurationMinutes, setTradingDurationMinutes] = useState<NumberField>(15);
   const [tournamentFormat, setTournamentFormat] = useState('LEAGUE_PLAYOFF');
   const [auctionMode, setAuctionMode] = useState<'RUSH' | 'FINANCIAL_STRATEGY'>('RUSH');
+  // CATALOG: each player opens at their catalog (system) price; FLAT: every player opens at $0.50M
+  const [startingPriceMode, setStartingPriceMode] = useState<'CATALOG' | 'FLAT'>('CATALOG');
 
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -68,6 +70,7 @@ export default function CreateRoomPage() {
         tradingDurationMinutes: Number(tradingDurationMinutes),
         tournamentFormat,
         auctionMode,
+        startingPriceMode,
       };
 
       const res = await fetch('/api/rooms', {
@@ -221,7 +224,7 @@ export default function CreateRoomPage() {
               <span>Auction Economy Mode</span>
             </h2>
             <p className="text-sm text-arena-muted mt-1.5">
-              Select the financial philosophy and reserve policy for this auction arena. Mode is fixed once the auction starts.
+              Select the financial philosophy, reserve policy and starting prices for this auction arena. All three are fixed once the auction starts.
             </p>
           </div>
 
@@ -299,6 +302,38 @@ export default function CreateRoomPage() {
                 <span className="font-bold text-ink">Full 15-Player Squad</span>
               </div>
             </div>
+          </div>
+
+          {/* Opening price of every player's first lot */}
+          <div>
+            <label className="kicker block mb-2">
+              Player Starting Price
+            </label>
+            <div className="grid grid-cols-2 gap-1 p-1 border-2 border-ink rounded-full md:max-w-md">
+              {([
+                ['CATALOG', 'System Price'],
+                ['FLAT', 'Flat $0.50M'],
+              ] as const).map(([value, label]) => (
+                <button
+                  key={value}
+                  type="button"
+                  onClick={() => setStartingPriceMode(value)}
+                  aria-pressed={startingPriceMode === value}
+                  className={`h-10 rounded-full text-sm font-bold uppercase tracking-[0.12em] font-cond flex items-center justify-center gap-2 transition-colors press ${
+                    startingPriceMode === value
+                      ? 'bg-ink text-white'
+                      : 'text-arena-muted hover:text-ink'
+                  }`}
+                >
+                  <span>{label}</span>
+                </button>
+              ))}
+            </div>
+            <p className="text-xs text-arena-muted mt-2">
+              {startingPriceMode === 'CATALOG'
+                ? 'Each player opens at their own catalog price, set by their tier.'
+                : 'Every player opens at $0.50M, so the bidding alone sets the price.'}
+            </p>
           </div>
         </section>
 
@@ -499,6 +534,7 @@ export default function CreateRoomPage() {
               {[
                 ['Visibility', visibility === 'PUBLIC' ? 'Public' : 'Private Code'],
                 ['Mode', auctionMode === 'RUSH' ? 'Rush Auction' : 'Financial Strategy'],
+                ['Start price', startingPriceMode === 'CATALOG' ? 'System price' : 'Flat $0.50M'],
                 ['Teams', `${maxTeams || '–'} × ${maxMembersPerTeam || '–'} mgr`],
                 ['Purse', `$${initialPurse || '–'}M`],
                 ['Squad', `${squadSize || '–'} players`],

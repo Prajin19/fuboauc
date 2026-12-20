@@ -30,7 +30,8 @@ export function isPlayerEligibleForGroup(
  * place that decides what a player costs. Every player in a tier has the same flat price, so a
  * price says which tier he is in (as the catalog's category filter does) and nothing about his
  * exact rating, which users never see. Each tier: the lowest overall it covers and its price in
- * $M; the catalog price is the opening price of his first auction lot in every auction mode.
+ * $M; the catalog price is the opening price of his first auction lot in every auction mode,
+ * unless the room was set up with flat starting prices (FLAT_STARTING_PRICE).
  */
 export const PRICE_TIERS: ReadonlyArray<{ category: PlayerCategory; minOverall: number; basePrice: number }> = [
   { category: 'LEGEND', minOverall: 108, basePrice: 18 }, // 108-110
@@ -53,6 +54,9 @@ export function playerPriceTier(overall: number): { category: PlayerCategory; ba
  * from his first return on, whatever his own price.
  */
 export const UNSOLD_RETURN_PRICE = 0.5;
+
+/** Opening price of every player's first lot in a room set up with flat starting prices. */
+export const FLAT_STARTING_PRICE = 0.5;
 
 /**
  * Calculates progressive discounted starting price for unsold player returns.

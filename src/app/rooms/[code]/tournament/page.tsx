@@ -2,7 +2,7 @@
 
 import React, { useEffect, useState, useMemo } from 'react';
 import { useParams, useRouter } from 'next/navigation';
-import { Close, Alert, Ball, Boot, Star, Trophy, Glove, Card, Clock } from '@/components/icons';
+import { Close, Alert, Ball, Boot, Star, Trophy, Glove, Card, Clock, Play } from '@/components/icons';
 import { Masthead } from '@/components/ui/Masthead';
 import { StatStrip } from '@/components/ui/StatStrip';
 import { Tabs } from '@/components/ui/Tabs';
@@ -12,6 +12,8 @@ import { ScrollStrip } from '@/components/common/ScrollStrip';
 import { getSocketClient } from '@/lib/socket-client';
 import { PhaseBannerView, useRoomPhase } from '@/components/common/PhaseBanner';
 import { MatchReplayPlayer } from '@/components/match/MatchReplayPlayer';
+import { FULLSCREEN_FRAME, useFullscreen } from '@/components/common/useFullscreen';
+import { ChampionsCelebration } from '@/components/tournament/ChampionsCelebration';
 import {
   TournamentSnapshot,
   MatchDetailItem,
@@ -41,6 +43,13 @@ export default function TournamentArenaPage() {
   const [current, setCurrent] = useState<{ live: LiveMatchItem; receivedAt: number } | null>(null);
   // Match Center: the selected finished match's replay (null for matches saved before replays).
   const [detail, setDetail] = useState<{ id: string; replay: MatchReplay | null; loading: boolean } | null>(null);
+  // Full screen for the match on screen, kept across matches.
+  const liveFullscreen = useFullscreen<HTMLDivElement>();
+  // The celebration covers the window; a replay left full screen would hide it, so leave that first.
+  const { active: replayFullscreen, toggle: toggleReplayFullscreen } = liveFullscreen;
+  useEffect(() => {
+    if (showTrophyModal && replayFullscreen) toggleReplayFullscreen();
+  }, [showTrophyModal, replayFullscreen, toggleReplayFullscreen]);
 
   const adoptLive = (live: LiveMatchItem | null | undefined) => {
     if (!live) return;
@@ -258,14 +267,18 @@ export default function TournamentArenaPage() {
               }
               className="!mb-0"
             />
-            <MatchReplayPlayer
-              key={current.live.matchId}
-              replay={current.live.replay}
-              stage={current.live.stage}
-              roundNumber={current.live.roundNumber}
-              live={{ elapsedMs: current.live.elapsedMs, receivedAt: current.receivedAt }}
-              reportText={currentSaved?.reportText ?? null}
-            />
+            {/* Full screen sits on this frame, which outlives each match's player: it stays on when the next match kicks off */}
+            <div ref={liveFullscreen.ref} className={liveFullscreen.active ? FULLSCREEN_FRAME : undefined}>
+              <MatchReplayPlayer
+                key={current.live.matchId}
+                replay={current.live.replay}
+                stage={current.live.stage}
+                roundNumber={current.live.roundNumber}
+                live={{ elapsedMs: current.live.elapsedMs, receivedAt: current.receivedAt }}
+                reportText={currentSaved?.reportText ?? null}
+                fullscreen={liveFullscreen}
+              />
+            </div>
           </div>
         )}
 
@@ -733,25 +746,22 @@ export default function TournamentArenaPage() {
         )}
       {/* Champion, shown last: after the final result, once the winner is announced */}
       {isCompleted && winnerRevealed && snapshot?.championTeamName && (
-          <div className="mt-6 p-4 rounded-xl bg-arena-gold/20 border border-arena-gold/40 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-            <div className="flex items-center gap-3">
-              <div className="w-12 h-12 rounded-xl bg-arena-gold/20 border border-arena-gold flex items-center justify-center text-arena-gold shadow-gold-glow">
-                <Trophy className="w-6 h-6" />
-              </div>
-              <div>
-                <span className="text-[10px] uppercase font-extrabold tracking-widest text-arena-gold block">
-                  Official Champion Crowned
-                </span>
-                <h3 className="text-lg font-black text-ink font-display">
-                  {snapshot.championTeamName}
-                </h3>
+          <div className="band mt-6 px-4 py-4 sm:px-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div className="flex items-center gap-3 min-w-0">
+              {/* Trophy gold is fixed, like the referee's card: the same in every theme */}
+              <Trophy className="w-9 h-9 flex-shrink-0 text-[#f5c400]" />
+              <TeamCrest name={snapshot.championTeamName} size={40} />
+              <div className="min-w-0">
+                <span className="kicker block">Champions</span>
+                <h3 className="font-display text-2xl sm:text-3xl leading-none text-white truncate">{snapshot.championTeamName}</h3>
               </div>
             </div>
             <button
               onClick={() => setShowTrophyModal(true)}
-              className="px-4 py-2.5 rounded-full bg-arena-gold text-arena-dark font-black text-xs uppercase tracking-[0.12em] font-cond hover:opacity-80 transition-all shadow-gold-glow flex items-center justify-center gap-1.5"
+              className="press px-4 py-2.5 rounded-full bg-white text-ink font-cond font-bold text-xs uppercase tracking-[0.12em] hover:opacity-90 transition-opacity flex items-center justify-center gap-1.5"
             >
-              <span>Celebration Ceremony</span>
+              <Play className="w-3.5 h-3.5" />
+              Watch the celebration
             </button>
           </div>
         )}
@@ -925,47 +935,16 @@ export default function TournamentArenaPage() {
         </div>
       )}
 
-      {/* CHAMPIONSHIP CELEBRATION MODAL */}
+      {/* The champions' celebration: when the winner is announced, or replayed from the banner */}
       {showTrophyModal && snapshot?.championTeamName && (
-        <div className="fixed inset-0 z-50 bg-black/85 backdrop-blur-md flex items-center justify-center p-4">
-          <div className="bg-arena-card border-2 border-arena-gold rounded-3xl max-w-lg w-full p-8 text-center space-y-6 relative shadow-gold-glow">
-            <button
-              onClick={() => setShowTrophyModal(false)}
-              aria-label="Close"
-              className="absolute top-4 right-4 p-2 rounded-full bg-arena-surface text-arena-muted hover:text-ink"
-            >
-              <Close className="w-5 h-5" />
-            </button>
-
-            <div className="w-24 h-24 rounded-full bg-arena-gold/20 border-2 border-arena-gold mx-auto flex items-center justify-center text-arena-gold shadow-gold-glow animate-bounce">
-              <Trophy className="w-12 h-12" />
-            </div>
-
-            <div className="space-y-1">
-              <span className="text-xs font-extrabold uppercase tracking-widest text-arena-gold block">
-                Tournament Champions
-              </span>
-              <h2 className="text-3xl font-black text-ink font-display">
-                {snapshot.championTeamName}
-              </h2>
-            </div>
-
-            <p className="text-xs text-arena-muted max-w-sm mx-auto">
-              After an exhilarating campaign of tactical battles and auction masterclasses,{' '}
-              <strong className="text-ink">{snapshot.championTeamName}</strong> lifts the coveted
-              Fantasy Football Auction Arena Trophy!
-            </p>
-
-            <div className="pt-2">
-              <button
-                onClick={() => setShowTrophyModal(false)}
-                className="w-full py-3 rounded-full bg-arena-gold text-arena-dark font-black text-xs uppercase tracking-[0.12em] font-cond hover:opacity-80 transition-all shadow-gold-glow"
-              >
-                Honor The Champions
-              </button>
-            </div>
-          </div>
-        </div>
+        <ChampionsCelebration
+          championName={snapshot.championTeamName}
+          championId={snapshot.championTeamId}
+          competition={snapshot.roomName}
+          matches={snapshot.matches}
+          topScorers={snapshot.topScorers ?? []}
+          onClose={() => setShowTrophyModal(false)}
+        />
       )}
     </div>
   );

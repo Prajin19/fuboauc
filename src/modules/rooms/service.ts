@@ -1,6 +1,7 @@
 import crypto from 'crypto';
 import { prisma } from '@/lib/prisma';
-import { AuctionEventType, RoomStatus, RoomVisibility, RoomMemberRole } from '@prisma/client';
+import { AuctionEventType, RoomStatus, RoomVisibility, RoomMemberRole, StartingPriceMode } from '@prisma/client';
+import { FLAT_STARTING_PRICE } from '../players/rating-pricing';
 import { CreateRoomInput, UpdateRoomSettingsInput, PublicRoomsFilter, RoomDetails } from './types';
 
 // Generate clean 6-character uppercase alphanumeric room code
@@ -82,6 +83,7 @@ export async function createRoom(userId: string, input: CreateRoomInput): Promis
         tournamentFormat: input.tournamentFormat ?? 'LEAGUE_PLAYOFF',
         randomSeed: input.randomSeed?.trim() || null,
         auctionMode: input.auctionMode !== undefined ? input.auctionMode : 'RUSH',
+        startingPriceMode: input.startingPriceMode ?? StartingPriceMode.CATALOG,
       },
     });
 
@@ -100,14 +102,17 @@ export async function createRoom(userId: string, input: CreateRoomInput): Promis
   return { id: result.id, code: result.code };
 }
 
+/**
+ * The public rooms directory: only lobbies still waiting for players. A room drops out as soon as
+ * it leaves WAITING (registration closed, auction ready or started, trading, tournament, finished),
+ * and while every participant place is taken, because joinRoomByCode would turn the visitor away.
+ */
 export async function getPublicRooms(filter: PublicRoomsFilter = {}) {
   const where: any = {
     visibility: RoomVisibility.PUBLIC,
+    status: RoomStatus.WAITING,
+    isDemo: false,
   };
-
-  if (filter.status) {
-    where.status = filter.status;
-  }
 
   if (filter.search) {
     where.OR = [
@@ -120,13 +125,16 @@ export async function getPublicRooms(filter: PublicRoomsFilter = {}) {
     where,
     include: {
       admin: { select: { username: true } },
+      settings: { select: { maxMembersPerTeam: true } },
       teams: { select: { id: true } },
       members: { select: { id: true } },
     },
     orderBy: { createdAt: 'desc' },
   });
 
-  let mapped = rooms.map((r) => ({
+  const joinable = rooms.filter((r) => r.members.length < participantCapacity(r.maxTeams, r.settings));
+
+  let mapped = joinable.map((r) => ({
     id: r.id,
     code: r.code,
     name: r.name,
@@ -141,11 +149,17 @@ export async function getPublicRooms(filter: PublicRoomsFilter = {}) {
     availableSlots: Math.max(0, r.maxTeams - r.teams.length),
   }));
 
+  // Open team places only (with more managers per team, a full room can still take a member).
   if (filter.onlyAvailable) {
-    mapped = mapped.filter((r) => r.availableSlots > 0 && r.status === RoomStatus.WAITING);
+    mapped = mapped.filter((r) => r.availableSlots > 0);
   }
 
   return mapped;
+}
+
+/** How many people a room takes: every team at its manager limit. */
+function participantCapacity(maxTeams: number, settings: { maxMembersPerTeam: number } | null): number {
+  return maxTeams * (settings?.maxMembersPerTeam ?? 1);
 }
 
 export async function getRoomByCode(code: string, currentUserId?: string): Promise<RoomDetails> {
@@ -263,6 +277,7 @@ export async function getRoomByCode(code: string, currentUserId?: string): Promi
           tournamentFormat: room.settings.tournamentFormat,
           randomSeed: room.settings.randomSeed,
           auctionMode: room.settings.auctionMode,
+          startingPriceMode: room.settings.startingPriceMode,
         }
       : null,
     members,
@@ -278,45 +293,51 @@ export async function getRoomByCode(code: string, currentUserId?: string): Promi
 }
 
 export async function joinRoomByCode(userId: string, code: string): Promise<{ success: boolean; roomId: string }> {
-  const room = await prisma.room.findUnique({
+  const found = await prisma.room.findUnique({
     where: { code: code.toUpperCase().trim() },
-    include: {
-      members: true,
-      settings: true,
-    },
+    select: { id: true, isDemo: true },
   });
 
   // A practice auction against AI teams is one person's: nobody joins it.
-  if (!room || room.isDemo) {
+  if (!found || found.isDemo) {
     throw new Error('Invalid room invitation code');
   }
 
-  // Validate room status
-  if (room.status !== RoomStatus.WAITING) {
-    throw new Error(`Room is not accepting new participants (Current status: ${room.status})`);
-  }
+  // Checked and joined under the room's row lock, as status changes and other joins take it:
+  // nobody gets in at the moment the room leaves the lobby, nor past its capacity.
+  return prisma.$transaction(async (tx) => {
+    await tx.$queryRaw`SELECT "id" FROM "Room" WHERE "id" = ${found.id} FOR NO KEY UPDATE`;
+    const room = await tx.room.findUnique({
+      where: { id: found.id },
+      include: { members: { select: { userId: true } }, settings: true },
+    });
+    if (!room) throw new Error('Invalid room invitation code');
 
-  // Check if already a member
-  const existingMembership = room.members.find((m) => m.userId === userId);
-  if (existingMembership) {
-    return { success: true, roomId: room.id }; // Already a member, proceed to room
-  }
+    // Already a member: proceed to the room, whatever its phase.
+    if (room.members.some((m) => m.userId === userId)) {
+      return { success: true, roomId: room.id };
+    }
 
-  // Capacity check
-  const maxAllowedMembers = room.maxTeams * (room.settings?.maxMembersPerTeam ?? 1);
-  if (room.members.length >= maxAllowedMembers) {
-    throw new Error('This room has reached maximum participant capacity');
-  }
+    // Only a lobby still waiting for players takes new people; once registration closes or the
+    // auction starts, the room is its members' alone.
+    if (room.status !== RoomStatus.WAITING) {
+      throw new Error(`Room is not accepting new participants (Current status: ${room.status})`);
+    }
 
-  await prisma.roomMembership.create({
-    data: {
-      roomId: room.id,
-      userId,
-      role: RoomMemberRole.MEMBER,
-    },
+    if (room.members.length >= participantCapacity(room.maxTeams, room.settings)) {
+      throw new Error('This room has reached maximum participant capacity');
+    }
+
+    await tx.roomMembership.create({
+      data: {
+        roomId: room.id,
+        userId,
+        role: RoomMemberRole.MEMBER,
+      },
+    });
+
+    return { success: true, roomId: room.id };
   });
-
-  return { success: true, roomId: room.id };
 }
 
 export async function updateRoomSettings(
@@ -362,12 +383,32 @@ export async function updateRoomSettings(
     const nextSquadSize = input.squadSize ?? current.squadSize;
     const nextMode = input.auctionMode !== undefined ? input.auctionMode : current.auctionMode;
     const purseChanged = nextPurse !== current.initialPurse;
-    // Pool prices are catalog prices, so none of these settings reprices the pool; once the
-    // pool is locked they stay as they are all the same.
-    const poolSettingsChanged = purseChanged || nextSquadSize !== current.squadSize || nextMode !== current.auctionMode;
+    const nextPriceMode = input.startingPriceMode ?? current.startingPriceMode;
+    const priceModeChanged = nextPriceMode !== current.startingPriceMode;
+    // Pool prices come from the catalog or the flat starting price, so only the starting-price
+    // setting reprices the pool; once the pool is locked none of these can change.
+    const poolSettingsChanged =
+      purseChanged || nextSquadSize !== current.squadSize || nextMode !== current.auctionMode || priceModeChanged;
 
     if (poolSettingsChanged && current.isPoolLocked && (await tx.roomAuctionPlayer.count({ where: { roomId } })) > 0) {
-      throw new Error('The player pool is locked, so the purse, squad target and auction mode can no longer be edited.');
+      throw new Error(
+        'The player pool is locked, so the purse, squad target, auction mode and starting prices can no longer be edited.'
+      );
+    }
+
+    if (priceModeChanged) {
+      // Lots copy their opening price from the pool when the auction is prepared, so the pool
+      // can only be repriced before that.
+      if ((await tx.auctionLot.count({ where: { roomId } })) > 0) {
+        throw new Error('Starting prices cannot change after the auction has been prepared.');
+      }
+      if (nextPriceMode === StartingPriceMode.FLAT) {
+        await tx.roomAuctionPlayer.updateMany({ where: { roomId }, data: { basePriceSnapshot: FLAT_STARTING_PRICE } });
+      } else {
+        await tx.$executeRaw`
+          UPDATE "RoomAuctionPlayer" AS rap SET "basePriceSnapshot" = p."basePrice"
+          FROM "Player" AS p WHERE rap."playerId" = p."id" AND rap."roomId" = ${roomId}`;
+      }
     }
 
     if (purseChanged) {
@@ -411,6 +452,7 @@ export async function updateRoomSettings(
         ...(input.tradingDurationMinutes !== undefined ? { tradingDurationMinutes: input.tradingDurationMinutes } : {}),
         ...(input.tournamentFormat !== undefined ? { tournamentFormat: input.tournamentFormat } : {}),
         ...(input.auctionMode !== undefined ? { auctionMode: input.auctionMode } : {}),
+        ...(input.startingPriceMode !== undefined ? { startingPriceMode: input.startingPriceMode } : {}),
       },
     });
   });

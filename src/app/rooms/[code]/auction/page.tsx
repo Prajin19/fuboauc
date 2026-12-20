@@ -15,29 +15,53 @@ import type { AuctionVoteStatus, VoteKind } from '@/server/socket/auction-votes'
 import { useNotification, useConfirm } from '@/components/common/NotificationContext';
 import { AuctionSnapshot, CurrentLotInfo } from '@/modules/auction/types';
 import { POSITION_TO_GROUP } from '@/modules/players/types';
-// National flags (local SVGs from the flag-icons package): the faded flag behind the lot card.
-import 'flag-icons/css/flag-icons.min.css';
+/**
+ * National flags: flag-icons' flags/4x3/<code>.svg files, bundled locally and used as a plain
+ * background image (not the package's "fi" classes, which size a 4:3 box).
+ */
+const flagSvgs: { keys(): string[]; (key: string): any } = (require as any).context('flag-icons/flags/4x3', false, /\.svg$/);
+
+function flagImageUrl(code: string | null | undefined): string | null {
+  if (!code || !/^[a-z]{2}(-[a-z]{3})?$/.test(code)) return null;
+  const key = `./${code}.svg`;
+  if (!flagSvgs.keys().includes(key)) return null;
+  const asset = flagSvgs(key);
+  const image = asset?.default ?? asset;
+  return typeof image === 'string' ? image : image?.src ?? null;
+}
 
 /**
- * The player's national flag behind the lot card's right side, fading out to the left. Purely
- * decorative and fixed (no club theme colour): the card's content stays above it.
+ * The player's national flag behind the lot card's right side, fading out to the left, under a
+ * light scrim. Fixed colours (no club theme token); the card's content stays above both layers.
  */
-const LOT_FLAG_STYLE: React.CSSProperties = {
+const LOT_FLAG_AREA: React.CSSProperties = {
   position: 'absolute',
-  inset: '0 0 0 auto',
-  width: '45%',
-  backgroundSize: 'cover',
-  backgroundPosition: 'center',
-  backgroundRepeat: 'no-repeat',
-  // 0.25, not 0.35: over a flag's white field (Japan, Finland) the small green "Current Highest Bid"
-  // label fell to 3.9:1 at 0.35; at 0.25 it stays above 4.5:1 even at the flag's opaque edge.
-  opacity: 0.25,
-  maskImage: 'linear-gradient(to left, #000, transparent)',
-  WebkitMaskImage: 'linear-gradient(to left, #000, transparent)',
+  top: 0,
+  right: 0,
+  bottom: 0,
+  width: '58%',
+  height: '100%',
   pointerEvents: 'none',
   zIndex: 0,
 };
-const FLAG_CODE = /^[a-z]{2}(-[a-z]{3})?$/;
+const lotFlagStyle = (url: string): React.CSSProperties => ({
+  ...LOT_FLAG_AREA,
+  backgroundImage: `url("${url}")`,
+  backgroundSize: 'cover',
+  backgroundPosition: 'center',
+  backgroundRepeat: 'no-repeat',
+  // 0.5, not 0.65: at 0.65 the name and the prices became hard to read over light flags (Argentina's
+  // white stripe took the player name to 2.3:1).
+  opacity: 0.5,
+  maskImage: 'linear-gradient(to left, #000 35%, transparent 100%)',
+  WebkitMaskImage: 'linear-gradient(to left, #000 35%, transparent 100%)',
+});
+const LOT_FLAG_SCRIM: React.CSSProperties = {
+  ...LOT_FLAG_AREA,
+  background: 'linear-gradient(to right, rgba(0,0,0,0.25), transparent 70%)',
+};
+/** On the player's name and the prices while a flag is behind them. */
+const LOT_TEXT_SHADOW: React.CSSProperties = { textShadow: '0 1px 6px rgba(0,0,0,0.35)' };
 
 export default function LiveAuctionArenaPage() {
   const params = useParams();
@@ -742,6 +766,8 @@ export default function LiveAuctionArenaPage() {
   const opensInSeconds = opensAtMs !== null ? Math.max(1, Math.ceil((opensAtMs - serverNowMs) / 1000)) : null;
   // No bids while the referee has paused the lot or before it opens.
   const bidsClosed = isPaused || holding;
+  const lotFlag = flagImageUrl(currentLotPlayer?.nationalityCode);
+  const flagText = lotFlag ? LOT_TEXT_SHADOW : undefined;
   // Before the auction: this team's ready vote and the start countdown (null when none runs).
   const readyCounted = Boolean(currentUserTeam?.teamId && votes?.ready.teamIds.includes(currentUserTeam.teamId));
   const startsInSeconds = roomPhase?.phase === 'LOBBY' ? phaseSecondsLeft : null;
@@ -1036,8 +1062,11 @@ export default function LiveAuctionArenaPage() {
           {currentLotPlayer ? (
             <div className={`relative bg-ink text-white notch overflow-hidden border-t-4 ${categoryGlow}`} style={{ ['--notch' as string]: '22px' }}>
               <div className="band pitch-marks">
-              {currentLotPlayer.nationalityCode && FLAG_CODE.test(currentLotPlayer.nationalityCode) && (
-                <div aria-hidden className={`fi-${currentLotPlayer.nationalityCode}`} style={LOT_FLAG_STYLE} />
+              {lotFlag && (
+                <>
+                  <div aria-hidden style={lotFlagStyle(lotFlag)} />
+                  <div aria-hidden style={LOT_FLAG_SCRIM} />
+                </>
               )}
               {/* Spotlight Header: Position & Status */}
               <div className="flex flex-wrap items-center justify-between gap-3 px-6 sm:px-8 pt-5 relative z-10">
@@ -1107,7 +1136,7 @@ export default function LiveAuctionArenaPage() {
                 {/* Player Information & Stats Radar */}
                 <div className="sm:col-span-7 space-y-5 min-w-0">
                   <div key={currentLotPlayer.name} className="animate-rise">
-                    <h2 className="font-display text-5xl sm:text-6xl leading-[0.88] tracking-wide break-words">
+                    <h2 className="font-display text-5xl sm:text-6xl leading-[0.88] tracking-wide break-words" style={flagText}>
                       {currentLotPlayer.name}
                     </h2>
                     {currentLotPlayer.bio && (
@@ -1133,7 +1162,12 @@ export default function LiveAuctionArenaPage() {
                         {dossier.map(([label, value, hint]) => (
                           <div key={label} className="px-3 py-2 border-r border-b border-white/10 min-w-0">
                             <dt className="kicker" title={hint}>{label}</dt>
-                            <dd className={`font-cond text-base font-bold truncate ${label === 'Catalog Price' ? 'text-signal' : ''}`}>{value}</dd>
+                            <dd
+                              className={`font-cond text-base font-bold truncate ${label === 'Catalog Price' ? 'text-signal' : ''}`}
+                              style={label === 'Catalog Price' ? flagText : undefined}
+                            >
+                              {value}
+                            </dd>
                           </div>
                         ))}
                       </dl>
@@ -1146,7 +1180,7 @@ export default function LiveAuctionArenaPage() {
                       <span className="kicker block">
                         Base Auction Price
                       </span>
-                      <span className="font-display text-3xl leading-none text-white/55">
+                      <span className="font-display text-3xl leading-none text-white/55" style={flagText}>
                         ${currentLot.basePrice.toFixed(2)}M
                       </span>
                       {currentLot.isReintroduced && currentLot.basePrice < currentLotPlayer.basePrice && (
@@ -1158,7 +1192,7 @@ export default function LiveAuctionArenaPage() {
                       <span className="kicker block !text-signal">
                         Current Highest Bid
                       </span>
-                      <span key={currentPrice} className="block font-display text-6xl leading-[0.85] animate-tick">
+                      <span key={currentPrice} className="block font-display text-6xl leading-[0.85] animate-tick" style={flagText}>
                         ${currentPrice.toFixed(2)}M
                       </span>
                     </div>

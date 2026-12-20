@@ -93,6 +93,13 @@ enum AuctionMode {
   FINANCIAL_STRATEGY
 }
 
+/// What a pool player's first lot opens at: his catalog (system) price, or the same flat
+/// minimum for every player.
+enum StartingPriceMode {
+  CATALOG
+  FLAT
+}
+
 /// How an AI-controlled team in a practice (demo) auction bids.
 enum AiPersonality {
   AGGRESSIVE
@@ -307,6 +314,7 @@ model RoomSettings {
   randomSeed                  String?
   isPoolLocked                Boolean          @default(false)
   auctionMode                 AuctionMode?
+  startingPriceMode           StartingPriceMode @default(CATALOG)
 
   room Room @relation(fields: [roomId], references: [id], onDelete: Cascade)
 }

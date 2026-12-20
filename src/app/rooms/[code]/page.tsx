@@ -535,7 +535,13 @@ export default function RoomLobbyPage() {
                 className={`${btn} h-12 px-7 bg-arena-green text-white hover:bg-arena-green-hover transition-colors flex items-center justify-center gap-2 disabled:opacity-50`}
               >
                 {actionLoading && <Spinner className="w-4 h-4 animate-spin" />}
-                <span>{status === 'WAITING' ? 'Join Arena Room' : 'Registration Closed'}</span>
+                <span>
+                  {status === 'WAITING'
+                    ? 'Join Arena Room'
+                    : status === 'REGISTRATION_CLOSED' || status === 'AUCTION_READY'
+                    ? 'Registration Closed'
+                    : 'Auction Already Started'}
+                </span>
               </button>
             ) : userTeam ? (
               /* My franchise: crest, name and purse */
@@ -863,6 +869,7 @@ export default function RoomLobbyPage() {
               rows: [
                 ['Initial Team Purse', `$${settings.initialPurse}M`],
                 ['Minimum Bid Increment', `$${settings.bidIncrement}M`],
+                ['Player Starting Price', settings.startingPriceMode === 'FLAT' ? '$0.50M for every player' : 'Catalog price per player'],
                 ['Unsold Players Allowed Return', settings.allowUnsoldReturn ? 'Yes' : 'No'],
               ],
             },

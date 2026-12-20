@@ -1,4 +1,4 @@
-import { RoomStatus, RoomVisibility, RoomMemberRole, TournamentFormat, AuctionMode } from '@prisma/client';
+import { RoomStatus, RoomVisibility, RoomMemberRole, TournamentFormat, AuctionMode, StartingPriceMode } from '@prisma/client';
 
 export interface CreateRoomInput {
   name: string;
@@ -20,6 +20,7 @@ export interface CreateRoomInput {
   tournamentFormat?: TournamentFormat;
   randomSeed?: string;
   auctionMode?: AuctionMode | null;
+  startingPriceMode?: StartingPriceMode;
 }
 
 export interface UpdateRoomSettingsInput {
@@ -40,11 +41,13 @@ export interface UpdateRoomSettingsInput {
   tradingDurationMinutes?: number;
   tournamentFormat?: TournamentFormat;
   auctionMode?: AuctionMode | null;
+  startingPriceMode?: StartingPriceMode;
 }
 
+/** The public directory lists only lobbies waiting for players (see getPublicRooms). */
 export interface PublicRoomsFilter {
   search?: string;
-  status?: RoomStatus;
+  /** Only rooms with an open team place. */
   onlyAvailable?: boolean;
 }
 
@@ -91,6 +94,7 @@ export interface RoomDetails {
     tournamentFormat: TournamentFormat;
     randomSeed: string | null;
     auctionMode: AuctionMode | null;
+    startingPriceMode: StartingPriceMode;
   } | null;
   members: RoomMemberDetails[];
   teams: Array<{

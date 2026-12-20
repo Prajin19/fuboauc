@@ -104,6 +104,8 @@ export function ReplayPitch({ replay, entry, prevBall, celebrating, sentOff, spe
   const ball: [number, number] = entry ? entry.ball : [50, 50];
   const acting = new Set([entry?.player, entry?.other].filter(Boolean) as string[]);
   const pan = -(ball[0] - 50) * 0.1;
+  // Name tags grow with the pitch (full screen), from 9-10px at the page's size to 16px.
+  const tagPx = Math.round(Math.max(9, Math.min(16, width * 0.0115)));
 
   // Height of the ball's flight: longer and aerial balls go higher.
   const planePx = width * PLANE_W;
@@ -150,8 +152,8 @@ export function ReplayPitch({ replay, entry, prevBall, celebrating, sentOff, spe
           <Figure kit={kit} number={p.number} />
           {on && !off && (
             <span
-              className="absolute left-1/2 bottom-full mb-0.5 -translate-x-1/2 whitespace-nowrap rounded-sm px-1 font-cond font-bold text-[9px] sm:text-[10px] leading-tight"
-              style={{ background: kit.shirt, color: kit.number, boxShadow: `0 0 0 1px ${kit.outline}` }}
+              className="absolute left-1/2 bottom-full mb-0.5 -translate-x-1/2 whitespace-nowrap rounded-sm px-1 font-cond font-bold leading-tight"
+              style={{ background: kit.shirt, color: kit.number, boxShadow: `0 0 0 1px ${kit.outline}`, fontSize: tagPx }}
             >
               {surname(p.name)}
             </span>

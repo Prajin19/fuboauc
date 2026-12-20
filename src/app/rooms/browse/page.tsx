@@ -1,42 +1,63 @@
 'use client';
 
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { ArrowRight, Spinner, Lock, Plus, Search } from '@/components/icons';
 
+/** How often the open list is re-read, so a room that fills up or starts drops out on its own. */
+const REFRESH_MS = 20_000;
+
+/**
+ * Public rooms: only lobbies still waiting for players. The server leaves out every room that
+ * has closed registration or started its auction, and every full one (see getPublicRooms).
+ */
 export default function BrowseRoomsPage() {
   const [rooms, setRooms] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState('');
-  const [statusFilter, setStatusFilter] = useState('');
   const [onlyAvailable, setOnlyAvailable] = useState(false);
+  // The search that was last submitted, for the quiet refreshes (typing alone does not search).
+  const submittedSearch = useRef('');
 
-  const fetchRooms = async () => {
-    setLoading(true);
-    try {
-      const params = new URLSearchParams();
-      if (search.trim()) params.append('search', search.trim());
-      if (statusFilter) params.append('status', statusFilter);
-      if (onlyAvailable) params.append('onlyAvailable', 'true');
+  const fetchRooms = useCallback(
+    async (quiet = false) => {
+      if (!quiet) setLoading(true);
+      try {
+        const params = new URLSearchParams();
+        if (submittedSearch.current) params.append('search', submittedSearch.current);
+        if (onlyAvailable) params.append('onlyAvailable', 'true');
 
-      const res = await fetch(`/api/rooms?${params.toString()}`);
-      const data = await res.json();
-      if (data.success) {
-        setRooms(data.rooms || []);
+        const res = await fetch(`/api/rooms?${params.toString()}`);
+        const data = await res.json();
+        if (data.success) {
+          setRooms(data.rooms || []);
+        }
+      } catch (err) {
+        console.error('Error fetching rooms:', err);
+      } finally {
+        if (!quiet) setLoading(false);
       }
-    } catch (err) {
-      console.error('Error fetching rooms:', err);
-    } finally {
-      setLoading(false);
-    }
-  };
+    },
+    [onlyAvailable]
+  );
 
   useEffect(() => {
     fetchRooms();
-  }, [statusFilter, onlyAvailable]);
+    // Re-read while the page is in view, and on coming back to it.
+    const refresh = () => {
+      if (document.visibilityState === 'visible') fetchRooms(true);
+    };
+    const timer = window.setInterval(refresh, REFRESH_MS);
+    document.addEventListener('visibilitychange', refresh);
+    return () => {
+      window.clearInterval(timer);
+      document.removeEventListener('visibilitychange', refresh);
+    };
+  }, [fetchRooms]);
 
   const handleSearchSubmit = (e: React.FormEvent) => {
     e.preventDefault();
+    submittedSearch.current = search.trim();
     fetchRooms();
   };
 
@@ -55,7 +76,7 @@ export default function BrowseRoomsPage() {
             </h1>
           </div>
           <p className="text-xs sm:text-sm text-arena-muted">
-            Discover live and upcoming football auction arenas open for registration
+            Lobbies waiting for players. Join before the auction starts: once it does, the room closes to new players.
           </p>
         </div>
 
@@ -93,19 +114,6 @@ export default function BrowseRoomsPage() {
 
         {/* Filter controls */}
         <div className="flex flex-wrap items-center gap-3">
-          <select
-            value={statusFilter}
-            onChange={(e) => setStatusFilter(e.target.value)}
-            aria-label="Filter by status"
-            className="h-10 bg-canvas border border-hairline rounded-full px-4 font-cond text-xs font-bold uppercase tracking-[0.08em] text-ink focus:outline-none focus:border-ink"
-          >
-            <option value="">All Statuses</option>
-            <option value="WAITING">Open for Registration</option>
-            <option value="REGISTRATION_CLOSED">Registration Closed</option>
-            <option value="AUCTION_READY">Auction Ready</option>
-            <option value="AUCTION_ACTIVE">Auction Live</option>
-          </select>
-
           <label className="flex items-center gap-2 h-10 px-4 rounded-full border border-hairline font-cond text-xs font-bold uppercase tracking-[0.1em] text-ink cursor-pointer select-none has-[:checked]:bg-ink has-[:checked]:text-white has-[:checked]:border-ink transition-colors">
             <input
               type="checkbox"
@@ -128,7 +136,7 @@ export default function BrowseRoomsPage() {
         <div className="dot-grid py-20 text-center px-8">
           <h3 className="font-display text-4xl leading-none tracking-wide text-ink">No Arenas Found</h3>
           <p className="text-sm text-arena-muted mt-2 mb-6">
-            No public rooms match your search criteria. Create one or try adjusting your filters.
+            No public lobbies are waiting for players right now. Host your own, or try another search.
           </p>
           <Link
             href="/rooms/create"
@@ -160,16 +168,8 @@ export default function BrowseRoomsPage() {
                     <div className="min-w-0 col-span-2 lg:col-span-1">
                       <div className="flex items-center gap-3 mb-1">
                         <span className="font-cond text-xs font-bold tracking-[0.18em] text-arena-green">#{room.code}</span>
-                        <span
-                          className={`px-2 py-0.5 rounded-full font-cond text-[11px] font-bold uppercase tracking-[0.12em] ${
-                            room.status === 'WAITING'
-                              ? 'bg-arena-green text-white'
-                              : room.status === 'AUCTION_READY'
-                              ? 'bg-ink text-white'
-                              : 'border border-hairline-soft text-arena-muted'
-                          }`}
-                        >
-                          {room.status.replace('_', ' ')}
+                        <span className="px-2 py-0.5 rounded-full font-cond text-[11px] font-bold uppercase tracking-[0.12em] bg-arena-green text-white">
+                          Open lobby
                         </span>
                       </div>
                       <h3 className="font-display text-2xl leading-none tracking-wide text-ink group-hover:text-arena-green transition-colors truncate">

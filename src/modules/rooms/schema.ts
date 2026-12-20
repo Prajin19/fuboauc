@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { RoomVisibility, RoomStatus, TournamentFormat, AuctionMode } from '@prisma/client';
+import { RoomVisibility, RoomStatus, TournamentFormat, AuctionMode, StartingPriceMode } from '@prisma/client';
 
 export const createRoomSchema = z.object({
   name: z.string().min(3, 'Room name must be at least 3 characters').max(50, 'Room name cannot exceed 50 characters'),
@@ -21,6 +21,7 @@ export const createRoomSchema = z.object({
   tournamentFormat: z.nativeEnum(TournamentFormat).default(TournamentFormat.LEAGUE_PLAYOFF),
   randomSeed: z.string().optional(),
   auctionMode: z.nativeEnum(AuctionMode).default(AuctionMode.RUSH),
+  startingPriceMode: z.nativeEnum(StartingPriceMode).default(StartingPriceMode.CATALOG),
 });
 
 export const updateRoomSettingsSchema = z.object({
@@ -41,6 +42,7 @@ export const updateRoomSettingsSchema = z.object({
   tradingDurationMinutes: z.number().int().min(1).max(120).optional(),
   tournamentFormat: z.nativeEnum(TournamentFormat).optional(),
   auctionMode: z.nativeEnum(AuctionMode).optional(),
+  startingPriceMode: z.nativeEnum(StartingPriceMode).optional(),
 });
 
 export const updateRoomStatusSchema = z.object({
