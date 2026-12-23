@@ -11,6 +11,8 @@ lock your best eleven and watch the tournament play out in 3D, all together, liv
 <a href="https://fuboauc.onrender.com"><img alt="Play it live" src="https://img.shields.io/badge/PLAY_IT_LIVE-fuboauc.onrender.com-007d48?style=for-the-badge&labelColor=111111"></a>
 </p>
 
+<p><b>Live now:</b> <a href="https://fuboauc.onrender.com/">https://fuboauc.onrender.com/</a></p>
+
 <p>
 <img alt="Next.js 14" src="https://img.shields.io/badge/Next.js-14-111111?style=flat-square&logo=nextdotjs&logoColor=white">
 <img alt="TypeScript 5" src="https://img.shields.io/badge/TypeScript-5-111111?style=flat-square&logo=typescript&logoColor=3178C6">
@@ -68,6 +70,9 @@ Auction Arena is a fantasy football game played in **rooms**. A room is a small 
 - The champion gets a **stadium celebration**, and every manager's **result is kept on their profile**, even after the room is closed.
 
 Nobody has to press "next": once the lobby is ready, **the whole room runs on its own clock**.
+
+> [!TIP]
+> **Play it now at [fuboauc.onrender.com](https://fuboauc.onrender.com/).** Sign up, create a room and share its code with friends, or try a practice auction against AI clubs on your own.
 
 <img src="docs/readme/divider.svg" alt="" width="100%">
 
@@ -777,6 +782,6 @@ It runs on a free hosting plan that sleeps when nobody's playing. The first visi
 
 <img src="docs/readme/divider.svg" alt="" width="60%">
 
-<sub>Built with Next.js, Socket.IO, Prisma and PostgreSQL · see you at the auction</sub>
+<sub>Built with Next.js, Socket.IO, Prisma and PostgreSQL · see you at the auction: <a href="https://fuboauc.onrender.com/">fuboauc.onrender.com</a></sub>
 
 </div>

@@ -13,3 +13,6 @@ test-db-cleanup-assessment.json
 node_modules/
 .next/
 *.tsbuildinfo
+
+# Local Claude Code settings
+.claude/
