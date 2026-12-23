@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" width="32" height="32">
+  <!-- The header logo: an A whose crossbar is a ball, on the green square with its top-right corner cut. -->
+  <path d="M0 0H24L32 8V32H0Z" fill="#007d48"/>
+  <g transform="translate(4 4)">
+    <path d="M4.5 21 12 3l7.5 18" fill="none" stroke="#fff" stroke-width="2.5" stroke-linecap="square" stroke-linejoin="miter"/>
+    <circle cx="12" cy="15" r="2.6" fill="#fff"/>
+  </g>
+</svg>
