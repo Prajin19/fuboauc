@@ -6,7 +6,7 @@ import { Server as SocketIOServer } from 'socket.io';
 import { prisma } from '../src/lib/prisma';
 import { initSocketServer, waitForDatabase } from '../src/server/socket';
 import { stopLotTimer } from '../src/server/socket/auction-timer';
-import { driveRoomPhase, phaseTimings, startAuctionNow, stopRoomPhaseTimer } from '../src/server/socket/phase-driver';
+import { driveRoomPhase, phaseTimings, startAuctionNow, stepSimulation, stopRoomPhaseTimer } from '../src/server/socket/phase-driver';
 import { arrivalTimings } from '../src/server/socket/arrival-barrier';
 import { replayDurationMs } from '../src/modules/simulation/replay-playback';
 import { evaluateAuctionVotes, refreshLobby } from '../src/server/socket/auction-votes';
@@ -687,6 +687,35 @@ describe('SIMULATION: results one by one, the winner last (d)', () => {
     expect(t.status).toBe(TournamentStatus.COMPLETED);
     expect(t.matches.length).toBeGreaterThan(0);
     expect(t.matches.every((m) => m.status === MatchStatus.SIMULATED)).toBe(true);
+  }, 60_000);
+
+  it('a second step while a match is live (a timer and a request racing) still sends its result once', async () => {
+    const r = await postAuctionRoom(['eleven', 'eleven', 'eleven', 'eleven']);
+    await toSquadSubmission(r.roomId);
+    for (const t of r.teams) await lock(t);
+    expect((await advanceRoomPhase(r.roomId)).state.phase).toBe('SIMULATION');
+    const c1 = await connect(await tokenFor(r.teams[0].captain));
+    const snap = waitFor(c1, 'tournament:snapshot');
+    c1.emit('tournament:join-room', { roomCode: r.code });
+    await snap;
+    // The join resumed the loop at the long test interval: only the two steps below run.
+    stopRoomPhaseTimer(r.roomId);
+    const results: string[] = [];
+    c1.on('tournament:match-simulated', (d: any) => results.push(d.match.id));
+    const first = waitFor<any>(c1, 'tournament:match-simulated');
+
+    // The second step runs while the first match is live: kicked off, its result not saved yet.
+    await Promise.all([stepSimulation(io, r.roomId), stepSimulation(io, r.roomId)]);
+    const { match } = await first;
+    // Every full time queued by then runs before this pass; then give its events time to arrive.
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    await driveRoomPhase(io, r.roomId);
+    await new Promise((resolve) => setTimeout(resolve, 500));
+    stopRoomPhaseTimer(r.roomId);
+
+    expect(results).toEqual([match.id]);
+    const saved = await prisma.match.findMany({ where: { tournament: { roomId: r.roomId }, status: MatchStatus.SIMULATED } });
+    expect(saved.map((m) => m.id)).toEqual([match.id]);
   }, 60_000);
 });
 

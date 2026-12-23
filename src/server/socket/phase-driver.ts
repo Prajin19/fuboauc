@@ -10,7 +10,7 @@ import {
   saveMatchResult,
 } from '@/modules/simulation/match-simulator.service';
 import { replayDurationMs } from '@/modules/simulation/replay-playback';
-import { clearLiveMatch, setLiveMatch } from '@/modules/tournament/live-match.store';
+import { clearLiveMatch, getLiveMatch, setLiveMatch } from '@/modules/tournament/live-match.store';
 import { TournamentError } from '@/modules/tournament/readiness.service';
 import { getAuctionSnapshot, setOpeningLotDeadline, startAuction } from '@/modules/auction/auction-state.service';
 import { clearLotOpening, holdLot, openLotAt } from '@/modules/auction/lot-opening.store';
@@ -316,10 +316,13 @@ export function stepSimulation(io: SocketIOServer | null, roomId: string): Promi
 
 /**
  * Full time of the live match: saves its result, streams it with the updated table, and arms the
- * next kick-off (or the winner) one interval later.
+ * next kick-off (or the winner) one interval later. A full time for a match that is no longer
+ * live does nothing: a second step during the match (a timer and a request racing) kicks it off
+ * again, and the first full time has then already saved and sent it.
  */
 function finishLiveMatch(io: SocketIOServer | null, roomId: string, prepared: PreparedMatch): Promise<void> {
   return serialized(roomId, async () => {
+    if (getLiveMatch(roomId)?.matchId !== prepared.match.id) return;
     try {
       try {
         await saveMatchResult(prepared);
