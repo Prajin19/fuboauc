@@ -707,7 +707,7 @@ The repo carries a **Render blueprint**, `render.yaml`:
 
 - A **web service**:
   - build: `npm ci --include=dev && npm run build`
-  - start: `npm run db:deploy && npm start`, so migrations run on every start.
+  - start: `npm run db:deploy && npm start`, so migrations run on every start. The server also copies the photo list (`src/modules/players/data/player-photos.ts`) into the database each time it starts, so photos added later show up after the next deploy.
 - A **PostgreSQL 15** database. Render generates `JWT_SECRET` and wires up `DATABASE_URL` itself.
 
 After the first deploy, load the player catalog once from your machine, using the database's external URL:
