@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { Spinner, Search, Upload, Close } from '@/components/icons';
 import { ScrollStrip } from '@/components/common/ScrollStrip';
@@ -18,7 +18,11 @@ export default function PlayersCatalogPage() {
   const [selectedGroup, setSelectedGroup] = useState<string>('');
   const [selectedPlayer, setSelectedPlayer] = useState<any | null>(null);
 
+  // Only the latest request may fill the list: an earlier one finishing late is ignored.
+  const latestRequest = useRef(0);
+
   const fetchPlayers = async () => {
+    const request = ++latestRequest.current;
     setLoading(true);
     try {
       const params = new URLSearchParams();
@@ -26,17 +30,25 @@ export default function PlayersCatalogPage() {
       if (selectedCategory) params.append('category', selectedCategory);
       if (selectedGroup) params.append('positionGroup', selectedGroup);
       params.append('limit', '100');
+      const getPage = async (offset: number) =>
+        (await fetch(`/api/players?${params.toString()}&offset=${offset}`)).json();
 
-      const res = await fetch(`/api/players?${params.toString()}`);
-      const data = await res.json();
-      if (data.success) {
-        setPlayers(data.players || []);
-        setTotal(data.total || 0);
-      }
+      // The API returns at most 100 players per request: the first page gives the total, then
+      // the remaining pages load together, so every player in the view is shown.
+      const first = await getPage(0);
+      if (!first.success) return;
+      const pageSize: number = first.players?.length || 0;
+      const total: number = first.total || 0;
+      const offsets: number[] = [];
+      for (let offset = pageSize; pageSize > 0 && offset < total; offset += pageSize) offsets.push(offset);
+      const rest = await Promise.all(offsets.map(getPage));
+      if (request !== latestRequest.current) return;
+      setPlayers([...(first.players || []), ...rest.flatMap((page) => (page.success ? page.players || [] : []))]);
+      setTotal(total);
     } catch (err) {
       console.error('Error fetching player catalog:', err);
     } finally {
-      setLoading(false);
+      if (request === latestRequest.current) setLoading(false);
     }
   };
 
