@@ -79,27 +79,37 @@ function normalizePageSize(limit: number | undefined): number {
 
 export async function getPlayers(filter: PlayerFilter = {}) {
   const where: any = {};
+  // The search and the position each match any of several fields, and a player must match both:
+  // each is its own OR inside an AND (a shared OR let the position replace the search).
+  const all: any[] = [];
 
   if (filter.search) {
-    where.OR = [
-      { name: { contains: filter.search, mode: 'insensitive' } },
-      { nationality: { contains: filter.search, mode: 'insensitive' } },
-      { bio: { contains: filter.search, mode: 'insensitive' } },
-    ];
+    all.push({
+      OR: [
+        { name: { contains: filter.search, mode: 'insensitive' } },
+        { nationality: { contains: filter.search, mode: 'insensitive' } },
+        { bio: { contains: filter.search, mode: 'insensitive' } },
+      ],
+    });
   }
 
   if (filter.position) {
-    where.OR = [
-      { primaryPosition: filter.position },
-      { secondaryPosition: filter.position },
-    ];
+    all.push({
+      OR: [
+        { primaryPosition: filter.position },
+        { secondaryPosition: filter.position },
+      ],
+    });
   } else if (filter.positionGroup) {
     const positions = GROUP_TO_POSITIONS[filter.positionGroup];
-    where.OR = [
-      { primaryPosition: { in: positions } },
-      { secondaryPosition: { in: positions } },
-    ];
+    all.push({
+      OR: [
+        { primaryPosition: { in: positions } },
+        { secondaryPosition: { in: positions } },
+      ],
+    });
   }
+  if (all.length > 0) where.AND = all;
 
   if (filter.category) {
     where.performanceCategory = filter.category;
