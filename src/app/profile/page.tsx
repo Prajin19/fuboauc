@@ -4,6 +4,7 @@ import React, { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { Check, Alert, Spinner } from '@/components/icons';
 import { ThemeSettings } from '@/components/theme/ThemeSettings';
+import { PastRooms } from '@/components/profile/PastRooms';
 
 export default function ProfilePage() {
   const router = useRouter();
@@ -152,6 +153,10 @@ export default function ProfilePage() {
             <span>Save Profile</span>
           </button>
         </form>
+      </div>
+
+      <div className="mt-14 border-t-4 border-ink pt-8 animate-rise">
+        <PastRooms />
       </div>
 
       <div className="mt-14 border-t-4 border-ink pt-8 animate-rise">

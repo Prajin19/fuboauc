@@ -405,7 +405,7 @@ export default function RoomLobbyPage() {
     const ok = await confirm({
       title: 'Close and Delete This Room?',
       description:
-        'The room and everything in it are deleted for good: teams, squads, auction history, trades, lineups, tournament results and chat. Everyone still in the room is sent back to their dashboard. This cannot be undone.',
+        'The room and everything in it are deleted for good: teams, squads, auction history, trades, lineups, tournament and chat. Each manager keeps their final result on their profile. Everyone still in the room is sent back to their dashboard. This cannot be undone.',
       confirmText: 'Close Room',
       variant: 'destructive',
     });
@@ -1022,7 +1022,7 @@ export default function RoomLobbyPage() {
             <h3 className="kicker !text-arena-rose">Close Room</h3>
             <p className="text-xs text-arena-muted">
               Deletes this room and everything in it (teams, squads, auction history, trades, lineups, tournament
-              results and chat). This cannot be undone.
+              and chat). Managers keep their final result on their profile. This cannot be undone.
             </p>
             <button
               onClick={handleCloseRoom}

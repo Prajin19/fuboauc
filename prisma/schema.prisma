@@ -226,6 +226,7 @@ model User {
   conversations1     DirectConversation[] @relation("User1Conversations")
   conversations2     DirectConversation[] @relation("User2Conversations")
   preference         UserPreference?
+  roomResults        UserRoomResult[]
 
   @@index([email])
   @@index([username])
@@ -239,6 +240,47 @@ model UserPreference {
   theme     Json?
   updatedAt DateTime @updatedAt
   user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+/// A user's final result in a finished room, saved when the room's tournament ends
+/// (src/modules/users/room-results.ts). It holds copies of the names and figures, not links
+/// to the room, so it stays after the room is closed and its data deleted. One row per user per
+/// room; removed only with the user.
+model UserRoomResult {
+  id               String           @id @default(cuid())
+  userId           String
+  /// The room's id when it finished: a plain value, not a relation (the room may be deleted).
+  roomId           String
+  roomCode         String
+  roomName         String
+  teamName         String
+  format           TournamentFormat
+  /// Final place, 1 = champion (both beaten semi-finalists are 3rd); null when the team did not play.
+  place            Int?
+  /// "Champion", "Runner-up", "Semi-finals", "3rd in the league", "Did not play"...
+  finish           String
+  /// Teams that played in the tournament.
+  teamCount        Int
+  played           Int
+  won              Int
+  drawn            Int
+  lost             Int
+  goalsFor         Int
+  goalsAgainst     Int
+  /// Spent at the auction, in $M.
+  spent            Float
+  squadSize        Int
+  bestSigning      String?
+  bestSigningPrice Float?
+  topScorer        String?
+  topScorerGoals   Int?
+  finishedAt       DateTime
+  createdAt        DateTime         @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, roomId])
+  @@index([userId, finishedAt])
 }
 
 model Session {

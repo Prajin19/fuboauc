@@ -19,6 +19,7 @@ import { calculateStandings, getTopPerformers } from './standings.service';
 import { getTournamentBracket, determineMatchWinner } from './bracket.service';
 import { resolveRoom } from '@/modules/trading/trading-window.service';
 import { getLiveMatch } from './live-match.store';
+import { saveRoomResultsQuietly } from '@/modules/users/room-results';
 
 /** Refusal for every way of starting or playing the tournament by hand (routes and socket). */
 export const TOURNAMENT_IS_AUTOMATIC =
@@ -209,12 +210,14 @@ async function advanceKnockoutBracket(
   return bracket.championId;
 }
 
+/** Crowns the champion and finishes the room. Returns the room's id. */
 async function completeTournament(tx: Tx, tournamentId: string, roomId: string, championId: string | null) {
   await tx.tournament.update({
     where: { id: tournamentId },
     data: { status: TournamentStatus.COMPLETED, championTeamId: championId },
   });
   await tx.room.update({ where: { id: roomId }, data: { status: RoomStatus.COMPLETED } });
+  return roomId;
 }
 
 /**
@@ -223,6 +226,7 @@ async function completeTournament(tx: Tx, tournamentId: string, roomId: string, 
  * so two matches finishing at the same moment cannot both create the next round.
  */
 export async function checkAndAdvanceTournament(tournamentId: string) {
+  let finishedRoomId: string | null = null;
   await prisma.$transaction(
     async (tx) => {
       await tx.$queryRaw`SELECT "id" FROM "Tournament" WHERE "id" = ${tournamentId} FOR UPDATE`;
@@ -247,7 +251,7 @@ export async function checkAndAdvanceTournament(tournamentId: string) {
           tournament.matches.length > 0 && tournament.matches.every((m) => m.status === MatchStatus.SIMULATED);
         if (allMatchesSimulated) {
           const standings = await calculateStandings(tournament.id);
-          await completeTournament(tx, tournament.id, tournament.roomId, standings[0]?.teamId ?? null);
+          finishedRoomId = await completeTournament(tx, tournament.id, tournament.roomId, standings[0]?.teamId ?? null);
         }
         return;
       }
@@ -261,7 +265,7 @@ export async function checkAndAdvanceTournament(tournamentId: string) {
             .map((t) => ({ id: t.id, averageRating: t.finalLineup?.averageRating ?? 75 }))
         ).map((t) => t.id);
         const championId = await advanceKnockoutBracket(tx, tournament.id, knockoutMatches, seeded, {});
-        if (championId) await completeTournament(tx, tournament.id, tournament.roomId, championId);
+        if (championId) finishedRoomId = await completeTournament(tx, tournament.id, tournament.roomId, championId);
         return;
       }
 
@@ -278,11 +282,14 @@ export async function checkAndAdvanceTournament(tournamentId: string) {
           firstRound,
           playoff: true,
         });
-        if (championId) await completeTournament(tx, tournament.id, tournament.roomId, championId);
+        if (championId) finishedRoomId = await completeTournament(tx, tournament.id, tournament.roomId, championId);
       }
     },
     { timeout: 20000, maxWait: 10000 }
   );
+  // Every member's result, kept after the room is closed (outside the transaction: a problem
+  // saving it must not undo the finish).
+  if (finishedRoomId) await saveRoomResultsQuietly(finishedRoomId);
 }
 
 /**

@@ -2,6 +2,7 @@ import crypto from 'crypto';
 import { prisma } from '@/lib/prisma';
 import { AuctionEventType, RoomStatus, RoomVisibility, RoomMemberRole, StartingPriceMode } from '@prisma/client';
 import { FLAT_STARTING_PRICE } from '../players/rating-pricing';
+import { saveRoomResultsQuietly } from '../users/room-results';
 import { CreateRoomInput, UpdateRoomSettingsInput, PublicRoomsFilter, RoomDetails } from './types';
 
 // Generate clean 6-character uppercase alphanumeric room code
@@ -663,17 +664,19 @@ export async function removeRoomMember(userId: string, roomId: string, targetUse
  * Closes a room for good: deletes the room and everything in it (settings, members, teams,
  * squads, auction, bids, trades, lineups, tournament, chat). Users and the player catalog
  * are not touched. Room administrator only. Every room table cascades from Room in the
- * database, so the single delete removes it all at once or nothing at all.
+ * database, so the single delete removes it all at once or nothing at all. A finished room's
+ * results are saved first (UserRoomResult), so its members keep them.
  */
 export async function deleteRoom(userId: string, roomCode: string): Promise<{ id: string; code: string }> {
   const room = await prisma.room.findUnique({
     where: { code: roomCode.toUpperCase() },
-    select: { id: true, code: true, adminId: true },
+    select: { id: true, code: true, adminId: true, status: true },
   });
   if (!room) throw new Error('Room not found');
   if (room.adminId !== userId) {
     throw new Error('Unauthorized: Only the room administrator can close the room');
   }
+  if (room.status === RoomStatus.COMPLETED) await saveRoomResultsQuietly(room.id);
 
   for (let attempt = 1; ; attempt++) {
     try {
