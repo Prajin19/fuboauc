@@ -79,14 +79,13 @@ The room's phase is **worked out by the server** from what has happened, never s
 
 ```mermaid
 stateDiagram-v2
-    direction LR
     [*] --> Lobby
-    Lobby --> Auction: everyone pressed Ready, or the room filled up and 60 s passed
-    Auction --> Trading: squads full, nobody can afford anyone, or a Stop vote
-    Trading --> LockXI: the window closes, or every online club pressed Skip
-    LockXI --> Tournament: every connected club locked, or the 10-minute deadline
-    LockXI --> FullTime: fewer than two clubs can field a legal eleven
-    Tournament --> FullTime: final whistle of the last match
+    Lobby --> Auction: all Ready, or full room + 60 s
+    Auction --> Trading: squads full, nobody can pay, or Stop vote
+    Trading --> LockXI: window closes, or all clubs Skip
+    LockXI --> Tournament: all locked, or 10-minute deadline
+    LockXI --> FullTime: under 2 legal elevens
+    Tournament --> FullTime: last final whistle
     FullTime --> [*]
 ```
 
@@ -463,7 +462,7 @@ One Node process (`server.ts`) serves Next.js **and** Socket.IO, so REST routes 
 ### Formation (architecture)
 
 ```mermaid
-flowchart LR
+flowchart TB
     subgraph Browser
         UI["Next.js pages<br/>React 18 · Tailwind"]
         SC["socket.io-client"]
