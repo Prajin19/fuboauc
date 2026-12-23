@@ -1,0 +1,51 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 400" width="640" height="400" role="img" aria-labelledby="title desc">
+<title id="title">A knockout bracket</title>
+<desc id="desc">Winners advance round by round along glowing lines until North FC lifts a shining trophy.</desc>
+<style>.d{font-family:Impact,'Bebas Neue',Oswald,'Arial Narrow Bold','Arial Narrow',sans-serif;font-weight:400}.c{font-family:'Barlow Condensed','Roboto Condensed','Arial Narrow','Helvetica Neue',Arial,sans-serif;font-weight:700}.t{font-family:Inter,'Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif}.spin{transform-box:fill-box;transform-origin:center;animation:spin 1.1s linear infinite}@keyframes spin{to{transform:rotate(360deg)}}.w1{stroke-dasharray:90;stroke-dashoffset:90;animation:w1 10s infinite}@keyframes w1{0%,5%{stroke-dashoffset:90}18%,95%{stroke-dashoffset:0}99%,100%{stroke-dashoffset:90}}.w2{stroke-dasharray:130;stroke-dashoffset:130;animation:w2 10s infinite}@keyframes w2{0%,24%{stroke-dashoffset:130}38%,95%{stroke-dashoffset:0}99%,100%{stroke-dashoffset:130}}.w3{stroke-dasharray:210;stroke-dashoffset:210;animation:w3 10s infinite}@keyframes w3{0%,44%{stroke-dashoffset:210}58%,95%{stroke-dashoffset:0}99%,100%{stroke-dashoffset:210}}.s2{opacity:0;animation:s2 10s infinite}@keyframes s2{0%,17%{opacity:0}21%,95%{opacity:1}99%,100%{opacity:0}}.s3{opacity:0;animation:s3 10s infinite}@keyframes s3{0%,37%{opacity:0}41%,95%{opacity:1}99%,100%{opacity:0}}.s4{opacity:0;animation:s4 10s infinite}@keyframes s4{0%,57%{opacity:0}62%,95%{opacity:1}99%,100%{opacity:0}}.o1{animation:o1 10s infinite}@keyframes o1{0%,17%{opacity:1}21%,95%{opacity:.38}100%{opacity:1}}.o2{animation:o2 10s infinite}@keyframes o2{0%,37%{opacity:1}41%,95%{opacity:.38}100%{opacity:1}}.o3{animation:o3 10s infinite}@keyframes o3{0%,57%{opacity:1}61%,95%{opacity:.38}100%{opacity:1}}.glow{opacity:0;animation:glow 10s infinite}@keyframes glow{0%,58%{opacity:0}64%{opacity:1}80%{opacity:.55}95%{opacity:1}100%{opacity:0}}.spark{opacity:0;transform-box:fill-box;transform-origin:center;animation:spark 2s infinite}@keyframes spark{0%,100%{opacity:0;transform:scale(.3)}50%{opacity:1;transform:scale(1)}}.shine{animation:shine 10s infinite}@keyframes shine{0%,60%{transform:translateX(-90px)}75%,100%{transform:translateX(90px)}}@media (prefers-reduced-motion:reduce){*{animation:none!important}.s2,.s3,.s4,.glow{opacity:1!important}.w1,.w2,.w3{stroke-dashoffset:0!important}}</style>
+<defs></defs>
+<rect width="640" height="400" fill="#0a0e0b"/>
+<text x="16" y="24" class="c" font-size="13" letter-spacing="4" fill="#8fd3aa">KNOCKOUT · QUARTER-FINALS TO THE FINAL</text>
+<g class=""><rect x="16" y="40" width="140" height="28" fill="#0f2a1a" stroke="#2bd97c"/><circle cx="30" cy="54" r="6" fill="#2bd97c"/><text x="43" y="59" class="t" font-size="13" fill="#ffffff">North FC</text><text x="148" y="59" text-anchor="end" class="c" font-size="13" fill="#2bd97c">2-1</text></g>
+<g class="o1"><rect x="16" y="76" width="140" height="28" fill="#0f2a1a" stroke="#23523a"/><circle cx="30" cy="90" r="6" fill="#4d7a60"/><text x="43" y="95" class="t" font-size="13" fill="#ffffff">Harbour City</text></g>
+<g class="o1"><rect x="16" y="124" width="140" height="28" fill="#0f2a1a" stroke="#23523a"/><circle cx="30" cy="138" r="6" fill="#4d7a60"/><text x="43" y="143" class="t" font-size="13" fill="#ffffff">Kingsbridge</text></g>
+<g class=""><rect x="16" y="160" width="140" height="28" fill="#0f2a1a" stroke="#23523a"/><circle cx="30" cy="174" r="6" fill="#4d7a60"/><text x="43" y="179" class="t" font-size="13" fill="#ffffff">Westgate</text><text x="148" y="179" text-anchor="end" class="c" font-size="13" fill="#2bd97c">1-0</text></g>
+<g class="o1"><rect x="16" y="208" width="140" height="28" fill="#0f2a1a" stroke="#23523a"/><circle cx="30" cy="222" r="6" fill="#4d7a60"/><text x="43" y="227" class="t" font-size="13" fill="#ffffff">Eastfield</text></g>
+<g class=""><rect x="16" y="244" width="140" height="28" fill="#0f2a1a" stroke="#23523a"/><circle cx="30" cy="258" r="6" fill="#4d7a60"/><text x="43" y="263" class="t" font-size="13" fill="#ffffff">Lakeside</text><text x="148" y="263" text-anchor="end" class="c" font-size="13" fill="#2bd97c">3-2</text></g>
+<g class="o1"><rect x="16" y="292" width="140" height="28" fill="#0f2a1a" stroke="#23523a"/><circle cx="30" cy="306" r="6" fill="#4d7a60"/><text x="43" y="311" class="t" font-size="13" fill="#ffffff">Ridge Valley</text></g>
+<g class=""><rect x="16" y="328" width="140" height="28" fill="#0f2a1a" stroke="#23523a"/><circle cx="30" cy="342" r="6" fill="#4d7a60"/><text x="43" y="347" class="t" font-size="13" fill="#ffffff">Old Town</text><text x="148" y="347" text-anchor="end" class="c" font-size="13" fill="#2bd97c">2-0</text></g>
+<path d="M156,54 H170 V90 H156 M170,72.0 H196" stroke="#2a4a36" stroke-width="2" fill="none"/>
+<path class="w1" d="M156,54 H170 V72.0 H196" stroke="#2bd97c" stroke-width="3" fill="none" stroke-linecap="round"/>
+<path d="M156,138 H170 V174 H156 M170,156.0 H196" stroke="#2a4a36" stroke-width="2" fill="none"/>
+<path class="w1" d="M156,174 H170 V156.0 H196" stroke="#2bd97c" stroke-width="3" fill="none" stroke-linecap="round"/>
+<path d="M156,222 H170 V258 H156 M170,240.0 H196" stroke="#2a4a36" stroke-width="2" fill="none"/>
+<path class="w1" d="M156,258 H170 V240.0 H196" stroke="#2bd97c" stroke-width="3" fill="none" stroke-linecap="round"/>
+<path d="M156,306 H170 V342 H156 M170,324.0 H196" stroke="#2a4a36" stroke-width="2" fill="none"/>
+<path class="w1" d="M156,342 H170 V324.0 H196" stroke="#2bd97c" stroke-width="3" fill="none" stroke-linecap="round"/>
+<g class="s2"><g class=""><rect x="196" y="58" width="140" height="28" fill="#0f2a1a" stroke="#2bd97c"/><circle cx="210" cy="72" r="6" fill="#2bd97c"/><text x="223" y="77" class="t" font-size="13" fill="#ffffff">North FC</text></g></g>
+<g class="s2"><g class="o2"><rect x="196" y="142" width="140" height="28" fill="#0f2a1a" stroke="#23523a"/><circle cx="210" cy="156" r="6" fill="#4d7a60"/><text x="223" y="161" class="t" font-size="13" fill="#ffffff">Westgate</text></g></g>
+<g class="s2"><g class="o2"><rect x="196" y="226" width="140" height="28" fill="#0f2a1a" stroke="#23523a"/><circle cx="210" cy="240" r="6" fill="#4d7a60"/><text x="223" y="245" class="t" font-size="13" fill="#ffffff">Lakeside</text></g></g>
+<g class="s2"><g class=""><rect x="196" y="310" width="140" height="28" fill="#0f2a1a" stroke="#23523a"/><circle cx="210" cy="324" r="6" fill="#4d7a60"/><text x="223" y="329" class="t" font-size="13" fill="#ffffff">Old Town</text></g></g>
+<path class="s2" d="M336,72 H352 V156 H336 M352,114.0 H376" stroke="#2a4a36" stroke-width="2" fill="none"/>
+<path class="w2" d="M336,72 H352 V114.0 H376" stroke="#2bd97c" stroke-width="3" fill="none" stroke-linecap="round"/>
+<path class="s2" d="M336,240 H352 V324 H336 M352,282.0 H376" stroke="#2a4a36" stroke-width="2" fill="none"/>
+<path class="w2" d="M336,324 H352 V282.0 H376" stroke="#2bd97c" stroke-width="3" fill="none" stroke-linecap="round"/>
+<g class="s3"><g class=""><rect x="376" y="100.0" width="140" height="28" fill="#0f2a1a" stroke="#2bd97c"/><circle cx="390" cy="114.0" r="6" fill="#2bd97c"/><text x="403" y="119.0" class="t" font-size="13" fill="#ffffff">North FC</text></g></g>
+<g class="s3"><g class="o3"><rect x="376" y="268.0" width="140" height="28" fill="#0f2a1a" stroke="#23523a"/><circle cx="390" cy="282.0" r="6" fill="#4d7a60"/><text x="403" y="287.0" class="t" font-size="13" fill="#ffffff">Old Town</text></g></g>
+<path class="s3" d="M516,114.0 H532 V282.0 H516 M532,198.0 H548" stroke="#2a4a36" stroke-width="2" fill="none"/>
+<path class="w3" d="M516,114.0 H532 V198.0 H548" stroke="#2bd97c" stroke-width="3" fill="none" stroke-linecap="round"/>
+<defs><linearGradient id="gold" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffe680"/><stop offset=".5" stop-color="#f5c400"/><stop offset="1" stop-color="#b88a00"/></linearGradient><clipPath id="cupclip"><path d="M564,150.0 H616 V168.0 C616,190.0 602,200.0 590,202.0 C578,200.0 564,190.0 564,168.0 Z"/></clipPath></defs>
+<circle class="glow" cx="590" cy="184.0" r="46" fill="#f5c400" fill-opacity=".16"/>
+<path d="M564,156.0 C546,156.0 546,182.0 568,184.0" stroke="url(#gold)" stroke-width="5" fill="none"/>
+<path d="M616,156.0 C634,156.0 634,182.0 612,184.0" stroke="url(#gold)" stroke-width="5" fill="none"/>
+<path d="M564,150.0 H616 V168.0 C616,190.0 602,200.0 590,202.0 C578,200.0 564,190.0 564,168.0 Z" fill="url(#gold)"/>
+<g clip-path="url(#cupclip)"><polygon class="shine" points="588,146.0 598,146.0 584,206.0 574,206.0" fill="#fff" fill-opacity=".55"/></g>
+<rect x="585" y="202.0" width="10" height="14" fill="url(#gold)"/>
+<rect x="570" y="216.0" width="40" height="9" fill="url(#gold)"/>
+<rect x="565" y="225.0" width="50" height="8" fill="#6b5200"/>
+<g class="s4"><path class="spark" style="animation-delay:0s" d="M552,137.0 L554,142.0 L559,144.0 L554,146.0 L552,151.0 L550,146.0 L545,144.0 L550,142.0 Z" fill="#fff3b0"/></g>
+<g class="s4"><path class="spark" style="animation-delay:0.7s" d="M626,153.0 L628,158.0 L633,160.0 L628,162.0 L626,167.0 L624,162.0 L619,160.0 L624,158.0 Z" fill="#fff3b0"/></g>
+<g class="s4"><path class="spark" style="animation-delay:1.3s" d="M560,189.0 L562,194.0 L567,196.0 L562,198.0 L560,203.0 L558,198.0 L553,196.0 L558,194.0 Z" fill="#fff3b0"/></g>
+<g class="s4"><path class="spark" style="animation-delay:0.4s" d="M620,201.0 L622,206.0 L627,208.0 L622,210.0 L620,215.0 L618,210.0 L613,208.0 L618,206.0 Z" fill="#fff3b0"/></g>
+<g class="s4"><text x="590" y="256.0" text-anchor="middle" class="d" font-size="18" letter-spacing="1" fill="#f5c400">CHAMPIONS</text><text x="590" y="274.0" text-anchor="middle" class="c" font-size="14" letter-spacing="2" fill="#ffffff">NORTH FC</text></g>
+<text x="16" y="384" class="t" font-size="13" fill="#9fd9b5">Seeded brackets with byes, extra time and penalties. League and league-plus-playoff formats too.</text>
+</svg>
