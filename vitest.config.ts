@@ -7,6 +7,10 @@ export default defineConfig({
     environment: 'node',
     include: ['tests/**/*.test.ts', 'src/**/*.test.ts'],
     testTimeout: 20000,
+    // Setup hooks register users, draw pools and start auctions: 4-5 s on a quiet machine, and
+    // past vitest's 10 s default when every test file runs at once (then they time out and
+    // skip their file's tests).
+    hookTimeout: 60000,
     setupFiles: [
       './tests/setup/test-db-guard.ts',
       './tests/setup/test-auth-env.ts',
